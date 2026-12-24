@@ -1,0 +1,42 @@
+{
+  "name": "accountskit",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "stack:up": "docker compose up -d --wait",
+    "stack:down": "docker compose down",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
+    "admin:grant": "node --env-file-if-exists=.env scripts/grant-super-admin.ts",
+    "dev:api": "node --env-file-if-exists=.env --watch apps/api/src/main.ts",
+    "dev:worker": "node --env-file-if-exists=.env --watch apps/worker/src/main.ts",
+    "dev:app": "npm run dev -w @accountskit/app",
+    "dev:admin": "npm run dev -w @accountskit/admin",
+    "dev:website": "npm run dev -w @accountskit/website",
+    "build": "npm run build -w @accountskit/website -w @accountskit/app -w @accountskit/admin",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:tool01": "npm test --prefix statement-to-tally"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.17.0",
+    "pg": "^8.23.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

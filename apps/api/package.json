@@ -1,0 +1,19 @@
+{
+  "name": "@accountskit/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@accountskit/config": "0.1.0",
+    "@accountskit/contracts": "0.1.0",
+    "@accountskit/database": "0.1.0",
+    "@accountskit/files": "0.1.0",
+    "@accountskit/integrations": "0.1.0",
+    "@accountskit/observability": "0.1.0",
+    "@accountskit/platform-core": "0.1.0",
+    "@hono/node-server": "^2.2.0",
+    "hono": "^5.0.5",
+    "jose": "^6.3.1",
+    "zod": "^4.6.7"
+  }
+}

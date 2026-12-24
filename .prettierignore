@@ -1,0 +1,6 @@
+statement-to-tally/
+**/.next/
+package-lock.json
+*.md
+apps/*/next-env.d.ts
+.local-files/

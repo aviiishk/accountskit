@@ -45,3 +45,4 @@ Thumbs.db
 # Tool 01 generated test data (recreated by its test suites)
 /statement-to-tally/tests/fuzz/out/
 /statement-to-tally/tests/fuzz/failures/
+.local-files/

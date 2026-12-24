@@ -1,0 +1,51 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: 'ci-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.7-alpine
+        env: { POSTGRES_PASSWORD: local-dev-only }
+        ports: ['55432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+  privacy:
+    # Real statements must never enter this public repository.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check-private-files.sh
+  tool-01:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: statement-to-tally/package-lock.json }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install reportlab pillow openpyxl
+      - run: npm ci
+        working-directory: statement-to-tally
+      # The synthetic PDFs are git-ignored, so a fresh checkout generates them first.
+      - run: python make-statements.py synthetic && python make-inputs.py synthetic/inputs
+        working-directory: statement-to-tally/tests
+      # Timing suites are left out: shared runners are too uneven for speed budgets.
+      - run: node tests/run-all.js static party tokens layout solve profiles reader sheets input synthetic fuzz mapping golden test-ui ocr
+        working-directory: statement-to-tally
