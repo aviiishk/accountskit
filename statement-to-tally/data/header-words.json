@@ -1,0 +1,17 @@
+{
+  "_readme": "Header wording -> semantic hint (Stage E). Matching is fuzzy: case, punctuation and '(INR)' are ignored, a header word matches a listed word when equal or when it starts with it (>= 4 letters), and the most specific match (most words) wins. A header is only a hint: the column's values decide (Stage F).",
+  "hints": {
+    "date": ["date", "txn date", "tran date", "trans date", "transaction date", "posting date", "post date", "posted date", "txn posted date", "book date", "booking date", "dt"],
+    "valueDate": ["value date", "value dt", "val date", "effective date"],
+    "narration": ["narration", "narrative", "description", "particulars", "details", "remarks", "remark", "transaction details", "transaction remarks", "transaction description", "txn details", "transaction particulars"],
+    "ref": ["chq", "cheque", "cheque no", "chq no", "chq ref no", "ref", "ref no", "reference", "reference no", "instrument", "instrument no", "utr", "utr no", "cheque details"],
+    "txnId": ["transaction id", "tran id", "txn id", "trans id", "transaction no", "txn no"],
+    "debit": ["withdrawal", "withdrawals", "withdrawal amt", "withdrawal amount", "debit", "debits", "debit amount", "dr", "dr amount", "paid out", "money out", "payments", "outflow"],
+    "credit": ["deposit", "deposits", "deposit amt", "deposit amount", "credit", "credits", "credit amount", "cr", "cr amount", "paid in", "money in", "receipts", "inflow"],
+    "amount": ["amount", "amt", "transaction amount", "txn amount", "tran amount"],
+    "drcr": ["dr cr", "cr dr", "dr/cr", "cr/dr", "type", "txn type", "debit credit", "d c"],
+    "balance": ["balance", "bal", "available balance", "closing balance", "closing bal", "running balance", "running bal", "balance amount", "ledger balance"],
+    "serial": ["sr", "sr no", "s no", "sno", "sl", "sl no", "srl", "serial", "serial no", "no", "#"],
+    "ignore": ["mode", "ccy", "currency", "branch", "branch code", "init br", "tran type", "txn branch", "inst type", "code"]
+  }
+}

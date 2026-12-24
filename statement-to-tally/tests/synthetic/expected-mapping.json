@@ -1,0 +1,19 @@
+{
+ "opening": 12000.0,
+ "closing": 23728.12,
+ "rows": 26,
+ "csvHeaderRow": 2,
+ "columns": {
+  "When": "date",
+  "Info": "narration",
+  "Out": "debit",
+  "In": "credit",
+  "Left": "balance"
+ },
+ "ambiguous": {
+  "rows": 22,
+  "opening": 12000.0,
+  "closing": 35010.75,
+  "first": "2026-02-01"
+ }
+}

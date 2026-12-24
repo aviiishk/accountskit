@@ -1,0 +1,38 @@
+{
+ "_readme": "Built-in reading profile (tools/make-profiles.js). Only a hint: the reader scores it like any reading.",
+ "id": "icici",
+ "name": "ICICI Bank",
+ "bank": "ICICI Bank",
+ "fingerprint": {
+  "header": "no|transaction id|value date|txn posted date|chequeno|description|cr dr|transaction amount inr|available balance inr",
+  "ratios": [
+   0.011,
+   0.07,
+   0.147,
+   0.271,
+   0.408,
+   0.612,
+   0.789,
+   0.877,
+   0.959
+  ],
+  "cols": 9,
+  "bank": ""
+ },
+ "options": {
+  "columnTypes": {
+   "No.": "serial",
+   "Transaction ID": "txnId",
+   "Value Date": "vdate",
+   "Txn Posted Date": "date",
+   "ChequeNo.": "ref",
+   "Description": "narration",
+   "Cr/Dr": "drcr",
+   "Transaction Amount(INR)": "amount",
+   "Available Balance(INR": "balance"
+  },
+  "layout": "centred",
+  "join": "space",
+  "dateOrder": "dmy"
+ }
+}

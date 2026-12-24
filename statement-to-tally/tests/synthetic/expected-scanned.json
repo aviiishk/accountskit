@@ -1,0 +1,55 @@
+{
+ "file": "scanned.pdf",
+ "opening": 10000.0,
+ "closing": 10653.15,
+ "rows": [
+  {
+   "date": "2026-03-03",
+   "debit": 3283.24,
+   "credit": 0,
+   "balance": 6716.76
+  },
+  {
+   "date": "2026-03-03",
+   "debit": 0,
+   "credit": 7779.72,
+   "balance": 14496.48
+  },
+  {
+   "date": "2026-03-05",
+   "debit": 2434.28,
+   "credit": 0,
+   "balance": 12062.2
+  },
+  {
+   "date": "2026-03-07",
+   "debit": 0,
+   "credit": 3231.99,
+   "balance": 15294.19
+  },
+  {
+   "date": "2026-03-07",
+   "debit": 2366.11,
+   "credit": 0,
+   "balance": 12928.08
+  },
+  {
+   "date": "2026-03-08",
+   "debit": 4860.2,
+   "credit": 0,
+   "balance": 8067.88
+  },
+  {
+   "date": "2026-03-08",
+   "debit": 0,
+   "credit": 1198.34,
+   "balance": 9266.22
+  },
+  {
+   "date": "2026-03-09",
+   "debit": 0,
+   "credit": 1386.93,
+   "balance": 10653.15
+  }
+ ]
+}

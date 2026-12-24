@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Build output and caches
+.next/
+.turbo/
+dist/
+build/
+out/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+__pycache__/
+*.pyc
+
+# Local tooling and OS files
+.vercel/
+.supabase/
+supabase/.temp/
+supabase/.branches/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+
+# PRIVATE CUSTOMER DATA. Never remove these rules.
+# Real bank statements, and everything derived from them (names, account numbers, balances).
+*.pdf
+/statement-to-tally/tests/real/
+/statement-to-tally/tests/golden/
+/statement-to-tally/tests/out/
+/statement-to-tally/tests/ui-screenshots/
+
+# Tool 01 generated test data (recreated by its test suites)
+/statement-to-tally/tests/fuzz/out/
+/statement-to-tally/tests/fuzz/failures/

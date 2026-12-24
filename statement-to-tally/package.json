@@ -1,0 +1,17 @@
+{
+  "name": "statement-to-tally",
+  "private": true,
+  "description": "Bank statement (PDF/XLSX/CSV) to Tally XML, in the browser.",
+  "scripts": {
+    "test": "node tests/run-all.js",
+    "fuzz": "node tests/fuzz/run.js"
+  },
+  "devDependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "pdfjs-dist": "3.11.174",
+    "puppeteer-core": "^24.0.0",
+    "tesseract.js": "^5.1.1",
+    "tesseract.js-core": "^5.1.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.18.5/xlsx-0.18.5.tgz"
+  }
+}

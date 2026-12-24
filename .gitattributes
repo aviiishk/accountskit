@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+*.xlsx binary
+*.gz binary
+# Tool 01 is preserved byte for byte: its XML goldens are compared exactly.
+/statement-to-tally/** -text

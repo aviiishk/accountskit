@@ -1,0 +1,34 @@
+{
+ "_readme": "Built-in reading profile (tools/make-profiles.js). Only a hint: the reader scores it like any reading.",
+ "id": "federal",
+ "name": "Federal Bank",
+ "bank": "Federal Bank",
+ "fingerprint": {
+  "header": "date|value date|particulars|tran type|withdrawals|deposits|balance",
+  "ratios": [
+   0.029,
+   0.119,
+   0.348,
+   0.564,
+   0.752,
+   0.834,
+   0.968
+  ],
+  "cols": 7,
+  "bank": "Federal Bank"
+ },
+ "options": {
+  "columnTypes": {
+   "Date": "date",
+   "Value Date": "vdate",
+   "Particulars": "narration",
+   "Tran Type": "ignore",
+   "Withdrawals": "debit",
+   "Deposits": "credit",
+   "Balance": "balance"
+  },
+  "layout": "top",
+  "join": "space",
+  "dateOrder": "dmy"
+ }
+}

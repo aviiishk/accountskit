@@ -1,0 +1,11 @@
+# Only the app is deployed: index.html, css/, js/, data/, lib/.
+# tests/ holds the git-ignored real statements and their expectations: never upload it.
+tests/
+tools/
+docs/
+node_modules/
+*.pdf
+*.py
+__pycache__/
+package.json
+package-lock.json

@@ -1,0 +1,30 @@
+{
+ "_readme": "Built-in reading profile (tools/make-profiles.js). Only a hint: the reader scores it like any reading.",
+ "id": "canara",
+ "name": "Canara Bank",
+ "bank": "Canara Bank",
+ "fingerprint": {
+  "header": "date|particulars|deposits|withdrawals|balance",
+  "ratios": [
+   0.055,
+   0.306,
+   0.623,
+   0.794,
+   0.952
+  ],
+  "cols": 5,
+  "bank": "Canara Bank"
+ },
+ "options": {
+  "columnTypes": {
+   "Date": "date",
+   "Particulars": "narration",
+   "Deposits": "credit",
+   "Withdrawals": "debit",
+   "Balance": "balance"
+  },
+  "layout": "centred",
+  "join": "none",
+  "dateOrder": "dmy"
+ }
+}

@@ -1,0 +1,9 @@
+{
+  "_readme": "Line words the reader uses as secondary hints (Stage C/G/H). Geometry and the balance equation come first; these only name what the evidence already shows.",
+  "opening": ["opening balance", "opening bal", "balance b/f", "balance bf", "brought forward", "b/f", "balance as on", "balance forward"],
+  "closing": ["closing balance", "closing bal", "balance c/f", "carried forward", "c/f", "clrbal", "clr bal", "cleared balance"],
+  "total": ["total", "totals", "page total", "grand total", "sub total", "subtotal"],
+  "footer": ["statement generated", "page", "end of statement", "this is a computer", "computer generated", "clrbal", "statement summary", "never share", "registered office", "unless the constituent", "please examine", "any discrepancy"],
+  "holderLabels": ["account name", "a/c name", "customer name", "name of customer", "account holder", "name"],
+  "accountLabels": ["account no", "account number", "a/c no", "a/c number", "acct no", "account", "a/c"]
+}

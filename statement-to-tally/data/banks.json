@@ -1,0 +1,244 @@
+{
+ "_readme": "Bank facts as data (Stage H, J): IFSC prefix -> bank, bank-name patterns (longest first), footer texts that name the bank, short/truncated bank names that are never a party, and nameShapes: whole-name patterns (regular expressions, case ignored) of a bank name that is never a party.",
+ "ifsc": {
+  "IBKL": "IDBI Bank",
+  "KKBK": "Kotak Mahindra Bank",
+  "HDFC": "HDFC Bank",
+  "ICIC": "ICICI Bank",
+  "SBIN": "State Bank of India",
+  "UTIB": "Axis Bank",
+  "PUNB": "Punjab National Bank",
+  "BARB": "Bank of Baroda",
+  "CNRB": "Canara Bank",
+  "UBIN": "Union Bank of India",
+  "IDIB": "Indian Bank",
+  "YESB": "Yes Bank",
+  "INDB": "IndusInd Bank",
+  "IDFB": "IDFC First Bank",
+  "FDRL": "Federal Bank",
+  "BKID": "Bank of India",
+  "IOBA": "Indian Overseas Bank",
+  "MAHB": "Bank of Maharashtra",
+  "CBIN": "Central Bank of India",
+  "UCBA": "UCO Bank",
+  "PSIB": "Punjab & Sind Bank",
+  "AUBL": "AU Small Finance Bank",
+  "RATN": "RBL Bank",
+  "KARB": "Karnataka Bank",
+  "SIBL": "South Indian Bank",
+  "TMBL": "Tamilnad Mercantile Bank",
+  "CIUB": "City Union Bank",
+  "KVBL": "Karur Vysya Bank",
+  "DBSS": "DBS Bank",
+  "SCBL": "Standard Chartered",
+  "HSBC": "HSBC",
+  "ESFB": "Equitas SFB",
+  "UJVN": "Ujjivan SFB",
+  "JAKA": "Jammu & Kashmir Bank",
+  "DLXB": "Dhanlaxmi Bank",
+  "CSBK": "CSB Bank",
+  "BDBL": "Bandhan Bank"
+ },
+ "names": [
+  [
+   "state bank of india",
+   "State Bank of India"
+  ],
+  [
+   "union bank of india",
+   "Union Bank of India"
+  ],
+  [
+   "central bank of india",
+   "Central Bank of India"
+  ],
+  [
+   "punjab national bank",
+   "Punjab National Bank"
+  ],
+  [
+   "punjab & sind bank|punjab and sind bank",
+   "Punjab & Sind Bank"
+  ],
+  [
+   "bank of baroda",
+   "Bank of Baroda"
+  ],
+  [
+   "bank of maharashtra",
+   "Bank of Maharashtra"
+  ],
+  [
+   "indian overseas bank",
+   "Indian Overseas Bank"
+  ],
+  [
+   "hdfc bank",
+   "HDFC Bank"
+  ],
+  [
+   "icici bank",
+   "ICICI Bank"
+  ],
+  [
+   "axis bank",
+   "Axis Bank"
+  ],
+  [
+   "kotak mahindra",
+   "Kotak Mahindra Bank"
+  ],
+  [
+   "canara bank",
+   "Canara Bank"
+  ],
+  [
+   "idbi bank",
+   "IDBI Bank"
+  ],
+  [
+   "idfc first",
+   "IDFC First Bank"
+  ],
+  [
+   "indusind",
+   "IndusInd Bank"
+  ],
+  [
+   "federal bank",
+   "Federal Bank"
+  ],
+  [
+   "au small finance",
+   "AU Small Finance Bank"
+  ],
+  [
+   "bandhan bank",
+   "Bandhan Bank"
+  ],
+  [
+   "dhanlaxmi bank",
+   "Dhanlaxmi Bank"
+  ],
+  [
+   "jammu (?:&|and) kashmir bank|j ?& ?k bank",
+   "Jammu & Kashmir Bank"
+  ],
+  [
+   "\\bcsb bank\\b",
+   "CSB Bank"
+  ],
+  [
+   "\\byes bank\\b",
+   "Yes Bank"
+  ],
+  [
+   "\\buco bank\\b",
+   "UCO Bank"
+  ],
+  [
+   "\\bindian bank\\b",
+   "Indian Bank"
+  ],
+  [
+   "\\bbank of india\\b",
+   "Bank of India"
+  ]
+ ],
+ "footers": [
+  [
+   "generated through PNB ONE",
+   "Punjab National Bank"
+  ],
+  [
+   "\\bBOB World\\b",
+   "Bank of Baroda"
+  ],
+  [
+   "Statement of Axis Account No",
+   "Axis Bank"
+  ]
+ ],
+ "nameShapes": [
+  "state\\s*ban\\w*",
+  "punjab\\s*na\\w*",
+  "bank\\s*of\\s*india",
+  "bankofindia",
+  "bank\\s*of\\s*baroda",
+  "hdfc\\s*bank",
+  "axis\\s*bank",
+  "icici\\s*bank",
+  "kotak(\\s*mahindra)?(\\s*bank)?",
+  "canara\\s*bank",
+  "union\\s*bank(\\s*of\\s*india)?",
+  "yes\\s*bank",
+  "indian\\s*bank",
+  "idbi\\s*bank",
+  "paytm(\\s*payments?\\s*bank)?",
+  "airtel\\s*payments?\\s*bank"
+ ],
+ "partyStop": [
+  "STATE BANK OF I",
+  "STATE BANK OF INDIA",
+  "STATE BANK",
+  "HDFC BANK",
+  "HDFC BANK LTD",
+  "ICICI BANK",
+  "ICICI BANK LTD",
+  "AXIS BANK",
+  "KOTAK MAHINDRA BANK",
+  "KOTAK BANK",
+  "CANARA BANK",
+  "UNION BANK OF INDIA",
+  "UNION BANK",
+  "PUNJAB NATIONAL BANK",
+  "PUNJAB NATIONAL",
+  "BANK OF BARODA",
+  "BANK OF INDIA",
+  "INDIAN BANK",
+  "INDIAN OVERSEAS BANK",
+  "IDBI BANK",
+  "YES BANK",
+  "INDUSIND BANK",
+  "IDFC FIRST BANK",
+  "FEDERAL BANK",
+  "PAYTM PAYMENTS BANK",
+  "AIRTEL PAYMENTS BANK",
+  "CENTRAL BANK OF INDIA",
+  "UCO BANK",
+  "BANK OF MAHARASHTRA"
+ ],
+ "codes": [
+  "SBIN",
+  "HDFC",
+  "ICIC",
+  "UTIB",
+  "KKBK",
+  "CNRB",
+  "PUNB",
+  "BARB",
+  "UBIN",
+  "IBKL",
+  "IDIB",
+  "BKID",
+  "CBIN",
+  "IOBA",
+  "UCBA",
+  "IDFB",
+  "YESB",
+  "INDB",
+  "FDRL",
+  "AUBL",
+  "PYTM",
+  "AIRP",
+  "IPOS",
+  "YBL",
+  "MAHB",
+  "PSIB",
+  "RATN"
+ ],
+ "conventions": {
+  "_readme": "Output conventions that keep exports compatible with ledgers already in Tally. Applied after the reader has decided from the evidence; never used to read the table.",
+  "Kotak Mahindra Bank": { "joiner": "none" }
+ }
+}
