@@ -57,6 +57,27 @@ test('a super admin suspends a workspace, which locks it at once and is recorded
   await expect(page.getByText('End-to-end check of suspension').first()).toBeVisible();
 });
 
+test('a super admin grants a staff role with a reason, then revokes it', async ({ page, browser }) => {
+  const other = await (await browser.newContext({ baseURL: 'http://localhost:3001' })).newPage();
+  const colleague = newEmail('colleague');
+  await Promise.all([
+    superAdmin(page),
+    signUp(other, colleague).then(() => setUp(other, 'Colleague Workspace', 'Colleague Company')),
+  ]);
+  await page.goto(`${ADMIN}/access`);
+  await page.getByRole('button', { name: 'Grant a role' }).click();
+  const dialog = page.getByRole('dialog').filter({ visible: true });
+  await dialog.getByLabel('Email').fill(colleague);
+  await dialog.getByLabel('Role').selectOption('security_reviewer');
+  await dialog.getByLabel('Reason').fill('End-to-end check of a role');
+  await dialog.getByRole('button', { name: 'Grant role' }).click();
+  await expect(page.getByRole('cell', { name: colleague, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: `Revoke Security reviewer from ${colleague}` }).click();
+  await dialog.getByLabel('Reason').fill('Check finished');
+  await dialog.getByRole('button', { name: 'Revoke' }).click();
+  await expect(page.getByRole('cell', { name: colleague, exact: true })).toHaveCount(0);
+});
+
 for (const urls of [
   ['/sign-in', '/', '/users', '/workspaces'],
   ['/tools', '/access'],

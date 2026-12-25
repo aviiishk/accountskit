@@ -38,7 +38,7 @@ jobs:
       - run: cp .env.example .env
       - run: npm run build
       - run: npm run stack:up && npm run db:migrate
-      - run: pip install reportlab pillow openpyxl && python statement-to-tally/tests/make-statements.py synthetic
+      - run: pip install reportlab pillow openpyxl && python statement-to-tally/tests/make-statements.py
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4

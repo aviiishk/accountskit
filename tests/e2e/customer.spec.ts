@@ -52,7 +52,10 @@ test('a new customer signs up, sets up a company and exports the same Tally XML 
 });
 
 test('scanned statements are read inside the platform', async ({ page }) => {
-  test.skip(!existsSync(`${TOOL}/synthetic/scanned.pdf`), 'run make-statements.py first');
+  test.skip(
+    !process.env['CI'] && !existsSync(`${TOOL}/synthetic/scanned.pdf`),
+    'run make-statements.py first',
+  );
   test.slow();
   const blocked: string[] = [];
   page.on('console', (m) => /Content Security Policy/i.test(m.text()) && blocked.push(m.text()));
@@ -133,6 +136,35 @@ test('password reset, sign-out and redirects work', async ({ page }) => {
   await expect(
     page.getByLabel('Workspace name').or(page.getByRole('button', { name: 'Sign in' })),
   ).toBeVisible();
+});
+
+test('documents are uploaded, downloaded unchanged and deleted; disguised files are refused', async ({
+  page,
+}) => {
+  await signUp(page, newEmail('docs'));
+  await setUp(page, 'Docs Workspace', 'Docs Company');
+  await page.goto('/documents');
+  const input = page.getByLabel('Choose a file to upload');
+  const content = Buffer.from('date,amount\n2026-07-01,100.00\n');
+  await input.setInputFiles({ name: 'ledger.csv', mimeType: 'text/csv', buffer: content });
+  await expect(page.getByRole('cell', { name: 'ledger.csv', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Docs Company' })).toBeVisible();
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download ledger.csv' }).click(),
+  ]);
+  expect(file.suggestedFilename()).toBe('ledger.csv');
+  expect(await text(file)).toBe(content.toString());
+  await input.setInputFiles({
+    name: 'fake.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('<script>'),
+  });
+  await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'fake.pdf', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Delete ledger.csv' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('heading', { name: 'No documents yet' })).toBeVisible();
 });
 
 test('an invited accountant sees the workspace but not owner controls', async ({ page, browser }) => {

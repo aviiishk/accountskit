@@ -14,3 +14,4 @@
 | A-010 | Privacy policy and terms | No approved text | **Open.** The pages are marked as drafts | Owner, legal | Must be done before launch |
 | A-011 | Email delivery for invitations | No email provider for the app | The inviter gets a link to share | Owner | Convenience |
 | A-012 | Contact address | None given | **Open** | Owner | The contact page says so |
+| A-013 | Tool 01 bundles older versions of pdf.js and SheetJS with known weaknesses | `docs/security/threat-model.md` | **Open.** Updating them could change how statements are read | Owner | Security |
