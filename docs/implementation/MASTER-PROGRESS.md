@@ -17,7 +17,8 @@ Updated 2026-12-25.
 | 8 Billing | Partially implemented: plans, entitlements and signed webhooks. No prices, provider or checkout |
 | 8 Accounting integrations | Partially implemented: sync engine only. No real adapter |
 | 9 Hardening | Partially implemented: internal review, restore drill, dependency audit, clean-environment test. No staging, load test or outside audit |
-| Environment and demo accounts | Implemented and tested locally: [environment guide](../ENVIRONMENT-SETUP.md), [demo accounts](../DEMO-ACCOUNTS.md). Nothing has been tried on a hosted Supabase project |
+| Environment and demo accounts | Implemented and tested locally: [environment guide](../ENVIRONMENT-SETUP.md), [demo accounts](../DEMO-ACCOUNTS.md). |
+| Hosted Supabase | Prepared and tested on Supabase's own images. **Nothing applied to the hosted project**: [readiness report](../production/PRODUCTION-READINESS-REPORT.md) |
 | Design | Implemented and tested: [design guide](../../DESIGN.md), all three sites |
 
 ## Test status
@@ -68,6 +69,8 @@ Not blockers, but the owner's: prices and payments (A-004), support access (A-00
 Payments and invoices, real accounting integrations, invitations by email (the inviter shares a link), changing the sign-in email, malware scanning, a shared rate limiter, monitoring and alerts, a dark theme for the platform, charts of revenue, cash flow or profit, tools other than Tool 01.
 
 ## Next task
+
+The hosted project `accountskit-production` exists and is empty. [What the owner does next](../production/PRODUCTION-READINESS-REPORT.md#what-the-owner-does-next).
 
 A-013 and A-016 are ready for the owner's yes or no. After hosting is chosen, create staging with [the deployment runbook](../runbooks/deployment.md).
 
