@@ -27,6 +27,7 @@ services:
       GOTRUE_URI_ALLOW_LIST: http://localhost:3001/**,http://localhost:3002/**
       GOTRUE_JWT_SECRET: local-dev-only-jwt-secret-at-least-32-chars
       GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_ISSUER: http://localhost:19999
       GOTRUE_JWT_EXP: 600
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
       GOTRUE_DISABLE_SIGNUP: 'false'

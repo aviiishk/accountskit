@@ -1,0 +1,232 @@
+'use client';
+import { Eye, EyeOff, Search, X } from 'lucide-react';
+import {
+  useId,
+  useState,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
+import { cx } from './basics.tsx';
+
+const CONTROL =
+  'w-full rounded-sm border bg-canvas px-4 text-base text-ink transition-colors disabled:bg-surface-sunken disabled:text-muted';
+const edge = (error?: string) =>
+  error ? 'border-destructive-pressed' : 'border-hairline hover:border-muted-soft';
+
+interface Labelled {
+  label: string;
+  hint?: ReactNode;
+  error?: string | undefined;
+}
+function Field({ id, label, hint, error, children }: Labelled & { id: string; children: ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink">
+        {label}
+      </label>
+      {children}
+      {hint && !error && (
+        <p id={`${id}-hint`} className="mt-1.5 text-caption text-muted">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} className="mt-1.5 text-sm text-[#b91c1c]">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+const described = (id: string, hint: ReactNode, error?: string) => ({
+  'aria-invalid': error ? true : undefined,
+  'aria-describedby': error ? `${id}-error` : hint ? `${id}-hint` : undefined,
+});
+
+export function Input({
+  label,
+  hint,
+  error,
+  className,
+  ...rest
+}: Labelled & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  return (
+    <Field {...{ id, label, hint, error }}>
+      <input
+        id={id}
+        className={cx(CONTROL, edge(error), 'h-[52px]', className)}
+        {...described(id, hint, error)}
+        {...rest}
+      />
+    </Field>
+  );
+}
+export function PasswordInput({
+  label,
+  hint,
+  error,
+  ...rest
+}: Labelled & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  const [shown, setShown] = useState(false);
+  return (
+    <Field {...{ id, label, hint, error }}>
+      <div className="relative">
+        <input
+          id={id}
+          {...described(id, hint, error)}
+          {...rest}
+          type={shown ? 'text' : 'password'}
+          className={cx(CONTROL, edge(error), 'h-[52px] pr-14')}
+        />
+        <button
+          type="button"
+          onClick={() => setShown(!shown)}
+          aria-label={shown ? 'Hide password' : 'Show password'}
+          className="absolute inset-y-1 right-1 grid w-11 place-items-center rounded-sm text-muted hover:text-ink"
+        >
+          {shown ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
+        </button>
+      </div>
+    </Field>
+  );
+}
+export function Select({
+  label,
+  hint,
+  error,
+  children,
+  className,
+  ...rest
+}: Labelled & SelectHTMLAttributes<HTMLSelectElement>) {
+  const id = useId();
+  return (
+    <Field {...{ id, label, hint, error }}>
+      <select
+        id={id}
+        className={cx(CONTROL, edge(error), 'h-[52px]', className)}
+        {...described(id, hint, error)}
+        {...rest}
+      >
+        {children}
+      </select>
+    </Field>
+  );
+}
+export function Textarea({
+  label,
+  hint,
+  error,
+  ...rest
+}: Labelled & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId();
+  return (
+    <Field {...{ id, label, hint, error }}>
+      <textarea
+        id={id}
+        rows={3}
+        className={cx(CONTROL, edge(error), 'py-3.5')}
+        {...described(id, hint, error)}
+        {...rest}
+      />
+    </Field>
+  );
+}
+export function Switch({
+  label,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="grid h-11 w-14 place-items-center rounded-full disabled:opacity-50"
+    >
+      <span
+        className={cx(
+          'flex h-7 w-12 items-center rounded-full p-0.5 transition-colors duration-200',
+          checked ? 'bg-primary' : 'bg-muted-soft',
+        )}
+      >
+        <span
+          className={cx(
+            'size-6 rounded-full bg-white transition-transform duration-200 ease-ak',
+            checked && 'translate-x-5',
+          )}
+        />
+      </span>
+    </button>
+  );
+}
+export function SearchBar({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="relative min-w-0 flex-1 basis-64">
+      <Search
+        size={18}
+        className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
+        aria-hidden
+      />
+      <input
+        type="text"
+        role="searchbox"
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-12 w-full rounded-full border border-hairline bg-surface pr-12 pl-11 text-sm text-ink"
+      />
+      {value && (
+        <button
+          type="button"
+          aria-label="Clear search"
+          onClick={() => onChange('')}
+          className="absolute inset-y-0 right-1 grid w-11 place-items-center rounded-full text-muted hover:text-ink"
+        >
+          <X size={18} aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+}
+/** A compact select for filters and table rows; the label is read out but not shown. */
+export function MiniSelect({
+  label,
+  className,
+  children,
+  ...rest
+}: { label: string } & SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
+      aria-label={label}
+      className={cx(
+        'h-11 rounded-full border border-hairline bg-canvas pr-9 pl-4 text-sm text-ink ak-select',
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </select>
+  );
+}

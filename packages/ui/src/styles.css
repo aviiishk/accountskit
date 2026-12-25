@@ -1,0 +1,127 @@
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  select,
+  summary,
+  label:has(input[type='checkbox']) {
+    cursor: pointer;
+  }
+  /* The palette's focus colour alone is too faint on white, so the ring is primary with a soft halo. */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-focus-ring) 45%, transparent);
+  }
+  dialog {
+    margin: auto;
+    padding: 0;
+    border: 0;
+  }
+  dialog::backdrop {
+    background: var(--color-scrim);
+  }
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+}
+@layer utilities {
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  /* A chevron in the muted text colour, with room around it; the browser's own arrow touches the pill's edge. */
+  .ak-select {
+    appearance: none;
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  .ak-spin {
+    animation: ak-spin 0.9s linear infinite;
+  }
+  .ak-pop {
+    animation: ak-pop var(--motion-moderate) var(--ease-ak) both;
+  }
+  .ak-rise {
+    animation: ak-rise var(--motion-moderate) var(--ease-ak) both;
+  }
+  .ak-shake {
+    animation: ak-shake var(--motion-slow) ease-in-out both;
+  }
+  .ak-pulse {
+    animation: ak-pulse 1.6s ease-in-out infinite;
+  }
+  .ak-draw path,
+  .ak-draw circle {
+    stroke-dasharray: 64;
+    animation: ak-draw 420ms var(--ease-ak) both;
+  }
+}
+@keyframes ak-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ak-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+}
+@keyframes ak-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes ak-shake {
+  25% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes ak-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes ak-draw {
+  from {
+    stroke-dashoffset: 64;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
