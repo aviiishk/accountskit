@@ -13,3 +13,12 @@
 - Forms use POST, so that a submit before the page is ready cannot put a password in the address.
 - Fixed: tables made small screens scroll sideways.
 - Runbooks, threat model and a tested restore drill.
+
+### Production-readiness review
+
+- Two-step verification is now enforced. Before, the password alone still opened an account that had it on. Password reset works with it, and it can be turned off or reset.
+- Staff need two-step verification before they get a role, and a new code every 12 hours.
+- Hosted tools moved to their own origin. Before, code in the tool's frame could act as the signed-in person.
+- Invitations end when their sender loses the right to invite, and can be limited to some companies.
+- Download links open only for the person who asked. Each workspace has a storage limit.
+- Report on newer PDF.js and SheetJS versions for Tool 01. Nothing upgraded.

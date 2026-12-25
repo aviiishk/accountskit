@@ -27,7 +27,7 @@ An internal review made while building. It is not an independent security audit.
 
 ## Findings to act on
 
-1. **Old libraries in Tool 01.** pdf.js 3.11.174 is affected by CVE-2024-4367 (script execution through a crafted font). Tool 01 already switches off the feature it relies on (`isEvalSupported: false`), and the platform's policy forbids `eval` as well. SheetJS 0.18.5 is affected by CVE-2023-30533 (prototype pollution) and CVE-2024-22363 (a crafted file can hang the page). The harm is limited to the person's own tab, but an update is sensible. It touches the reader, so it needs the owner's approval and a full regression run.
+1. **Old libraries in Tool 01.** PDF.js 3.11.174 and SheetJS 0.18.5 have published weaknesses. A trial shows that newer versions give identical results: see [the upgrade report](tool-01-library-upgrade.md). It waits for the owner's approval.
 2. **Rate limits are per process.** Use a shared limiter at the edge before running more than one instance.
 3. **No malware scanning** of uploads.
 4. **The website allows inline scripts**, because its pages are static. It has no session, form or user content.
