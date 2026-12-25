@@ -1,6 +1,6 @@
 'use client';
 import { FileText, Upload } from 'lucide-react';
-import { useRef, useState, type DragEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FileItem } from '@accountskit/contracts';
 import { api, usePages } from '@accountskit/auth/client';
 import {
@@ -61,27 +61,42 @@ export default function Documents() {
       {busy ? 'Uploading' : 'Upload'}
     </Button>
   );
-  const drop = can('documents.upload') && {
-    onDragOver: (e: DragEvent) => {
-      if (!e.dataTransfer.types.includes('Files')) return;
-      e.preventDefault();
+  // The whole window takes the file. While a question is open, a drop does nothing.
+  const onDrag = useEffectEvent((e: DragEvent) => {
+    if (e.type === 'dragleave') {
+      if (!e.relatedTarget) setOver(false); // out of the window, not over to another part of the page
+      return;
+    }
+    if (!e.dataTransfer?.types.includes('Files') || !can('documents.upload') || remove) return;
+    e.preventDefault();
+    if (e.type === 'dragover') {
+      e.dataTransfer.dropEffect = 'copy';
       setOver(true);
-    },
-    onDragLeave: (e: DragEvent) => {
-      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
-    },
-    onDrop: (e: DragEvent) => {
-      e.preventDefault();
-      setOver(false);
-      const f = e.dataTransfer.files[0];
-      if (f && !busy) void upload(f);
-    },
-  };
+      return;
+    }
+    setOver(false);
+    const [first, second] = e.dataTransfer.files;
+    if (busy) setError('Wait until the first file is uploaded, then drop the next one.');
+    else if (second) setError('Drop one file at a time. Nothing was uploaded.');
+    else if (first) void upload(first);
+  });
+  useEffect(() => {
+    const stop = new AbortController();
+    for (const type of ['dragover', 'dragleave', 'drop'] as const)
+      window.addEventListener(type, (e) => onDrag(e), { signal: stop.signal });
+    return () => stop.abort();
+  }, []);
   return (
-    <div className="relative min-h-[60dvh]" {...drop}>
+    <>
       {over && (
-        <div className="ak-fade pointer-events-none absolute -inset-3 z-10 grid place-items-center rounded-lg border-2 border-dashed border-primary bg-primary-light/90 text-md font-semibold text-primary-pressed">
-          Drop the file to upload it
+        <div className="ak-fade pointer-events-none fixed inset-x-3 top-19 bottom-3 z-20 grid place-items-center rounded-lg border-2 border-dashed border-primary bg-primary-light/95 px-6 text-center lg:left-67">
+          <div className="flex flex-col items-center gap-2">
+            <span className="grid size-14 place-items-center rounded-full bg-canvas text-primary shadow-card">
+              <Upload size={24} strokeWidth={1.75} aria-hidden />
+            </span>
+            <p className="mt-1 text-md font-semibold text-primary-pressed">Drop the file to upload it</p>
+            <p className="text-sm text-body">Filed under {company ? company.name : 'the whole workspace'}</p>
+          </div>
         </div>
       )}
       <PageHeader
@@ -178,6 +193,6 @@ export default function Documents() {
           toast('Document deleted');
         }}
       />
-    </div>
+    </>
   );
 }

@@ -2,7 +2,7 @@
 import { Eye, LifeBuoy } from 'lucide-react';
 import { useState } from 'react';
 import type { FileItem } from '@accountskit/contracts';
-import { api, useApi, useForm, usePages } from '@accountskit/auth/client';
+import { api, RequestError, useApi, useForm, usePages } from '@accountskit/auth/client';
 import {
   Alert,
   Button,
@@ -22,6 +22,16 @@ import {
 } from '@accountskit/ui';
 import { useAdmin } from '@/components/admin-shell';
 
+const KIND: Record<string, string> = {
+  'application/pdf': 'PDF',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'Excel',
+  'text/csv': 'CSV',
+  'text/plain': 'Text',
+  'text/xml': 'XML',
+  'application/xml': 'XML',
+  'image/png': 'PNG picture',
+  'image/jpeg': 'JPG picture',
+};
 interface Request {
   id: string;
   workspaceId: string;
@@ -35,6 +45,8 @@ interface Request {
   createdAt: string;
   state: string;
 }
+const end = (r: Request) => (r.state === 'active' ? 'End' : r.mine ? 'Withdraw' : 'Refuse');
+
 export default function Support() {
   const { can } = useAdmin();
   const { data, error, mutate } = useApi<Request[]>('/admin/support/requests');
@@ -47,6 +59,9 @@ export default function Support() {
       workspaceId: d.get('workspaceId'),
       reason: d.get('reason'),
       minutes: Number(d.get('minutes')),
+    }).catch((e: RequestError) => {
+      if (e.code !== 'INVALID_REFERENCE') throw e;
+      throw new RequestError(e.status, e.code, e.message, { workspaceId: 'No workspace has this ID.' });
     });
     await mutate();
     setAsking(false);
@@ -105,37 +120,52 @@ export default function Support() {
                       {when(r.createdAt)}, {r.minutes} min
                     </span>
                   </Td>
-                  <Td className="max-w-64 break-words">{r.reason}</Td>
+                  <Td className="max-w-64 break-words md:min-w-52">{r.reason}</Td>
                   <Td>
                     <Status value={r.state} />
                     {r.state === 'active' && r.expiresAt && (
                       <span className="mt-1 block text-caption text-muted">until {when(r.expiresAt)}</span>
                     )}
                   </Td>
-                  <Td className="text-right whitespace-nowrap">
-                    {r.state === 'requested' && !r.mine && can('admin.support_access.approve') && (
-                      <Button
-                        size="sm"
-                        onClick={() => void act(`/admin/support/requests/${r.id}/approve`, 'Access approved')}
-                      >
-                        Approve
-                      </Button>
-                    )}
-                    {r.state === 'active' && r.mine && (
-                      <Button size="sm" onClick={() => setViewing(r)}>
-                        Open
-                      </Button>
-                    )}
-                    {(r.state === 'active' || r.state === 'requested') &&
-                      (r.mine || can('admin.support_access.approve')) && (
+                  <Td>
+                    <div className="flex items-center md:justify-end md:max-xl:flex-col md:max-xl:items-end">
+                      {r.state === 'requested' && !r.mine && can('admin.support_access.approve') && (
                         <Button
                           size="sm"
-                          variant="tertiary"
-                          onClick={() => void act(`/admin/support/requests/${r.id}/revoke`, 'Access ended')}
+                          aria-label={`Approve access to ${r.workspace ?? r.workspaceId}`}
+                          onClick={() =>
+                            void act(`/admin/support/requests/${r.id}/approve`, 'Access approved')
+                          }
                         >
-                          End
+                          Approve
                         </Button>
                       )}
+                      {r.state === 'active' && r.mine && (
+                        <Button
+                          size="sm"
+                          aria-label={`Open the documents of ${r.workspace ?? r.workspaceId}`}
+                          onClick={() => setViewing(r)}
+                        >
+                          Open
+                        </Button>
+                      )}
+                      {(r.state === 'active' || r.state === 'requested') &&
+                        (r.mine || can('admin.support_access.approve')) && (
+                          <Button
+                            size="sm"
+                            variant="tertiary"
+                            aria-label={`${end(r)} access to ${r.workspace ?? r.workspaceId}`}
+                            onClick={() =>
+                              void act(
+                                `/admin/support/requests/${r.id}/revoke`,
+                                r.state === 'active' ? 'Access ended' : 'Request closed',
+                              )
+                            }
+                          >
+                            {end(r)}
+                          </Button>
+                        )}
+                    </div>
                   </Td>
                 </tr>
               ))}
@@ -192,7 +222,7 @@ function Viewer({ r, close }: { r: Request; close: () => void }) {
         className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-sm border-2 border-warning bg-warning-pale px-4 py-2 text-sm text-warning-deep"
       >
         <span className="flex items-center gap-2 font-semibold">
-          <Eye size={18} aria-hidden />
+          <Eye size={18} className="shrink-0" aria-hidden />
           Support mode: {r.workspace}. Read-only until {when(r.expiresAt!)}. Each view is recorded.
         </span>
         <Button size="sm" variant="tertiary" onClick={close}>
@@ -210,7 +240,7 @@ function Viewer({ r, close }: { r: Request; close: () => void }) {
                 {items.map((d) => (
                   <tr key={d.id}>
                     <Td className="font-semibold text-ink">{d.name}</Td>
-                    <Td>{d.mimeType}</Td>
+                    <Td>{KIND[d.mimeType] ?? d.mimeType}</Td>
                     <Td numeric>{size(d.sizeBytes)}</Td>
                     <Td>{when(d.createdAt)}</Td>
                   </tr>

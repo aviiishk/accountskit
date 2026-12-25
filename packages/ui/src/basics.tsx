@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {
   Children,
   cloneElement,
+  Fragment,
   isValidElement,
   type ButtonHTMLAttributes,
   type HTMLAttributes,
@@ -21,7 +22,7 @@ const VARIANT: Record<Variant, string> = {
     'bg-primary text-white hover:bg-primary-pressed active:bg-primary-pressed disabled:bg-primary-disabled disabled:text-primary-pressed',
   secondary:
     'border border-primary bg-canvas text-primary hover:bg-primary-light disabled:border-hairline disabled:text-muted',
-  tertiary: 'text-ink hover:bg-surface-sunken disabled:text-muted',
+  tertiary: 'ak-quiet text-ink hover:bg-surface-sunken disabled:text-muted',
   // The palette's #EF4444 gives white text only 3.8:1, so the button uses the darker red (4.8:1).
   destructive: 'bg-destructive-pressed text-white hover:brightness-90 disabled:opacity-60',
 };
@@ -318,6 +319,19 @@ const STATUS: Record<string, [string, Tone]> = {
   not_installed: ['Switched off', 'neutral'],
   no_permission: ['No access', 'neutral'],
 };
+/** A recorded code such as `workspace.suspended`. A long one continues on the next line after a dot or an underscore. */
+export function Code({ children }: { children: string }) {
+  return (
+    <span className="font-mono text-[13px]">
+      {children.split(/(?<=[._])/).map((part, i) => (
+        <Fragment key={i}>
+          {part}
+          <wbr />
+        </Fragment>
+      ))}
+    </span>
+  );
+}
 export function Status({ value }: { value: string }) {
   const [label, tone] = STATUS[value] ?? [value, 'neutral' as const];
   return <Badge tone={tone}>{label}</Badge>;
@@ -431,7 +445,7 @@ export function Table({ label, head, children }: { label: string; head: Head[]; 
                 role="columnheader"
                 scope="col"
                 className={cx(
-                  'px-4 py-3 text-caption font-bold whitespace-nowrap text-muted first:pl-5 last:pr-5',
+                  'px-4 py-3 text-caption font-bold whitespace-nowrap text-muted first:pl-5 last:pr-5 md:max-xl:px-3',
                   c.numeric && 'text-right',
                 )}
               >
@@ -456,11 +470,12 @@ export function Td({ numeric, className, children, label, lead }: CellProps) {
     <td
       role="cell"
       className={cx(
-        'px-4 py-3 align-middle first:pl-5 last:pr-5 max-md:block max-md:max-w-none! max-md:p-0! max-md:text-left!',
+        'px-4 py-3 align-middle first:pl-5 last:pr-5 md:max-xl:px-3 max-md:block max-md:max-w-none! max-md:p-0! max-md:text-left!',
         bare
           ? lead
             ? 'max-md:py-1!'
-            : 'max-md:-ml-4 max-md:py-1!'
+            : // A quiet button has no edge, so its text lines up with the card's; one with a colour keeps its place.
+              'max-md:pt-2! max-md:pb-1! max-md:has-[.ak-quiet:first-child]:-ml-4'
           : 'max-md:flex max-md:items-baseline max-md:gap-3 max-md:py-1!',
         (children === null || children === undefined || children === false || children === '') &&
           'max-md:hidden!',

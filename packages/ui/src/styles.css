@@ -37,6 +37,10 @@
   dialog::backdrop {
     background: var(--color-scrim);
   }
+  /* The browser puts a popover in the middle. In this layer, so that classes such as `top-4 right-4` still win. */
+  [popover] {
+    inset: auto;
+  }
   ::placeholder {
     color: var(--color-muted);
     opacity: 1;
@@ -94,7 +98,6 @@
   }
   /* The browser's own popover: it closes on Escape and on a click outside, and sits above everything. */
   .ak-popover {
-    inset: auto;
     margin: 0;
     padding: 0;
     border: 1px solid var(--color-hairline);
