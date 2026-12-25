@@ -17,14 +17,15 @@ Updated 2026-12-25.
 | 8 Billing | Partially implemented: plans, entitlements and signed webhooks. No prices, provider or checkout |
 | 8 Accounting integrations | Partially implemented: sync engine only. No real adapter |
 | 9 Hardening | Partially implemented: internal review, restore drill, dependency audit, clean-environment test. No staging, load test or outside audit |
+| Environment and demo accounts | Implemented and tested locally: [environment guide](../ENVIRONMENT-SETUP.md), [demo accounts](../DEMO-ACCOUNTS.md). Nothing has been tried on a hosted Supabase project |
 | Design | Implemented and tested: [design guide](../../DESIGN.md), all three sites |
 
 ## Test status
 
 | Suite | Result on 2026-12-25 |
 |---|---|
-| Unit, API, database, isolation (`npm test`) | 105 passed |
-| Browser (`npm run test:e2e`) | 33 passed. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
+| Unit, API, database, isolation (`npm test`) | 131 passed |
+| Browser (`npm run test:e2e`) | 43 passed, 10 of them with the demo accounts. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
 | Tool 01 | All 21 suites passed, including the owner's private statements |
 | Types, lint, format, builds | Clean |
 | `npm audit` | 0 known vulnerabilities (does not cover the libraries bundled in Tool 01) |
@@ -74,6 +75,7 @@ A-013 and A-016 are ready for the owner's yes or no. After hosting is chosen, cr
 
 ```
 npm ci && cp -n .env.example .env
-npm run stack:up && npm run db:migrate
+npm run stack:up && npm run db:migrate && npm run db:seed:demo
+npm run env:check
 npm test && npm run build && npm run test:e2e
 ```

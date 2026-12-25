@@ -21,12 +21,11 @@ npm ci
 cp .env.example .env        # local-only values; .env is git-ignored
 npm run stack:up            # PostgreSQL, Supabase Auth and a local mailbox
 npm run db:migrate
-npm run dev:api             # each of these in its own terminal
-npm run dev:worker
-npm run dev:app
-npm run dev:admin
-npm run dev:website
+npm run db:seed:demo        # seven demo accounts with sample data
+npm run dev                 # checks the environment, then runs everything
 ```
+
+Sign in with a demo account: [who they are and where the password is](docs/DEMO-ACCOUNTS.md). `npm run env:check` says what is missing, and [the environment guide](docs/ENVIRONMENT-SETUP.md) explains every setting.
 
 | Address | What |
 |---|---|
@@ -35,7 +34,7 @@ npm run dev:website
 | http://localhost:3002 | Admin app |
 | http://localhost:18025 | Mailbox. Confirmation and reset emails arrive here |
 
-To become the first super admin, sign up in the customer app, confirm the email, finish the setup and turn on two-step verification in Settings. Then run `npm run admin:grant -- you@example.com` and sign in to the admin app.
+To make your own account the first super admin, sign up in the customer app, confirm the email, finish the setup and turn on two-step verification in Settings. Then run `npm run admin:grant -- you@example.com` and sign in to the admin app.
 
 `npm run stack:down` stops the containers and keeps the data.
 
@@ -71,5 +70,7 @@ This also rewrites four small `.xlsx` files that are in Git. Undo that with `git
 - The browser never talks to the database, and no service-role key is used by the web apps.
 
 ## Documentation
+
+Going online: [the owner checklist](docs/OWNER-ENVIRONMENT-CHECKLIST.md) and [what each service does](docs/SERVICE-CONFIGURATION.md).
 
 Start with [the system overview](docs/architecture/system-overview.md) and [current progress](docs/implementation/MASTER-PROGRESS.md). Read [the design guide](DESIGN.md) before changing a screen. Before any launch, read [the deployment runbook](docs/runbooks/deployment.md) and the [open questions](docs/architecture/assumptions-and-open-questions.md).

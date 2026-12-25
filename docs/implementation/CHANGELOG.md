@@ -44,3 +44,13 @@
 - Fixed: on phones, coloured buttons in tables touched the edge of their card.
 - Fixed: on a slow connection, a form sent before the page was ready loaded the page again and lost what was typed. The button now waits until the page can send it.
 - Support access: clearer words (Withdraw, Refuse, End), plain file types, a clear message for an unknown workspace. Its screens now have a browser test. It stays off by default.
+
+### Environment and demo accounts
+
+- `npm run dev` runs everything, and `npm run env:check` checks every setting and connection without showing a value.
+- Seven demo accounts with two workspaces, three companies and sample data: `npm run db:seed:demo`, `npm run db:reset:demo`. Local databases only. They sign in through the real screens, staff with a real code.
+- The customer app and the admin app also check their settings when they start. They refuse a secret Supabase key, and the customer app refuses published local secrets on a real address.
+- Examples for local, staging and production environments, and four guides for the owner.
+- Fixed: Supabase's newer secret keys were sent in a header where Supabase does not want them.
+- Fixed: with only one of the two storage settings, documents went to the local disk without a warning. It is now an error.
+- The privacy check in CI also looks for keys inside files.
