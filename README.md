@@ -1,0 +1,62 @@
+# AccountsKit
+
+A workspace for accounting tools. The first tool, **Statement to Tally**, reads a bank statement in the browser, checks every balance and writes Tally Prime XML.
+
+| Part | Where | What it is |
+|---|---|---|
+| Public website | `apps/website` | Next.js, static pages |
+| Customer app | `apps/app` | Next.js; signs people in, runs tools |
+| Admin app | `apps/admin` | Next.js; for platform staff, needs two-step verification |
+| API | `apps/api` | Hono on Node 24 |
+| Worker | `apps/worker` | Background jobs from a PostgreSQL queue |
+| Database | `supabase/migrations` | PostgreSQL, schema `ak`, row-level security on every table |
+| Tool 01 | `statement-to-tally` | The original tool, unmodified |
+
+## Run it on your computer
+
+You need Node 24, Docker and Chrome.
+
+```
+npm ci
+cp .env.example .env        # local-only values; .env is git-ignored
+npm run stack:up            # PostgreSQL, Supabase Auth and a local mailbox
+npm run db:migrate
+npm run dev:api             # each of these in its own terminal
+npm run dev:worker
+npm run dev:app
+npm run dev:admin
+npm run dev:website
+```
+
+| Address | What |
+|---|---|
+| http://localhost:3000 | Website |
+| http://localhost:3001 | Customer app |
+| http://localhost:3002 | Admin app |
+| http://localhost:18025 | Mailbox. Confirmation and reset emails arrive here |
+
+To become the first super admin, sign up in the customer app, confirm the email, sign in once, then run `npm run admin:grant -- you@example.com`. The admin app asks you to set up two-step verification.
+
+`npm run stack:down` stops the containers and keeps the data.
+
+## Checks
+
+```
+npm run format:check && npm run lint && npm run typecheck
+npm test                    # unit, API, database and tenant-isolation tests (needs the stack)
+npm run build && npm run test:e2e
+npm run test:tool01         # Tool 01's own suites (npm ci in statement-to-tally first)
+bash scripts/check-private-files.sh
+bash scripts/restore-drill.sh
+```
+
+## Rules for this repository
+
+- **It is public.** Never commit real statements, customer data or secrets. `scripts/check-private-files.sh` runs in CI.
+- Do not edit `statement-to-tally/` to suit the platform. Tests compare each served file with the original.
+- A committed migration is never edited. Add a new one.
+- The browser never talks to the database, and no service-role key is used by the web apps.
+
+## Documentation
+
+Start with [the system overview](docs/architecture/system-overview.md) and [current progress](docs/implementation/MASTER-PROGRESS.md). Before any launch, read [the deployment runbook](docs/runbooks/deployment.md) and the [open questions](docs/architecture/assumptions-and-open-questions.md).

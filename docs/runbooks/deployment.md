@@ -1,0 +1,57 @@
+# Deployment
+
+**Nothing has been deployed.** Local development and CI are the only environments that exist. These are the steps for a first staging environment. Hosting, DNS and provider accounts are the owner's decisions (A-003).
+
+## What must run
+
+| Part | Needs | Reachable by |
+|---|---|---|
+| Website, customer app, admin app | Node 24 or a Next.js host. The customer app also needs the `statement-to-tally/` folder at runtime | Public, HTTPS only |
+| API | Node 24, long-running | The two apps, and the billing provider |
+| Worker | Node 24, long-running, one or more | Nobody |
+| PostgreSQL 17 and Supabase Auth | A Supabase project | API and worker; the apps' servers for auth |
+| File storage | A private Supabase Storage bucket | API and worker |
+
+`FILE_STORAGE_DIR` works only when the API and the worker share a disk. Use the storage bucket when hosted.
+
+## Steps
+
+1. Create a Supabase project for **staging only**. Do not reuse it for production.
+2. **Do not add schema `ak` to "Exposed schemas".** Turn off the Data API if nothing else uses it.
+3. In Auth settings: require email confirmation, a password length of 10, TOTP on, an access token life of 600 seconds, refresh token rotation on. Set the site URL to the customer app and configure an email provider.
+4. Point the email templates at the app's own page, so that link scanners cannot use up the token:
+   - Confirm signup: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`
+   - Reset password: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
+5. Choose new passwords for the two database roles, set `MIGRATION_DATABASE_URL`, `AK_API_DB_PASSWORD` and `AK_WORKER_DB_PASSWORD`, and run `npm run db:migrate`. Then remove the migration address from that machine.
+6. Set the variables below in the host's secret store. The API and worker refuse to start in production with the published local values.
+7. Build with `npm ci && npm run build`. Start the API and worker with `node apps/api/src/main.ts` and `node apps/worker/src/main.ts`, and each web app with `npm start -w <app>`.
+8. Put an edge rate limit in front of the apps. The built-in limits count per process.
+9. Sign up, confirm the email, then run `npm run admin:grant -- <email>` once, from a trusted machine.
+10. Run the checks below.
+
+| Variable | API | Worker | Customer app | Admin app | Website |
+|---|---|---|---|---|---|
+| `NODE_ENV=production` | Yes | Yes | Yes | Yes | Yes |
+| `DATABASE_URL` (role `ak_api`) | Yes | | | | |
+| `WORKER_DATABASE_URL` (role `ak_worker`) | | Yes | | | |
+| `AUTH_JWKS_URL`, `AUTH_ISSUER` | Yes | | | | |
+| `SIGNING_SECRET` | Yes | | | | |
+| `TOOL_TICKET_SECRET` | Yes | | Yes | | |
+| `APP_ORIGIN` | Yes | | | | |
+| `SUPABASE_STORAGE_URL`, `_KEY`, `_BUCKET` | Yes | Yes | | | |
+| `API_URL`, `AUTH_URL`, `AUTH_PUBLISHABLE_KEY` | | | Yes | Yes | |
+| `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL` (when building) | | | | | Yes |
+
+`SUPABASE_STORAGE_KEY` is powerful. It belongs only on the API and the worker, never in a web app.
+
+## Checks before opening it to people
+
+- `/api/v1/health/ready` answers 200.
+- Sign-up, email confirmation, a tool launch, a document upload and download, and an admin sign-in all work.
+- A request to the project's REST address for schema `ak` is refused.
+- A backup has been restored at least once ([restore runbook](database-restore.md)).
+- The owner and a lawyer have approved the privacy and terms pages.
+
+## Going back
+
+Web apps, API and worker: deploy the previous commit. Migrations only add things and are not undone. Fix a bad one with a new migration, or restore a backup.
