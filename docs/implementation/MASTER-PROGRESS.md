@@ -2,7 +2,7 @@
 
 Updated 2026-12-25.
 
-**Current phase:** 9, hardening. The production-readiness review and the interface redesign are finished. Everything that can be built safely without the owner's decisions runs locally. **Nothing is deployed, and it is not ready for production.**
+**Current phase:** 9, hardening. The production-readiness review, the interface redesign and its refinement for speed are finished. Everything that can be built safely without the owner's decisions runs locally. **Nothing is deployed, and it is not ready for production.**
 
 | Phase | Status |
 |---|---|
@@ -11,7 +11,7 @@ Updated 2026-12-25.
 | 2 Identity, tenancy, database | Implemented and tested |
 | 3 API, jobs, platform core | Implemented and tested |
 | 4 Customer app | Implemented and tested |
-| 5 Super admin | Implemented and tested, except the support access screens: the server side is tested, the screens are not |
+| 5 Super admin | Implemented and tested. Support access is off by default; its screens are tested with it switched on |
 | 6 Tool 01 integration | Implemented and tested. Accounting engine unchanged |
 | 7 Public website | Implemented and tested. Legal pages and contact address require owner approval |
 | 8 Billing | Partially implemented: plans, entitlements and signed webhooks. No prices, provider or checkout |
@@ -24,13 +24,29 @@ Updated 2026-12-25.
 | Suite | Result on 2026-12-25 |
 |---|---|
 | Unit, API, database, isolation (`npm test`) | 105 passed |
-| Browser (`npm run test:e2e`) | 28 passed. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
+| Browser (`npm run test:e2e`) | 32 passed. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
 | Tool 01 | All 21 suites passed, including the owner's private statements |
 | Types, lint, format, builds | Clean |
 | `npm audit` | 0 known vulnerabilities (does not cover the libraries bundled in Tool 01) |
 | New copy from GitHub, set up with the README | Works from an empty database. Browser and unit tests pass. The missing step, making the sample statements, was added to the README |
 
 Tested in Chrome only. Firefox and Safari are untested.
+
+## Page weight
+
+Script downloaded, compressed, in KB. Old and new builds were measured in turns on the same computer, data and session.
+
+| Page | Before the redesign | Redesign (`7af214b`) | Now |
+|---|---|---|---|
+| Customer dashboard | 199 | 381 | 294, of which 120 is the chart engine |
+| My Tools | 198 | 258 | 171 |
+| Customer sign-in | 158 | 172 | 162 |
+| Admin overview | 194 | 373 | 287 on a computer, 167 on a phone until a chart is near |
+| Audit log | 194 | 329 | 166 |
+| Website home | 151 | 212 | 212 on a wide screen, 159 on a phone |
+| Pricing | 151 | 212 | 159 |
+
+The browser tests hold limits on these sizes. On the dashboards only the chart engine (Recharts) is left to save. Drawing the same bars without it would take about 120 KB off, but it is a change of library and therefore the owner's choice.
 
 ## What blocks production
 

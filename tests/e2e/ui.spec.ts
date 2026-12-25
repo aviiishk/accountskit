@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { newEmail, setUp, signUp, SITE } from './support.ts';
+import { newEmail, scriptSize, setUp, signUp, SITE } from './support.ts';
 
 /** How visible the faintest part marked for a scroll effect is. */
 const faintest = (page: Page) =>
@@ -90,6 +90,19 @@ test('search, notifications, the usage chart and phone tables work from the keyb
 
   const bell = page.getByRole('button', { name: /^Notifications/ });
   const list = page.getByRole('dialog', { name: 'Notifications' });
+  for (const width of [390, 1360]) {
+    await page.setViewportSize({ width, height: 860 });
+    await bell.click();
+    await expect(list).toBeVisible();
+    await expect(async () => {
+      const [button, panel] = await Promise.all([bell.boundingBox(), list.boundingBox()]);
+      expect(panel!.y, 'the panel opens below the bell').toBeGreaterThan(button!.y + button!.height / 2);
+      expect(width - panel!.x - panel!.width, 'and at the right side').toBeLessThan(40);
+      expect(panel!.x).toBeGreaterThanOrEqual(0);
+    }).toPass({ timeout: 3000 });
+    await page.keyboard.press('Escape');
+    await expect(list).toBeHidden();
+  }
   await bell.click();
   await expect(list).toBeVisible();
   await page.keyboard.press('Escape');
@@ -110,4 +123,91 @@ test('search, notifications, the usage chart and phone tables work from the keyb
     row.getByRole('cell').last().boundingBox(),
   ]);
   expect(last!.y).toBeGreaterThan(first!.y + first!.height - 1);
+});
+
+/** Drags made-up files over the page, or lets go of them. Says whether the page kept the browser from opening them. */
+const drag = (page: Page, type: 'dragover' | 'drop', names: string[]) =>
+  page.evaluate(
+    ([type, names]) => {
+      const files = new DataTransfer();
+      for (const n of names) files.items.add(new File(['date,amount\n2026-11-01,10'], n));
+      const event = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: files });
+      document.querySelector('h1')!.dispatchEvent(event);
+      return event.defaultPrevented;
+    },
+    [type, names] as const,
+  );
+
+test('files can be dropped on Documents, one at a time, and a stray drop never leaves the page', async ({
+  page,
+}) => {
+  await signUp(page, newEmail('drop'));
+  await setUp(page, 'Drop Workspace', 'Drop Company');
+  await page.goto('/documents');
+  await expect(page.getByRole('heading', { name: 'No documents yet' })).toBeVisible();
+  const invitation = page.getByText('Drop the file to upload it');
+  await drag(page, 'dragover', ['one.csv']);
+  await expect(invitation).toBeInViewport();
+  await expect(page.getByText('Filed under Drop Company', { exact: true })).toBeVisible();
+  expect(await drag(page, 'drop', ['one.csv', 'two.csv'])).toBe(true);
+  await expect(invitation).toBeHidden();
+  await expect(page.getByText('Drop one file at a time. Nothing was uploaded.')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'one.csv', exact: true })).toHaveCount(0);
+  await drag(page, 'drop', ['one.csv']);
+  await expect(page.getByRole('cell', { name: 'one.csv', exact: true })).toBeVisible();
+
+  await page.goto('/companies');
+  await expect(page.getByRole('row').nth(1)).toBeVisible();
+  expect(await drag(page, 'dragover', ['one.csv'])).toBe(true);
+  expect(await drag(page, 'drop', ['one.csv'])).toBe(true);
+  await expect(invitation).toHaveCount(0);
+});
+
+test('the marker slides between choices, and heavy code waits until it is needed', async ({ page }) => {
+  await signUp(page, newEmail('light'));
+  await setUp(page, 'Light Workspace', 'Light Company');
+  await page.goto('/tools/statement-to-tally'); // so that the chart has something to draw
+  await expect(page.frameLocator('iframe').locator('#pick')).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 320 }); // the chart is then far below the screen
+  await page.goto('/');
+  await expect(page.getByText('Show the numbers')).toBeVisible();
+  const chart = page.locator('.recharts-surface').first();
+  await expect(chart).toHaveCount(0);
+  expect(await scriptSize(page), 'the first screen on a phone, without the chart').toBeLessThan(200);
+  await page.getByText('Show the numbers').scrollIntoViewIfNeeded();
+  await expect(chart).toBeVisible();
+
+  await page.setViewportSize({ width: 1360, height: 860 });
+  const period = page.getByRole('radiogroup', { name: 'Period' });
+  // Chosen and looked at in one step, because the marker needs only a quarter of a second.
+  const slides = (name: string) =>
+    period.getByText(name, { exact: true }).evaluate(async (e) => {
+      (e as HTMLElement).click();
+      await new Promise(requestAnimationFrame);
+      return e.closest('label')!.querySelector('span[aria-hidden]')!.getAnimations().length;
+    });
+  expect(await slides('7 days')).toBe(1);
+  await expect(page.getByRole('radio', { name: '7 days' })).toBeChecked();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await slides('13 weeks')).toBe(0);
+
+  await page.goto('/tools');
+  await expect(page.getByRole('heading', { name: 'Statement to Tally' })).toBeVisible();
+  expect(await scriptSize(page), 'a page without a chart').toBeLessThan(200);
+});
+
+test('the website loads scroll animation only on the home page of a wide screen', async ({ page }) => {
+  await page.goto(`${SITE}/pricing`);
+  await page.waitForLoadState('networkidle');
+  const plain = await scriptSize(page);
+  expect(plain).toBeLessThan(185);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(SITE);
+  await page.waitForLoadState('networkidle');
+  expect(await scriptSize(page), 'the home page on a phone').toBeLessThan(185);
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await page.waitForLoadState('networkidle');
+  const rail = page.locator('[data-rail]');
+  await expect(rail, 'it starts when the window becomes wide').toHaveCSS('transform', /matrix\(1, 0, 0, 0,/);
 });

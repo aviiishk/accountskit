@@ -57,10 +57,21 @@ Motion answers "what changed?" and "where did it come from?". If it answers neit
 | Where | What moves it | Why |
 |---|---|---|
 | All three | CSS with the tokens above, `ak-*` classes | Cheapest, and works before scripts arrive |
-| Apps | Motion, for two things: the marker in the menu and in segmented controls | They slide between elements, which CSS cannot do |
-| Website | GSAP with ScrollTrigger, and Lenis for wheel scrolling with a mouse | Scroll storytelling. Loaded after the page can be read. Touch and keyboard scrolling stay native |
+| Apps | `Marker` in `packages/ui`, for the menu and segmented controls | It slides between elements with the browser's own animations. An animation library did the same for 55 KB more on every page |
+| Website home page, from 1024 px | GSAP with ScrollTrigger, and Lenis for wheel scrolling with a mouse | Scroll storytelling. Loaded after the page can be read. Touch and keyboard scrolling stay native |
+| Website home page, smaller screens | The browser: an observer for parts that rise, a CSS scroll timeline for pictures that settle | Phones do not download GSAP or Lenis |
 
-Do not add another animation library. Do not use GSAP or Lenis in the apps, or Motion on the website.
+Do not add another animation library. Do not use GSAP or Lenis in the apps, or on a website page that does not tell a story by scrolling.
+
+## Weight
+
+A page downloads what it shows, when it shows it.
+
+- Heavy parts have their own file behind `lazy()`: the chart engine, the calendar, the command palette. Inside `Late`, so that the page survives if the file does not arrive.
+- A chart loads when it comes near the screen and has something to draw. Its number and its table are there before.
+- What opens on a click starts loading when it is pointed at or reached with the keyboard.
+- Anything a page takes from `@accountskit/contracts` must not pull in the schemas.
+- The browser tests hold the limits: under 200 KB of script for an app page before its chart, under 185 KB for a website page.
 
 ## Charts
 
@@ -68,6 +79,7 @@ Do not add another animation library. Do not use GSAP or Lenis in the apps, or M
 
 - One series, one blue, thin bars, an axis that starts at zero. Never two scales in one chart.
 - The title says what is counted. The number that matters is written above, large, with its change in words.
+- The engine is about 120 KB, more than the rest of our own code. It is fetched last and only for people who reach the chart.
 - Pointing at a bar gives the exact figure, and "Show the numbers" gives a table.
 - Loading keeps the space. Empty says what will appear. If the chart fails, the table is still there.
 - **Only real figures.** Statements stay in the customer's browser, so the platform has no revenue, cash-flow or profit figures, and no screen may pretend to.
@@ -76,7 +88,8 @@ Do not add another animation library. Do not use GSAP or Lenis in the apps, or M
 
 - **Apps:** menu at the left, a top bar with place, search (Ctrl K or ⌘K) and notifications, content up to 1280 px. Under 1024 px the menu becomes a drawer.
 - **A page:** title and one line of help, main action at the right, then content. One blue button for each view.
-- **Tables** become labelled cards under 768 px. Nothing scrolls sideways at 320 px.
+- **Tables** become labelled cards under 768 px. Nothing scrolls sideways at 320 px. Long text, such as a reason, goes under the item it explains and not in a column of its own.
+- **Files** can be dropped anywhere on a page that takes them. On every other page a dropped file does nothing.
 - **Website:** 1088 px of content, one idea for each section, white and `surface` in turn. The blue band appears once, at the end.
 - Things to press are at least 44 px high on a phone.
 

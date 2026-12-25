@@ -34,3 +34,12 @@
 - Invitations end when their sender loses the right to invite, and can be limited to some companies.
 - Download links open only for the person who asked. Each workspace has a storage limit.
 - Report on newer PDF.js and SheetJS versions for Tool 01. Nothing upgraded.
+
+### Interface refinement
+
+- Pages download less: the apps no longer load an animation library or the server's validation code, the chart engine loads when a chart comes near the screen, the calendar when it is first used, and the website's scroll animation only on the home page of a wide screen.
+- Fixed: the notifications panel opened in the top left corner instead of under its bell.
+- Fixed: a file dropped beside the drop area made the browser leave the page. Dropping several files uploaded only the first without saying so.
+- Fixed: tables were cut off on tablets and small laptops. In both logs the reason now stands under the action.
+- Fixed: on phones, coloured buttons in tables touched the edge of their card.
+- Support access: clearer words (Withdraw, Refuse, End), plain file types, a clear message for an unknown workspace. Its screens now have a browser test. It stays off by default.

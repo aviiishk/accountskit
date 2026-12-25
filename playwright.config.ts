@@ -7,9 +7,10 @@ try {
   /* CI sets real variables */
 }
 // Needs `npm run stack:up`, `npm run db:migrate` and `npm run build` first. Servers that already run are reused.
-const server = (command: string, url: string) => ({
+const server = (command: string, url: string, env: Record<string, string> = {}) => ({
   command,
   url,
+  env,
   reuseExistingServer: !process.env['CI'],
   timeout: 60_000,
 });
@@ -31,7 +32,9 @@ export default defineConfig({
     ...(process.env['CI'] ? {} : { channel: 'chrome' }),
   },
   webServer: [
-    server(`${node} apps/api/src/main.ts`, 'http://127.0.0.1:4000/api/v1/health/ready'),
+    server(`${node} apps/api/src/main.ts`, 'http://127.0.0.1:4000/api/v1/health/ready', {
+      SUPPORT_ACCESS_ENABLED: 'true', // off by default; the integration tests check that it then refuses
+    }),
     server('npm start -w @accountskit/app', 'http://localhost:3001/sign-in'),
     server('npm start -w @accountskit/admin', 'http://localhost:3002/sign-in'),
     server('npm start -w @accountskit/website', 'http://localhost:3000'),

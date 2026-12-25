@@ -4,11 +4,11 @@ Code in this repository that is adapted from other projects. Installed packages 
 
 | Where | From | Licence |
 |---|---|---|
-| `packages/ui/src/command.tsx`, `packages/ui/src/date-range.tsx` | [BoardUI](https://github.com/BoardUI/boardui) | MIT, © 2026 Mertcan Dundar Esmergul (BoardUI) |
+| `packages/ui/src/command.tsx`, `packages/ui/src/calendar.tsx` | [BoardUI](https://github.com/BoardUI/boardui) | MIT, © 2026 Mertcan Dundar Esmergul (BoardUI) |
 | `packages/ui/src/bars.tsx` | [EvilCharts](https://github.com/legions-developer/evilcharts) | MIT, © 2026 Gurbinder |
 | `.claude/skills/playwright-cli/` | [Playwright CLI](https://github.com/microsoft/playwright-cli), written by `npx playwright-cli install --skills` | Apache 2.0, © Microsoft |
 
-Libraries that visitors download: React, Next.js, Motion, Recharts, Lenis and SWR (MIT), React Aria (Apache 2.0), Lucide (ISC), and GSAP under its [standard "no charge" licence](https://gsap.com/standard-license), which is free for commercial websites but is not an open-source licence.
+Libraries that visitors download: React, Next.js, Recharts, Lenis and SWR (MIT), React Aria (Apache 2.0), Lucide (ISC), and GSAP under its [standard "no charge" licence](https://gsap.com/standard-license), which is free for commercial websites but is not an open-source licence.
 
 Tool 01 carries its own libraries in `statement-to-tally/lib`. Their versions are in the [upgrade report](docs/security/tool-01-library-upgrade.md).
 

@@ -5,6 +5,7 @@ import {
   newEmail,
   PASSWORD,
   script,
+  scriptSize,
   setUp,
   signUp,
   totp,
@@ -106,8 +107,17 @@ test('a super admin grants a staff role with a reason, then revokes it', async (
 test('the audit log is narrowed to a period, and the growth charts have a table', async ({ root: page }) => {
   await page.goto(`${ADMIN}/audit`);
   await expect(page.getByRole('row').nth(1)).toBeVisible();
-  await page.getByRole('button', { name: 'When: Any time' }).click();
-  await page.getByRole('button', { name: 'Last 7 days' }).click();
+  expect(await scriptSize(page), 'the calendar waits until it is needed').toBeLessThan(200);
+  const field = page.getByRole('button', { name: /^When:/ });
+  await field.click();
+  const calendar = page.getByRole('dialog', { name: 'When' });
+  await expect(calendar.getByRole('grid')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(calendar).toBeHidden();
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Enter');
+  await calendar.getByRole('button', { name: 'Last 7 days' }).click();
+  await expect(field).not.toHaveAccessibleName('When: Any time');
   const asked = page.waitForRequest((r) => r.url().includes('/admin/audit') && r.url().includes('from='));
   await page.getByRole('button', { name: 'Apply' }).click();
   expect(new URL((await asked).url()).searchParams.get('to')).toBeTruthy();
@@ -120,6 +130,70 @@ test('the audit log is narrowed to a period, and the growth charts have a table'
       .first()
       .getByRole('row'),
   ).toHaveCount(31);
+});
+
+test('support access is asked for, approved by a second person, seen by the owner, and ended', async ({
+  root: page,
+  browser,
+}) => {
+  await page.goto(`${ADMIN}/support`);
+  await expect(page.getByRole('heading', { name: 'Support access' })).toBeVisible();
+  await expect(page.getByText('Loading', { exact: true })).toHaveCount(0);
+  test.skip(
+    !process.env['CI'] && (await page.getByRole('heading', { name: 'Switched off' }).isVisible()),
+    'The API that already runs here has SUPPORT_ACCESS_ENABLED=false.',
+  );
+  const context = await browser.newContext({ baseURL: 'http://localhost:3001' });
+  const other = await context.newPage();
+  await superAdmin(other); // a second member of staff, whose own workspace is the one asked about
+  await other.goto('http://localhost:3001/');
+  const workspace = await other.evaluate(async () => {
+    const me = (await (await fetch('/api/v1/me')).json()) as { workspaces: { id: string }[] };
+    return me.workspaces[0]!.id;
+  });
+
+  await page.getByRole('button', { name: 'Request access' }).click();
+  const dialog = page.getByRole('dialog').filter({ visible: true });
+  await dialog.getByLabel('Workspace ID').fill('00000000-0000-4000-8000-000000000000');
+  await dialog.getByLabel('Reason and ticket').fill('End-to-end check of support');
+  await dialog.getByRole('button', { name: 'Send request' }).click();
+  await expect(dialog.getByText('No workspace has this ID.')).toBeVisible();
+  await dialog.getByLabel('Workspace ID').fill(workspace);
+  await dialog.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.getByRole('button', { name: /^Withdraw access/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Approve access/ }), 'not one’s own').toHaveCount(0);
+
+  await other.setViewportSize({ width: 390, height: 844 });
+  await other.goto(`${ADMIN}/support`);
+  const approve = other.getByRole('button', { name: /^Approve access/ }).first();
+  const [button, card] = await Promise.all([
+    approve.boundingBox(),
+    other.getByRole('region', { name: 'Support access requests' }).boundingBox(),
+  ]);
+  expect(button!.x - card!.x, 'the button keeps the margin of its card').toBeGreaterThan(12);
+  await approve.click();
+  await expect(other.getByText('Access approved')).toBeVisible();
+
+  await page.reload();
+  await page
+    .getByRole('button', { name: /^Open the documents/ })
+    .first()
+    .click();
+  await expect(page.getByText(/^Support mode: Root Workspace/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No documents' })).toBeVisible();
+  await page.getByRole('button', { name: 'Leave support mode' }).click();
+  await page
+    .getByRole('button', { name: /^End access/ })
+    .first()
+    .click();
+  await expect(page.getByText('Access ended')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Open the documents/ })).toHaveCount(0);
+
+  await other.goto('http://localhost:3001/notifications');
+  await expect(other.getByText('AccountsKit support access started')).toBeVisible();
+  await other.goto('http://localhost:3001/activity');
+  await expect(other.getByText('Support access documents viewed')).toBeVisible();
+  await context.close();
 });
 
 for (const urls of [

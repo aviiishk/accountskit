@@ -29,8 +29,11 @@ export async function signUp(page: Page, email: string): Promise<void> {
   await page.goto('/sign-up');
   await page.getByLabel('Work email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  // Sign-ups are limited for each address, and real visitors do not share one. This range is for examples.
+  await page.setExtraHTTPHeaders({ 'x-forwarded-for': `2001:db8::${randomUUID().slice(0, 4)}` });
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  await page.setExtraHTTPHeaders({});
   await page.goto(await emailedLink(email));
   await page.getByRole('button', { name: 'Confirm email' }).click();
 }
@@ -80,6 +83,16 @@ export const script = (name: string, ...args: string[]) =>
   execFileSync(process.execPath, ['--env-file-if-exists=.env', `scripts/${name}`, ...args], {
     stdio: 'pipe',
   });
+
+/** KB of script that this page has downloaded, compressed. */
+export const scriptSize = (page: Page) =>
+  page.evaluate(() =>
+    Math.round(
+      (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
+        .filter((r) => r.name.endsWith('.js'))
+        .reduce((n, r) => n + r.encodedBodySize, 0) / 1024,
+    ),
+  );
 
 const height = 900;
 /** Nothing is wider than the screen. If something is, the message names it. */
