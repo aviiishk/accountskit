@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import {
+  databaseProblem,
   ENV_VARIABLES,
+  loadApiConfig,
   loadAdminAppConfig,
   loadCustomerAppConfig,
   loadWebsiteConfig,
@@ -18,9 +20,11 @@ import {
   checkCloudinary,
   checkPrograms,
   checkServices,
+  checkSignInSettings,
   checkStorage,
   cloudinaryCredits,
 } from '../../scripts/env-check.ts';
+import { refusal } from '../../scripts/migrate.ts';
 
 const read = (file: string) => readFileSync(file, 'utf8');
 const LOCAL = parseEnv(read('.env.example')) as NodeJS.ProcessEnv;
@@ -177,4 +181,74 @@ describe('demo commands', () => {
       { SUPABASE_STORAGE_URL: 'https://p.supabase.co/storage/v1', SUPABASE_STORAGE_KEY: 'sb_secret_x' },
     ],
   ])('refuse %s', (_what, change) => expect(() => demoTarget({ ...LOCAL, ...change })).toThrow());
+});
+
+describe('a hosted Supabase database', () => {
+  const HOST = 'aws-0-ap-south-1.pooler.supabase.com:5432/postgres';
+  const TLS = '?sslmode=verify-full&sslrootcert=ca.crt';
+  const at = (role: string, query = TLS, host = HOST) => `postgres://${role}@${host}${query}`;
+  it('is reached only as the right role, and over a connection that checks the server', () => {
+    for (const good of [at('ak_api.abc'), at('ak_api', TLS, 'db.abc.supabase.co:5432/postgres')])
+      expect(databaseProblem(good, 'ak_api')).toBeNull();
+    for (const role of ['postgres.abc', 'ak_worker.abc', 'ak_api_x.abc'])
+      expect(databaseProblem(at(role), 'ak_api')).toContain('role ak_api');
+    for (const query of [
+      '',
+      '?sslmode=require',
+      '?sslmode=no-verify&sslrootcert=ca.crt',
+      '?sslmode=verify-full',
+      `${TLS}&sslmode=disable`, // the driver would take the last one
+      `${TLS}&ssl=0`,
+    ])
+      expect([query, databaseProblem(at('ak_api.abc', query), 'ak_api')]).toEqual([
+        query,
+        expect.stringContaining('sslmode=verify-full'),
+      ]);
+    expect(databaseProblem(LOCAL['DATABASE_URL']!, 'ak_api')).toBeNull();
+  });
+  it('stops the API and the worker from starting, without showing the address', () => {
+    const url = at('postgres.abc:hidden-value');
+    expect(() => loadApiConfig({ ...LOCAL, DATABASE_URL: url })).toThrow(/DATABASE_URL: must use the role/);
+    expect(() => loadApiConfig({ ...LOCAL, DATABASE_URL: url })).not.toThrow(/hidden-value/);
+    expect(() => loadWorkerConfig({ ...LOCAL, WORKER_DATABASE_URL: at('ak_worker.abc', '') })).toThrow(
+      /sslmode/,
+    );
+  });
+  it('is migrated only when its project is named, over the session pooler, with generated passwords', () => {
+    const strong = ['a'.repeat(32), 'b'.repeat(32)];
+    expect(refusal(LOCAL['MIGRATION_DATABASE_URL']!, undefined, ['short'])).toBeNull();
+    expect(refusal(at('postgres.abc'), 'abc', strong)).toBeNull();
+    expect(refusal(at('postgres.abc'), 'abc', [])).toBeNull(); // passwords stay as they are
+    const refused: [string, string | undefined, string[], RegExp][] = [
+      [at('postgres.abc'), undefined, strong, /--project abc/],
+      [at('postgres.abc'), 'staging', strong, /leads to abc/],
+      [at('postgres.abc', ''), 'abc', strong, /sslmode/],
+      [at('ak_api.abc'), 'abc', strong, /role postgres/],
+      [at('postgres.abc', TLS, HOST.replace('5432', '6543')), 'abc', strong, /session pooler/],
+      [at('postgres.abc'), 'abc', ['short', strong[1]!], /32 characters/],
+      [at('postgres.abc'), 'abc', [strong[0]!, strong[0]!], /different/],
+      ['postgres://me@db.example.com/x', undefined, strong, /--project db\.example\.com/],
+    ];
+    for (const [url, project, passwords, why] of refused)
+      expect(refusal(url, project, passwords)).toMatch(why);
+  });
+  it('takes signing keys over https only', () => {
+    const hosted = { ...LOCAL, AUTH_JWT_SECRET: '' };
+    const jwks = (origin: string) => ({
+      ...hosted,
+      AUTH_JWKS_URL: `${origin}/auth/v1/.well-known/jwks.json`,
+    });
+    expect(() => loadApiConfig(jwks('https://p.supabase.co'))).not.toThrow();
+    expect(() => loadApiConfig(jwks('http://p.supabase.co'))).toThrow(/AUTH_JWKS_URL: must start with https/);
+  });
+  it('has its sign-in settings checked', () => {
+    const safe = { mailer_autoconfirm: false, disable_signup: true, external: { anonymous_users: false } };
+    const mark = (change: object, hosted = true) => checkSignInSettings({ ...safe, ...change }, hosted).mark;
+    expect(mark({})).toBe('ok');
+    expect(mark({ mailer_autoconfirm: true })).toBe('fail');
+    expect(mark({ external: { anonymous_users: true } })).toBe('fail');
+    expect(mark({ disable_signup: false })).toBe('warn');
+    expect(mark({ disable_signup: false }, false)).toBe('ok');
+    expect(checkSignInSettings(null, true).mark).toBe('warn');
+  });
 });
