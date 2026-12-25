@@ -26,6 +26,12 @@ export function localStorage(root: string): FileStorage {
   };
 }
 
+/** Supabase's newer keys (sb_...) are not tokens and go in `apikey` only. The older service_role key goes in both. */
+export const storageKeyHeaders = (key: string): Record<string, string> => ({
+  apikey: key,
+  ...(key.startsWith('sb_') ? {} : { authorization: `Bearer ${key}` }),
+});
+
 /** A private Supabase Storage bucket, through its REST API with a server-only key. */
 export function supabaseStorage(
   url: string,
@@ -37,7 +43,7 @@ export function supabaseStorage(
     const res = await fetcher(`${url.replace(/\/$/, '')}/object/${bucket}/${objectKey}`, {
       ...init,
       method,
-      headers: { ...init.headers, authorization: `Bearer ${key}`, apikey: key },
+      headers: { ...init.headers, ...storageKeyHeaders(key) },
       signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok && !(method === 'DELETE' && res.status === 404))

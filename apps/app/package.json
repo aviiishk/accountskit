@@ -17,6 +17,7 @@
     "@accountskit/ui": "0.1.0",
     "@accountskit/design-tokens": "0.1.0",
     "@accountskit/auth": "0.1.0",
+    "@accountskit/config": "0.1.0",
     "@accountskit/contracts": "0.1.0",
     "swr": "^2.3.0",
     "jose": "^6.3.1"
