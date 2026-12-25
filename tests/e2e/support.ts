@@ -82,11 +82,17 @@ export const script = (name: string, ...args: string[]) =>
   });
 
 const height = 900;
-const overflow = async (page: Page, what: string) =>
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
-    `${what} scrolls sideways at ${page.viewportSize()!.width}px`,
-  ).toBeLessThanOrEqual(0);
+/** Nothing is wider than the screen. If something is, the message names it. */
+const overflow = async (page: Page, what: string) => {
+  const wide = await page.evaluate(() => {
+    const screen = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth <= screen) return [];
+    return [...document.querySelectorAll('body *')]
+      .filter((e) => e.getBoundingClientRect().right > screen + 1)
+      .map((e) => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)}`);
+  });
+  expect(wide.slice(0, 8), `${what} scrolls sideways at ${page.viewportSize()!.width}px`).toEqual([]);
+};
 /**
  * No sideways scrolling from a small phone to a large screen, and no serious accessibility problem (WCAG 2.2 A and AA).
  * With less motion, because parts that fade in have the wrong contrast while they do. `ui.spec.ts` checks the motion.
@@ -107,7 +113,9 @@ export async function checkPage(page: Page, url: string): Promise<void> {
       `${url} at ${width}px`,
     ).toEqual([]);
   }
-  for (const width of [1280, 1024, 768, 390]) {
+  // Again with wide letters, as on some phones and on Linux: the page must not depend on this computer's fonts.
+  await page.addStyleTag({ content: "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important }" });
+  for (const width of [1280, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height });
     await overflow(page, url);
   }

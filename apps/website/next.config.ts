@@ -24,6 +24,7 @@ const policy = [
 ].join('; ');
 
 const config: NextConfig = {
+  agentRules: false, // no AGENTS.md files written into the project by `next dev`
   transpilePackages: ['@accountskit/ui', '@accountskit/design-tokens'],
   poweredByHeader: false,
   turbopack: { root },

@@ -11,6 +11,7 @@ try {
 }
 const TOOL = '../../statement-to-tally';
 const config: NextConfig = {
+  agentRules: false, // no AGENTS.md files written into the project by `next dev`
   transpilePackages: [
     '@accountskit/ui',
     '@accountskit/auth',

@@ -137,7 +137,7 @@ export default function Home() {
             <More href="/features">All features</More>
           </div>
         </div>
-        <div className="mt-12 grid gap-5 md:grid-cols-12">
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-12">
           {FEATURES.map((f, i) => {
             const Picture = VIGNETTES[i]!;
             return (

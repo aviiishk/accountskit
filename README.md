@@ -46,10 +46,22 @@ npm run format:check && npm run lint && npm run typecheck
 npm test                    # unit, API, database and tenant-isolation tests (needs the stack)
 npm run build && npm run test:e2e
 npx playwright-cli open http://localhost:3001   # click through a page and photograph it
-npm run test:tool01         # Tool 01's own suites (npm ci in statement-to-tally first)
+npm run test:tool01         # Tool 01's own suites
 bash scripts/check-private-files.sh
 bash scripts/restore-drill.sh
 ```
+
+The tests read sample statements that are not in Git, because no PDF may be. Make them once, with Python 3:
+
+```
+pip install reportlab pillow openpyxl
+npm ci --prefix statement-to-tally
+cd statement-to-tally/tests
+python make-statements.py synthetic
+python make-inputs.py synthetic/inputs
+```
+
+This also rewrites four small `.xlsx` files that are in Git. Undo that with `git checkout -- synthetic` in the same folder.
 
 ## Rules for this repository
 

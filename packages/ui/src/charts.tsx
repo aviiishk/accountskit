@@ -50,7 +50,8 @@ export function BarTrend({
       <figcaption id={id} className="sr-only">
         {name}
       </figcaption>
-      <div style={{ height }} className="relative">
+      {/* The chart measures itself after the page has changed width, so its old width must not widen the page. */}
+      <div style={{ height }} className="relative overflow-x-clip">
         {!data ? (
           <div role="status" className="h-full">
             <span className="sr-only">Loading</span>

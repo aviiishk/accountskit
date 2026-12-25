@@ -20,7 +20,7 @@ export function Header({ app }: { app: string }) {
     <header className="sticky top-0 z-40 border-b border-hairline bg-canvas/90 backdrop-blur-md">
       <div className="mx-auto flex h-[68px] w-full max-w-6xl items-center justify-between gap-6 px-5 md:px-8">
         <Logo />
-        <nav aria-label="Main" className="hidden flex-1 items-center gap-1 md:flex">
+        <nav aria-label="Main" className="hidden flex-1 items-center gap-1 lg:flex">
           {LINKS.map(([href, label]) => (
             <Link
               key={href}
@@ -35,7 +35,7 @@ export function Header({ app }: { app: string }) {
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-1 md:flex">
+        <div className="hidden items-center gap-1 lg:flex">
           <a href={`${app}/sign-in`} className={buttonClass('tertiary', 'sm', 'h-11!')}>
             Sign in
           </a>
@@ -47,7 +47,7 @@ export function Header({ app }: { app: string }) {
           type="button"
           aria-label="Open menu"
           onClick={() => menu.current?.showModal()}
-          className="grid size-11 place-items-center rounded-full hover:bg-surface-sunken md:hidden"
+          className="grid size-11 place-items-center rounded-full hover:bg-surface-sunken lg:hidden"
         >
           <Menu size={22} aria-hidden />
         </button>
@@ -55,7 +55,7 @@ export function Header({ app }: { app: string }) {
       <dialog
         ref={menu}
         aria-label="Menu"
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-canvas md:hidden"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-canvas lg:hidden"
       >
         <div className="flex h-[68px] items-center justify-between px-5">
           <Logo />
