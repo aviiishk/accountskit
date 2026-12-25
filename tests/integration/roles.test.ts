@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withActor } from '../../packages/database/src/index.ts';
+import { withActor, type Db } from '../../packages/database/src/index.ts';
+import { renameWorkspace, updateMemberIn } from '../../packages/platform-core/src/index.ts';
 import { startPlatform, type Platform, type TestUser } from './harness.ts';
 
 let p: Platform;
@@ -111,6 +112,32 @@ describe('customer roles', () => {
       [X.id],
     );
     expect([r.filter((x) => x.status === 204).length, left.rows[0].n]).toEqual([1, 1]);
+  });
+  it('reports and records nothing when access is lost between the check and the change', async () => {
+    const X = await p.workspace('Lost');
+    const second = await p.join(X, 'workspace_owner');
+    const [mine, theirs] = [await p.memberId(X, second), await p.memberId(X, X.owner)];
+    const changes = {
+      member: (db: Db) =>
+        updateMemberIn(db, { ...second, recentCode: false }, X.id, theirs, { status: 'revoked' }),
+      name: (db: Db) => renameWorkspace(db, X.id, 'Renamed'),
+    };
+    for (const [what, change] of Object.entries(changes)) {
+      await p.owner.query("update ak.memberships set status = 'active' where id = $1", [mine]);
+      const result = withActor(p.pool, { userId: second.id, aal: 'aal1', requestId: 'lost' }, (db) =>
+        change({
+          query: async (sql: string, params: unknown[]) => {
+            // The other owner is faster: they remove this person just before the change.
+            if (sql.startsWith('update ak.'))
+              await p.owner.query("update ak.memberships set status = 'revoked' where id = $1", [mine]);
+            return db.query(sql, params);
+          },
+        } as unknown as Db),
+      );
+      await expect(result, what).rejects.toMatchObject({ status: 404 });
+    }
+    const said = await p.owner.query("select action from ak.audit_events where request_id = 'lost'");
+    expect(said.rows).toEqual([]);
   });
   it('ends access as soon as a membership is revoked, with the same token', async () => {
     const u = await p.join(W, 'accountant');
