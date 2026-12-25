@@ -5,6 +5,18 @@ import { usePages } from '@accountskit/auth/client';
 import { Badge, Empty, PageHeader, Status, Table, Td, Loaded, More, when } from '@accountskit/ui';
 import { useWorkspace } from '@/components/workspace';
 
+/** The log stores codes. These four read oddly when only the dots are taken out. */
+const SAY: Record<string, string> = {
+  'document.download_link': 'Document downloaded',
+  'tool.launched': 'Tool opened',
+  'membership.updated': 'Member changed',
+  'membership.revoked': 'Member removed',
+};
+const say = (code: string) => {
+  const words = SAY[code] ?? code.replace(/[._]/g, ' ');
+  return words[0]!.toUpperCase() + words.slice(1);
+};
+
 export default function Activity() {
   const { ws } = useWorkspace();
   const list = usePages<AuditItem>(`/workspaces/${ws.id}/audit`);
@@ -33,7 +45,7 @@ export default function Activity() {
                         (a.actorEmail ?? 'Former member')
                       )}
                     </Td>
-                    <Td className="font-mono text-[13px]">{a.action}</Td>
+                    <Td className="font-semibold text-ink">{say(a.action)}</Td>
                     <Td className="max-w-64 break-words">{a.reason}</Td>
                     <Td>
                       <Status value={a.result} />

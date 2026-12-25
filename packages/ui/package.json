@@ -3,16 +3,27 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
+    "./charts": "./src/charts.tsx",
+    "./command": "./src/command.tsx",
+    "./date-range": "./src/date-range.tsx",
+    "./motion": "./src/motion.tsx",
     "./styles.css": "./src/styles.css"
   },
   "peerDependencies": {
-    "react": "^19.3.1",
-    "next": "^16.5.3"
+    "next": "^16.5.3",
+    "react": "^19.3.1"
   },
   "dependencies": {
     "@accountskit/design-tokens": "0.1.0",
-    "lucide-react": "^1.96.0"
+    "@internationalized/date": "^3.12.4",
+    "lucide-react": "^1.96.0",
+    "motion": "^15.0.3",
+    "react-aria-components": "^1.23.0",
+    "recharts": "^3.11.3"
   }
 }

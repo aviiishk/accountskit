@@ -3,7 +3,8 @@ import { ChevronRight, LoaderCircle, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { RequestError } from '@accountskit/auth/client';
+import { RequestError, useApi } from '@accountskit/auth/client';
+import type { Tool } from '@accountskit/contracts';
 import { Alert, ButtonLink } from '@accountskit/ui';
 import { useWorkspace } from '@/components/workspace';
 
@@ -11,8 +12,10 @@ import { useWorkspace } from '@/components/workspace';
 export default function ToolHost() {
   const { slug } = useParams<{ slug: string }>();
   const { ws, company } = useWorkspace();
-  const [state, setState] = useState<{ src?: string; name?: string; error?: string }>({});
+  const [state, setState] = useState<{ src?: string; error?: string }>({});
   const [ready, setReady] = useState(false);
+  const tools = useApi<Tool[]>(`/workspaces/${ws.id}/tools`);
+  const name = tools.data?.find((t) => t.slug === slug)?.name ?? 'Tool';
   const companyId = company?.id ?? null;
   useEffect(() => {
     const stop = new AbortController();
@@ -40,7 +43,8 @@ export default function ToolHost() {
     return () => stop.abort();
   }, [slug, ws.id, companyId]);
   return (
-    <div className="fixed inset-x-0 top-16 bottom-0 flex flex-col bg-canvas lg:top-0 lg:left-64">
+    <div className="fixed inset-x-0 top-16 bottom-0 z-30 flex flex-col bg-canvas lg:top-0 lg:left-64">
+      <h1 className="sr-only">{name}</h1>
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 border-b border-hairline bg-canvas px-4 md:px-6">
         <nav aria-label="Breadcrumb">
           <ol className="flex items-center gap-1 text-sm">
@@ -90,7 +94,7 @@ export default function ToolHost() {
           {state.src && (
             <iframe
               src={state.src}
-              title="Tool"
+              title={name}
               onLoad={() => setReady(true)}
               allow="clipboard-write"
               // Its own origin keeps the tool away from this page. The sandbox also stops it from navigating this tab.

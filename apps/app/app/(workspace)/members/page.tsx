@@ -8,6 +8,7 @@ import {
   Button,
   Confirm,
   Dialog,
+  Initials,
   Input,
   PageHeader,
   Select,
@@ -80,9 +81,14 @@ export default function Members() {
             {list.map((m) => (
               <tr key={m.id}>
                 <Td>
-                  <b className="font-semibold text-ink">{m.fullName ?? m.email}</b>
-                  {m.userId === me.user.id && <span className="text-muted"> (you)</span>}
-                  {m.fullName && <span className="block text-caption text-muted">{m.email}</span>}
+                  <div className="flex items-center gap-3">
+                    <Initials name={m.fullName ?? m.email} />
+                    <div className="min-w-0">
+                      <b className="font-semibold text-ink">{m.fullName ?? m.email}</b>
+                      {m.userId === me.user.id && <span className="text-muted"> (you)</span>}
+                      {m.fullName && <span className="block text-caption text-muted">{m.email}</span>}
+                    </div>
+                  </div>
                 </Td>
                 <Td>{CUSTOMER_ROLES[m.role].name}</Td>
                 <Td>{companyNames(m.companyIds)}</Td>

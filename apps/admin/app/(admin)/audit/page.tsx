@@ -1,4 +1,5 @@
 'use client';
+import { getLocalTimeZone } from '@internationalized/date';
 import { History } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { AuditItem } from '@accountskit/contracts';
@@ -17,9 +18,11 @@ import {
   Td,
   when,
 } from '@accountskit/ui';
+import { DateRangePicker, type DateRange } from '@accountskit/ui/date-range';
 
 export default function Audit() {
   const [query, setQuery] = useState('');
+  const [range, setRange] = useState<DateRange | null>(null);
   const list = usePages<AuditItem>(`/admin/audit?${query}`);
   const filter = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -29,10 +32,11 @@ export default function Audit() {
       const v = String(d.get(k) ?? '').trim();
       if (v) q.set(k, v);
     }
-    const from = String(d.get('from') ?? ''),
-      to = String(d.get('to') ?? '');
-    if (from) q.set('from', new Date(`${from}T00:00:00`).toISOString());
-    if (to) q.set('to', new Date(new Date(`${to}T00:00:00`).getTime() + 86_400_000).toISOString());
+    if (range) {
+      const zone = getLocalTimeZone();
+      q.set('from', range.start.toDate(zone).toISOString());
+      q.set('to', range.end.add({ days: 1 }).toDate(zone).toISOString());
+    }
     setQuery(q.toString());
   };
   return (
@@ -44,7 +48,10 @@ export default function Audit() {
       <form
         method="post"
         onSubmit={filter}
-        onReset={() => setQuery('')}
+        onReset={() => {
+          setRange(null);
+          setQuery('');
+        }}
         className="mb-6 grid items-end gap-4 rounded-md border border-hairline bg-canvas p-5 sm:grid-cols-2 lg:grid-cols-3"
       >
         <Input label="Action starts with" name="action" placeholder="workspace." />
@@ -56,9 +63,8 @@ export default function Audit() {
           <option value="denied">Denied</option>
           <option value="failure">Failed</option>
         </Select>
-        <Input label="From" name="from" type="date" />
-        <Input label="To" name="to" type="date" />
-        <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
+        <DateRangePicker label="When" value={range} onChange={setRange} />
+        <div className="flex h-[52px] items-center gap-2">
           <Button type="submit" size="sm">
             Apply
           </Button>

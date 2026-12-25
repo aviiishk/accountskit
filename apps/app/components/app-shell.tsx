@@ -4,6 +4,7 @@ import {
   Blocks,
   BookOpen,
   Building2,
+  ChevronRight,
   CreditCard,
   FileText,
   History,
@@ -14,66 +15,175 @@ import {
   Settings,
   Users,
 } from 'lucide-react';
-import { Fragment, type ReactNode } from 'react';
-import { CUSTOMER_ROLES } from '@accountskit/contracts';
-import { Alert, Logo, MiniSelect, Shell, type NavItem } from '@accountskit/ui';
+import { useRouter } from 'next/navigation';
+import { Fragment, useCallback, useState, type ReactNode } from 'react';
+import { useApi } from '@accountskit/auth/client';
+import { CUSTOMER_ROLES, type Tool } from '@accountskit/contracts';
+import { Alert, CommandButton, ICON_BUTTON, Logo, Shell, type NavGroup, type NavItem } from '@accountskit/ui';
+import { MotionProvider } from '@accountskit/ui/motion';
+import { NotificationBell } from './bell';
 import { signOut, useWorkspace, WorkspaceProvider } from './workspace';
+
+/** A native select drawn as one row of the context card. */
+function Switcher({
+  label,
+  icon: Icon,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  icon: typeof Layers;
+  value: string;
+  onChange: (id: string) => void;
+  options: { id: string; name: string }[];
+}) {
+  return (
+    <div className="relative flex items-center">
+      <Icon
+        size={17}
+        strokeWidth={1.75}
+        className="pointer-events-none absolute left-3 text-muted"
+        aria-hidden
+      />
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="ak-select h-11 w-full truncate bg-transparent pr-9 pl-10 text-sm font-semibold text-ink -outline-offset-2 hover:bg-surface"
+      >
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 function Frame({ children }: { children: ReactNode }) {
   const { me, ws, company, can, selectWorkspace, selectCompany } = useWorkspace();
+  const router = useRouter();
+  const [searching, setSearching] = useState(false);
+  const search = useCallback(() => setSearching(true), []);
+  const tools = useApi<Tool[]>(searching && can('tools.read') ? `/workspaces/${ws.id}/tools` : null);
   const show = (ok: boolean, item: NavItem) => (ok ? [item] : []);
-  const groups: NavItem[][] = [
-    [
-      { href: '/', label: 'Overview', icon: House },
-      ...show(can('tools.read'), { href: '/tools', label: 'My Tools', icon: Blocks }),
-      ...show(can('documents.read'), { href: '/documents', label: 'Documents', icon: FileText }),
-      ...show(can('integrations.read'), { href: '/integrations', label: 'Integrations', icon: Plug }),
-    ],
-    [
-      { href: '/workspaces', label: 'Workspaces', icon: Layers },
-      ...show(can('company.read'), { href: '/companies', label: 'Companies', icon: Building2 }),
-      ...show(can('workspace.members.read'), { href: '/members', label: 'Members', icon: Users }),
-      ...show(can('billing.read'), { href: '/billing', label: 'Billing', icon: CreditCard }),
-      ...show(can('audit.read'), { href: '/activity', label: 'Activity log', icon: History }),
-    ],
-    [
-      { href: '/notifications', label: 'Notifications', icon: Bell, badge: me.unreadNotifications },
-      { href: '/settings', label: 'Settings', icon: Settings },
-      { href: '/help', label: 'Help', icon: BookOpen },
-    ],
+  const groups: NavGroup[] = [
+    {
+      items: [
+        { href: '/', label: 'Overview', icon: House },
+        ...show(can('tools.read'), { href: '/tools', label: 'My Tools', icon: Blocks }),
+        ...show(can('documents.read'), { href: '/documents', label: 'Documents', icon: FileText }),
+        ...show(can('integrations.read'), { href: '/integrations', label: 'Integrations', icon: Plug }),
+      ],
+    },
+    {
+      title: 'Workspace',
+      items: [
+        ...show(can('company.read'), { href: '/companies', label: 'Companies', icon: Building2 }),
+        ...show(can('workspace.members.read'), { href: '/members', label: 'Members', icon: Users }),
+        ...show(can('billing.read'), { href: '/billing', label: 'Billing', icon: CreditCard }),
+        ...show(can('audit.read'), { href: '/activity', label: 'Activity log', icon: History }),
+        { href: '/workspaces', label: 'Workspaces', icon: Layers },
+      ],
+    },
+    {
+      title: 'You',
+      items: [
+        { href: '/settings', label: 'Settings', icon: Settings },
+        { href: '/help', label: 'Help', icon: BookOpen },
+      ],
+    },
   ];
   const active = ws.companies.filter((c) => c.status === 'active');
+  const pages = [
+    ...groups.flatMap((g) => g.items),
+    { href: '/notifications', label: 'Notifications', icon: Bell },
+  ];
   return (
     <Shell
       brand={<Logo />}
       groups={groups}
+      place={
+        <p className="flex min-w-0 items-center gap-1">
+          <span className="truncate">{ws.name}</span>
+          {company && (
+            <>
+              <ChevronRight size={15} className="shrink-0" aria-hidden />
+              <span className="truncate font-semibold text-ink">{company.name}</span>
+            </>
+          )}
+        </p>
+      }
+      bar={
+        <>
+          <CommandButton
+            onUse={search}
+            groups={[
+              {
+                title: 'Open a tool',
+                items: (tools.data ?? [])
+                  .filter((t) => t.state === 'available' && (company || !t.companyScoped))
+                  .map((t) => ({
+                    id: t.slug,
+                    label: t.name,
+                    icon: Blocks,
+                    run: () => router.push(`/tools/${t.slug}`),
+                  })),
+              },
+              {
+                title: 'Pages',
+                items: pages.map((p) => ({
+                  id: p.href,
+                  label: p.label,
+                  icon: p.icon,
+                  run: () => router.push(p.href),
+                })),
+              },
+              {
+                title: 'Switch company',
+                items: active
+                  .filter((c) => c.id !== company?.id)
+                  .map((c) => ({
+                    id: c.id,
+                    label: c.name,
+                    icon: Building2,
+                    run: () => selectCompany(c.id),
+                  })),
+              },
+              {
+                title: 'Switch workspace',
+                items: me.workspaces
+                  .filter((w) => w.id !== ws.id)
+                  .map((w) => ({ id: w.id, label: w.name, icon: Layers, run: () => selectWorkspace(w.id) })),
+              },
+              {
+                title: 'Account',
+                items: [{ id: 'sign-out', label: 'Sign out', icon: LogOut, run: () => void signOut() }],
+              },
+            ]}
+          />
+          <NotificationBell />
+        </>
+      }
       context={
-        <div className="space-y-2">
-          <MiniSelect
+        <div className="divide-y divide-hairline overflow-hidden rounded-sm border border-hairline">
+          <Switcher
             label="Workspace"
-            className="w-full truncate font-semibold"
+            icon={Layers}
             value={ws.id}
-            onChange={(e) => selectWorkspace(e.target.value)}
-          >
-            {me.workspaces.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name}
-              </option>
-            ))}
-          </MiniSelect>
-          {active.length > 0 && (
-            <MiniSelect
+            onChange={selectWorkspace}
+            options={me.workspaces}
+          />
+          {company && (
+            <Switcher
               label="Company"
-              className="w-full truncate"
-              value={company?.id}
-              onChange={(e) => selectCompany(e.target.value)}
-            >
-              {active.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </MiniSelect>
+              icon={Building2}
+              value={company.id}
+              onChange={selectCompany}
+              options={active}
+            />
           )}
         </div>
       }
@@ -88,7 +198,7 @@ function Frame({ children }: { children: ReactNode }) {
             onClick={signOut}
             aria-label="Sign out"
             title="Sign out"
-            className="grid size-11 place-items-center rounded-full text-muted hover:bg-surface-sunken hover:text-ink"
+            className={ICON_BUTTON}
           >
             <LogOut size={19} aria-hidden />
           </button>
@@ -110,8 +220,10 @@ function Frame({ children }: { children: ReactNode }) {
 }
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <WorkspaceProvider>
-      <Frame>{children}</Frame>
-    </WorkspaceProvider>
+    <MotionProvider>
+      <WorkspaceProvider>
+        <Frame>{children}</Frame>
+      </WorkspaceProvider>
+    </MotionProvider>
   );
 }

@@ -25,3 +25,14 @@ export const colors = {
   'destructive-pale': '#FEE2E2',
   'focus-ring': '#93C5FD',
 } as const;
+
+/** The motion tokens of tokens.css, in seconds and curves, for Motion and GSAP. */
+export const motion = {
+  instant: 0.1,
+  fast: 0.15,
+  normal: 0.2,
+  moderate: 0.28,
+  slow: 0.36,
+  stagger: 0.04,
+} as const;
+export const easeAk: [number, number, number, number] = [0.2, 0.8, 0.2, 1];

@@ -3,9 +3,22 @@ import { Building2 } from 'lucide-react';
 import { useState } from 'react';
 import type { Company } from '@accountskit/contracts';
 import { api } from '@accountskit/auth/client';
-import { Button, Confirm, Dialog, Empty, PageHeader, Status, Table, Td, useToast } from '@accountskit/ui';
+import {
+  Button,
+  Confirm,
+  Dialog,
+  Empty,
+  Initials,
+  PageHeader,
+  Status,
+  Table,
+  Td,
+  useToast,
+} from '@accountskit/ui';
 import { CompanyForm } from '@/components/company-form';
 import { useWorkspace } from '@/components/workspace';
+
+const COUNTRY = new Intl.DisplayNames('en', { type: 'region' });
 
 export default function Companies() {
   const { ws, can, refresh } = useWorkspace();
@@ -37,10 +50,15 @@ export default function Companies() {
           {ws.companies.map((c) => (
             <tr key={c.id}>
               <Td>
-                <b className="font-semibold text-ink">{c.name}</b>
-                {c.legalName && <span className="block text-caption text-muted">{c.legalName}</span>}
+                <div className="flex items-center gap-3">
+                  <Initials name={c.name} />
+                  <div className="min-w-0">
+                    <b className="font-semibold text-ink">{c.name}</b>
+                    {c.legalName && <span className="block text-caption text-muted">{c.legalName}</span>}
+                  </div>
+                </div>
               </Td>
-              <Td>{c.countryCode}</Td>
+              <Td>{COUNTRY.of(c.countryCode)}</Td>
               <Td>{c.currency}</Td>
               <Td>
                 From{' '}

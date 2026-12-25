@@ -1,13 +1,17 @@
 'use client';
-import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Alert, Button, Loading } from './basics.tsx';
+
 interface RequestError {
   status: number;
   message: string;
   requestId: string;
 }
-import { Alert, Button, Loading } from './basics.tsx';
 
 const DATE = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+const DAY = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+const TIME = new Intl.DateTimeFormat('en-IN', { timeStyle: 'short' });
 export const when = (iso: string) => DATE.format(new Date(iso));
 export const size = (b: number) =>
   b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1048576).toFixed(1)} MB`;
@@ -50,5 +54,48 @@ export function More({ more, busy }: { more: (() => unknown) | null; busy: boole
         </Button>
       </div>
     )
+  );
+}
+
+/** What happened, newest first, under the day it happened on. */
+export function Timeline({
+  items,
+}: {
+  items: { key: string; at: string; icon: LucideIcon; title: ReactNode; detail?: ReactNode }[];
+}) {
+  const [now] = useState(() => Date.now());
+  const day = (at: number) => new Date(at).toDateString();
+  const name = (at: number) =>
+    day(at) === day(now) ? 'Today' : day(at) === day(now - 86_400_000) ? 'Yesterday' : DAY.format(at);
+  const days = Object.entries(Object.groupBy(items, (i) => name(Date.parse(i.at))));
+  return (
+    <div className="space-y-5">
+      {days.map(([title, list]) => (
+        <section key={title}>
+          <h3 className="mb-2.5 text-caption font-bold text-muted">{title}</h3>
+          <ol>
+            {list!.map(({ key, at, icon: Icon, title, detail }, i) => (
+              <li key={key} className="relative flex gap-3 pb-4 last:pb-0">
+                {i < list!.length - 1 && (
+                  <span className="absolute top-8 bottom-0 left-4 w-px bg-hairline" aria-hidden />
+                )}
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-light text-primary">
+                  <Icon size={15} strokeWidth={2} aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1 text-sm">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="min-w-0 break-words text-ink">{title}</p>
+                    <time dateTime={at} className="tnum shrink-0 text-caption text-muted">
+                      {TIME.format(new Date(at))}
+                    </time>
+                  </div>
+                  {detail && <p className="text-caption break-words text-muted">{detail}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
   );
 }

@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Company, CustomerPermission, Me, WorkspaceSummary } from '@accountskit/contracts';
 import { authAction, useApi } from '@accountskit/auth/client';
-import { Alert, Button, Loading } from '@accountskit/ui';
+import { Alert, Button, ShellWaiting } from '@accountskit/ui';
 import { Onboarding } from './onboarding';
 
 interface Context {
@@ -77,12 +77,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         </div>
       </div>
     );
-  if (!me)
-    return (
-      <div className="mx-auto max-w-3xl px-4 pt-24">
-        <Loading rows={4} />
-      </div>
-    );
+  if (!me) return <ShellWaiting />;
   if (!value)
     return (
       <Onboarding

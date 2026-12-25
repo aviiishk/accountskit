@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { ClientOnly } from '@accountskit/ui';
+import { ClientOnly, ShellWaiting } from '@accountskit/ui';
 import { AdminShell } from '@/components/admin-shell';
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <ClientOnly>
+    <ClientOnly fallback={<ShellWaiting />}>
       <AdminShell>{children}</AdminShell>
     </ClientOnly>
   );

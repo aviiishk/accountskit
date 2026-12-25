@@ -51,7 +51,7 @@
   --text-metric--line-height: 1.15;
   --text-section: clamp(30px, 4.4vw, 48px);
   --text-section--line-height: 1.1;
-  --text-hero: clamp(38px, 6.4vw, 72px);
+  --text-hero: clamp(32px, max(min(10vw, 38px), 6.4vw), 72px);
   --text-hero--line-height: 1.05;
 
   --radius-*: initial;
@@ -62,14 +62,22 @@
 
   --shadow-*: initial;
   --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.04);
+  --shadow-pop: 0 12px 32px rgba(15, 23, 42, 0.12);
   --shadow-modal: 0 24px 64px rgba(15, 23, 42, 0.18);
 
   --ease-ak: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out-ak: cubic-bezier(0.4, 0, 1, 1);
 }
+/* Motion. DESIGN.md says when to use which; index.ts has the same numbers for Motion and GSAP. */
 :root {
   --motion-instant: 100ms;
   --motion-fast: 150ms;
   --motion-normal: 200ms;
   --motion-moderate: 280ms;
   --motion-slow: 360ms;
+  --motion-stagger: 40ms;
+  --move-sm: 4px;
+  --move-md: 10px;
+  --scale-enter: 0.97;
+  --blur-enter: 4px;
 }

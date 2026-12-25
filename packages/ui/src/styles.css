@@ -57,10 +57,64 @@
     animation: ak-spin 0.9s linear infinite;
   }
   .ak-pop {
-    animation: ak-pop var(--motion-moderate) var(--ease-ak) both;
+    animation: ak-pop var(--motion-moderate) var(--ease-ak) backwards;
   }
   .ak-rise {
-    animation: ak-rise var(--motion-moderate) var(--ease-ak) both;
+    animation: ak-rise var(--motion-moderate) var(--ease-ak) backwards;
+  }
+  /* New content on the same page. It only fades: a moving box would carry fixed children along. */
+  .ak-fade {
+    animation: ak-fade var(--motion-normal) var(--ease-ak) backwards;
+  }
+  /* A number that has changed. It arrives as a whole and never counts through values that are not true. */
+  .ak-number {
+    display: inline-block;
+    animation: ak-number var(--motion-moderate) var(--ease-ak) backwards;
+  }
+  /* The rows of a short list, one after another. Set --i on each; long lists and tables appear at once. */
+  .ak-stagger > * {
+    animation: ak-rise var(--motion-moderate) var(--ease-ak) backwards;
+    animation-delay: calc(var(--i, 0) * var(--motion-stagger));
+  }
+  /* A bar that grows from its start. */
+  .ak-grow {
+    transform-origin: left;
+    animation: ak-grow 500ms var(--ease-ak) backwards;
+  }
+  .ak-grow-up {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: ak-grow-up var(--motion-slow) var(--ease-ak) backwards;
+  }
+  .ak-drawer[open] {
+    animation: ak-drawer var(--motion-moderate) var(--ease-ak) backwards;
+  }
+  dialog[open]::backdrop {
+    animation: ak-fade var(--motion-normal) var(--ease-ak) backwards;
+  }
+  /* The browser's own popover: it closes on Escape and on a click outside, and sits above everything. */
+  .ak-popover {
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--color-hairline);
+    opacity: 0;
+    transform: translateY(calc(var(--move-md) * -1)) scale(var(--scale-enter));
+    transition:
+      opacity var(--motion-fast) var(--ease-out-ak),
+      transform var(--motion-fast) var(--ease-out-ak),
+      display var(--motion-fast) allow-discrete,
+      overlay var(--motion-fast) allow-discrete;
+  }
+  .ak-popover:popover-open {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--motion-normal);
+    transition-timing-function: var(--ease-ak);
+    @starting-style {
+      opacity: 0;
+      transform: translateY(calc(var(--move-md) * -1)) scale(var(--scale-enter));
+    }
   }
   .ak-shake {
     animation: ak-shake var(--motion-slow) ease-in-out both;
@@ -82,13 +136,40 @@
 @keyframes ak-pop {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(6px);
+    transform: scale(var(--scale-enter)) translateY(var(--move-md));
   }
 }
 @keyframes ak-rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(var(--move-md));
+  }
+}
+@keyframes ak-grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes ak-drawer {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes ak-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ak-number {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(var(--blur-enter));
+  }
+}
+@keyframes ak-grow {
+  from {
+    transform: scaleX(0);
   }
 }
 @keyframes ak-shake {
@@ -120,6 +201,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

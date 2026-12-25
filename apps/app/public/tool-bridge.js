@@ -24,7 +24,11 @@
   // The host page already says that statements stay in the browser, and the tool's own note collides with its
   // theme button at some frame widths, so it is hidden here.
   var style = document.createElement('style');
-  style.textContent = '.top .badge{display:none}.top .steps{margin-left:auto}';
+  // The six summary cards stand in rows of three or six, so that none is left alone on a row.
+  style.textContent =
+    '.top .badge{display:none}.top .steps{margin-left:auto}' +
+    '@media(min-width:640px){#figs{grid-template-columns:repeat(3,1fr)}}' +
+    '@media(min-width:1500px){#figs{grid-template-columns:repeat(6,1fr)}}';
   document.head.appendChild(style);
   // AccountsKit is a light interface, so the tool starts light too. Its theme button still works.
   if (localStorage.getItem('ak-first-run') === null) {

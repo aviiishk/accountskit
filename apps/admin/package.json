@@ -18,7 +18,8 @@
     "@accountskit/design-tokens": "0.1.0",
     "@accountskit/auth": "0.1.0",
     "@accountskit/contracts": "0.1.0",
-    "swr": "^2.3.0"
+    "swr": "^2.3.0",
+    "@internationalized/date": "^3.12.4"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

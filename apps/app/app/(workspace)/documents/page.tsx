@@ -1,6 +1,6 @@
 'use client';
 import { FileText, Upload } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useRef, useState, type DragEvent } from 'react';
 import type { FileItem } from '@accountskit/contracts';
 import { api, usePages } from '@accountskit/auth/client';
 import {
@@ -25,6 +25,7 @@ export default function Documents() {
   const files = usePages<FileItem>(base);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
   const [error, setError] = useState('');
   const [remove, setRemove] = useState<FileItem | null>(null);
   const toast = useToast();
@@ -60,8 +61,29 @@ export default function Documents() {
       {busy ? 'Uploading' : 'Upload'}
     </Button>
   );
+  const drop = can('documents.upload') && {
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return;
+      e.preventDefault();
+      setOver(true);
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      setOver(false);
+      const f = e.dataTransfer.files[0];
+      if (f && !busy) void upload(f);
+    },
+  };
   return (
-    <>
+    <div className="relative min-h-[60dvh]" {...drop}>
+      {over && (
+        <div className="ak-fade pointer-events-none absolute -inset-3 z-10 grid place-items-center rounded-lg border-2 border-dashed border-primary bg-primary-light/90 text-md font-semibold text-primary-pressed">
+          Drop the file to upload it
+        </div>
+      )}
       <PageHeader
         title="Documents"
         description={
@@ -156,6 +178,6 @@ export default function Documents() {
           toast('Document deleted');
         }}
       />
-    </>
+    </div>
   );
 }
