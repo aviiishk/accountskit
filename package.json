@@ -20,7 +20,7 @@
     "dev:admin": "npm run dev -w @accountskit/admin",
     "dev:website": "npm run dev -w @accountskit/website",
     "build": "npm run build -w @accountskit/website -w @accountskit/app -w @accountskit/admin",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.json",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.json && tsc -p tests/e2e",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -29,6 +29,7 @@
     "test:tool01": "npm test --prefix statement-to-tally"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",

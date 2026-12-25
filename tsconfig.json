@@ -6,5 +6,6 @@
     "packages/{config,contracts,database,observability,platform-core,jobs,integrations,files}/**/*.ts",
     "apps/{api,worker}/**/*.ts",
     "*.config.ts"
-  ]
+  ],
+  "exclude": ["tests/e2e", "scripts/build-product-shots.ts"]
 }
