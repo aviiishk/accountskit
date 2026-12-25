@@ -47,3 +47,5 @@ Thumbs.db
 /statement-to-tally/tests/fuzz/failures/
 .local-files/
 next-env.d.ts
+# Playwright CLI output (may contain credentials)
+.playwright-cli/

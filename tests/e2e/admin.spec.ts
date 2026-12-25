@@ -103,6 +103,25 @@ test('a super admin grants a staff role with a reason, then revokes it', async (
   await expect(page.getByRole('cell', { name: colleague, exact: true })).toHaveCount(0);
 });
 
+test('the audit log is narrowed to a period, and the growth charts have a table', async ({ root: page }) => {
+  await page.goto(`${ADMIN}/audit`);
+  await expect(page.getByRole('row').nth(1)).toBeVisible();
+  await page.getByRole('button', { name: 'When: Any time' }).click();
+  await page.getByRole('button', { name: 'Last 7 days' }).click();
+  const asked = page.waitForRequest((r) => r.url().includes('/admin/audit') && r.url().includes('from='));
+  await page.getByRole('button', { name: 'Apply' }).click();
+  expect(new URL((await asked).url()).searchParams.get('to')).toBeTruthy();
+  await expect(page.getByRole('row').nth(1)).toBeVisible();
+  await page.goto(ADMIN);
+  await page.getByText('Show the numbers').first().click();
+  await expect(
+    page
+      .getByRole('region', { name: /as a table/ })
+      .first()
+      .getByRole('row'),
+  ).toHaveCount(31);
+});
+
 for (const urls of [
   ['/sign-in', '/', '/users', '/workspaces'],
   ['/tools', '/access'],

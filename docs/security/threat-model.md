@@ -30,5 +30,5 @@ An internal review made while building. It is not an independent security audit.
 1. **Old libraries in Tool 01.** PDF.js 3.11.174 and SheetJS 0.18.5 have published weaknesses. A trial shows that newer versions give identical results: see [the upgrade report](tool-01-library-upgrade.md). It waits for the owner's approval.
 2. **Rate limits are per process.** Use a shared limiter at the edge before running more than one instance.
 3. **No malware scanning** of uploads.
-4. **The website allows inline scripts**, because its pages are static. It has no session, form or user content.
+4. **The website allows inline scripts**, because its pages are static. It has no session, and nothing typed into its one text box leaves the page.
 5. **Signing out** ends the session at once in the browser. A stolen access token would work until it expires (10 minutes locally; set the same in production). Suspension takes effect immediately.

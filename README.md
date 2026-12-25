@@ -45,6 +45,7 @@ To become the first super admin, sign up in the customer app, confirm the email,
 npm run format:check && npm run lint && npm run typecheck
 npm test                    # unit, API, database and tenant-isolation tests (needs the stack)
 npm run build && npm run test:e2e
+npx playwright-cli open http://localhost:3001   # click through a page and photograph it
 npm run test:tool01         # Tool 01's own suites (npm ci in statement-to-tally first)
 bash scripts/check-private-files.sh
 bash scripts/restore-drill.sh
@@ -59,4 +60,4 @@ bash scripts/restore-drill.sh
 
 ## Documentation
 
-Start with [the system overview](docs/architecture/system-overview.md) and [current progress](docs/implementation/MASTER-PROGRESS.md). Before any launch, read [the deployment runbook](docs/runbooks/deployment.md) and the [open questions](docs/architecture/assumptions-and-open-questions.md).
+Start with [the system overview](docs/architecture/system-overview.md) and [current progress](docs/implementation/MASTER-PROGRESS.md). Read [the design guide](DESIGN.md) before changing a screen. Before any launch, read [the deployment runbook](docs/runbooks/deployment.md) and the [open questions](docs/architecture/assumptions-and-open-questions.md).

@@ -14,6 +14,16 @@
 - Fixed: tables made small screens scroll sideways.
 - Runbooks, threat model and a tested restore drill.
 
+### Design
+
+- One design guide, `DESIGN.md`, and shared motion values.
+- Customer app: new menu and top bar, search with Ctrl K, notifications panel, a setup checklist, charts of tool use, files can be dropped onto the Documents page.
+- Admin app: system health, growth charts, a staff timeline, a date range picker in the audit log.
+- Website: new home page with a demonstration of the balance check, and a box that names ledgers from a typed narration.
+- Tables become labelled cards on phones.
+- New API routes: `GET /workspaces/:id/usage` and `GET /admin/trends`. No database change.
+- Fixed: the tool's six summary cards were squeezed when the menu was open.
+
 ### Production-readiness review
 
 - Two-step verification is now enforced. Before, the password alone still opened an account that had it on. Password reset works with it, and it can be turned off or reset.

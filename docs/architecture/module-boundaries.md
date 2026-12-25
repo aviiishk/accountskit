@@ -15,6 +15,8 @@
 - `apps/api` handles transport only. Rules belong in `platform-core`, and rules that must never fail are also in the database.
 - Web apps must not import `database`, `platform-core`, `jobs`, `files` or `pg`. ESLint enforces this.
 - Packages never import from `apps/`. ESLint enforces this too.
+- `ui` has separate entries for heavy parts (`ui/charts`, `ui/command`, `ui/date-range`, `ui/motion`), so that a page downloads only what it shows.
+- The website runs Tool 01's own `party.js` for its narration box. It reads the file and never changes it.
 - `statement-to-tally/` is outside the workspace, with its own lockfile and tests.
 
 ## Adding a tool

@@ -45,6 +45,7 @@ export async function setUp(page: Page, workspace: string, company: string): Pro
 
 export async function openTool(page: Page): Promise<FrameLocator> {
   await page.goto('/tools/statement-to-tally');
+  await expect(page.getByRole('heading', { level: 1, name: 'Statement to Tally' })).toBeAttached();
   const tool = page.frameLocator('iframe');
   await expect(tool.locator('#pick')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Opening the tool')).toHaveCount(0); // its scripts have run
@@ -80,30 +81,34 @@ export const script = (name: string, ...args: string[]) =>
     stdio: 'pipe',
   });
 
-const SIZES = [
-  { width: 360, height: 740 },
-  { width: 820, height: 1100 },
-  { width: 1360, height: 860 },
-];
-/** No sideways scrolling at any size, and no serious accessibility problem (WCAG 2.2 A and AA). */
+const height = 900;
+const overflow = async (page: Page, what: string) =>
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    `${what} scrolls sideways at ${page.viewportSize()!.width}px`,
+  ).toBeLessThanOrEqual(0);
+/**
+ * No sideways scrolling from a small phone to a large screen, and no serious accessibility problem (WCAG 2.2 A and AA).
+ * With less motion, because parts that fade in have the wrong contrast while they do. `ui.spec.ts` checks the motion.
+ */
 export async function checkPage(page: Page, url: string): Promise<void> {
-  for (const size of SIZES) {
-    await page.setViewportSize(size);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height });
     await page.goto(url);
     await expect(page.locator('h1').first()).toBeVisible();
     await expect(page.getByText('Loading', { exact: true })).toHaveCount(0);
-    const over = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(over, `${url} scrolls sideways at ${size.width}px`).toBeLessThanOrEqual(0);
-    if (size.width === 820) continue;
-    await page.waitForTimeout(450); // entrance animations change contrast while they run
+    await overflow(page, url);
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(
       violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
-      `${url} at ${size.width}px`,
+      `${url} at ${width}px`,
     ).toEqual([]);
+  }
+  for (const width of [1280, 1024, 768, 390]) {
+    await page.setViewportSize({ width, height });
+    await overflow(page, url);
   }
 }

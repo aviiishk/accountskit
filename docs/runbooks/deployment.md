@@ -6,7 +6,7 @@
 
 | Part | Needs | Reachable by |
 |---|---|---|
-| Website, customer app, admin app | Node 24 or a Next.js host. The customer app also needs the `statement-to-tally/` folder at runtime | Public, HTTPS only |
+| Website, customer app, admin app | Node 24 or a Next.js host. The customer app also needs the `statement-to-tally/` folder at runtime, and the website needs it when building | Public, HTTPS only |
 | API | Node 24, long-running | The two apps, and the billing provider |
 | Worker | Node 24, long-running, one or more | Nobody |
 | PostgreSQL 17 and Supabase Auth | A Supabase project | API and worker; the apps' servers for auth |

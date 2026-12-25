@@ -257,6 +257,7 @@ test('an invited accountant sees the workspace but not owner controls', async ({
 
   const member = await (await browser.newContext({ baseURL: 'http://localhost:3001' })).newPage();
   await member.goto(link);
+  await expect(member.getByRole('button', { name: 'Accept invitation' })).toBeVisible(); // the link is now remembered
   await signUp(member, email);
   await member.getByRole('button', { name: /accept|join/i }).click();
   await expect(member.getByRole('navigation', { name: 'Main' }).first()).toBeAttached();
