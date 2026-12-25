@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Button } from './basics.tsx';
+import { Button } from './button.tsx';
 import { Textarea } from './forms.tsx';
 
 /** The browser's own modal dialog: it traps focus, closes on Escape and returns focus afterwards. */

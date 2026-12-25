@@ -17,7 +17,7 @@ import {
   Popover,
   RangeCalendar,
 } from 'react-aria-components';
-import { Button } from './basics.tsx';
+import { Button } from './button.tsx';
 import type { DateRange } from './date-range.tsx';
 
 const READY = [

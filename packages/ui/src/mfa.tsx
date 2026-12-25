@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Loading } from './basics.tsx';
+import { Alert, Loading } from './basics.tsx';
+import { Button } from './button.tsx';
 import { Input } from './forms.tsx';
 
 export function CodeForm({ action, submit }: { action: string; submit: (code: string) => Promise<unknown> }) {

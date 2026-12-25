@@ -1,11 +1,10 @@
-import { AlertTriangle, CheckCircle2, Info, LoaderCircle, XCircle, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, XCircle, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import {
   Children,
   cloneElement,
   Fragment,
   isValidElement,
-  type ButtonHTMLAttributes,
   type HTMLAttributes,
   type ReactElement,
   type ReactNode,
@@ -13,8 +12,8 @@ import {
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
-type Variant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
-type Size = 'md' | 'sm';
+export type Variant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
+export type Size = 'md' | 'sm';
 const BUTTON =
   'inline-flex items-center justify-center gap-2 rounded-full font-bold leading-none whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed';
 const VARIANT: Record<Variant, string> = {
@@ -30,29 +29,6 @@ const SIZE: Record<Size, string> = { md: 'h-[52px] px-6 text-base', sm: 'h-11 px
 export const buttonClass = (variant: Variant = 'primary', size: Size = 'md', extra?: string) =>
   cx(BUTTON, VARIANT[variant], SIZE[size], extra);
 
-export function Button({
-  variant = 'primary',
-  size = 'md',
-  busy = false,
-  className,
-  children,
-  disabled,
-  type = 'button',
-  ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; busy?: boolean }) {
-  return (
-    <button
-      type={type}
-      className={buttonClass(variant, size, className)}
-      disabled={disabled || busy}
-      aria-busy={busy || undefined}
-      {...rest}
-    >
-      {busy && <LoaderCircle size={16} className="ak-spin" aria-hidden />}
-      {children}
-    </button>
-  );
-}
 export function ButtonLink({
   href,
   variant = 'primary',

@@ -1,16 +1,11 @@
 'use client';
-import { useSyncExternalStore, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Loading } from './basics.tsx';
+import { useReady } from './button.tsx';
 
-const never = () => () => {};
 /** Everything inside depends on the signed-in person, so the server sends only a placeholder. */
 export function ClientOnly({ children, fallback }: { children: ReactNode; fallback?: ReactNode }) {
-  const mounted = useSyncExternalStore(
-    never,
-    () => true,
-    () => false,
-  );
-  return mounted ? (
+  return useReady() ? (
     children
   ) : fallback ? (
     fallback

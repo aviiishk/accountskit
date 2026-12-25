@@ -89,6 +89,7 @@ A page downloads what it shows, when it shows it.
 - **Apps:** menu at the left, a top bar with place, search (Ctrl K or ⌘K) and notifications, content up to 1280 px. Under 1024 px the menu becomes a drawer.
 - **A page:** title and one line of help, main action at the right, then content. One blue button for each view.
 - **Tables** become labelled cards under 768 px. Nothing scrolls sideways at 320 px. Long text, such as a reason, goes under the item it explains and not in a column of its own.
+- **Forms** are sent with a `Button` of type submit. It waits until the page is ready, so nothing typed is lost.
 - **Files** can be dropped anywhere on a page that takes them. On every other page a dropped file does nothing.
 - **Website:** 1088 px of content, one idea for each section, white and `surface` in turn. The blue band appears once, at the end.
 - Things to press are at least 44 px high on a phone.

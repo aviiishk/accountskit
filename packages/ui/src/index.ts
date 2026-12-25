@@ -1,4 +1,5 @@
 export * from './basics.tsx';
+export * from './button.tsx';
 export * from './forms.tsx';
 export * from './overlays.tsx';
 export * from './shell.tsx';

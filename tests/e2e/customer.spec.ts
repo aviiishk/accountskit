@@ -157,8 +157,13 @@ test('two-step verification protects sign-in and password reset, and can be turn
   await signUp(page, email);
   await setUp(page, 'Two-step Workspace', 'Two-step Company');
   let secret = await turnOnTwoStep(page);
-  const signIn = async (password: string) => {
+  // Leave the app first: a page that notices the lost session goes to sign-in by itself, at any moment.
+  const forget = async () => {
+    await page.goto('about:blank');
     await page.context().clearCookies();
+  };
+  const signIn = async (password: string) => {
+    await forget();
     await page.goto('/sign-in');
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
@@ -178,7 +183,7 @@ test('two-step verification protects sign-in and password reset, and can be turn
   await expect(main).toBeAttached();
 
   // A forgotten password: the emailed link is not enough either.
-  await page.context().clearCookies();
+  await forget();
   await page.goto('/forgot-password');
   await page.getByLabel('Email').fill(email);
   await page.getByRole('button', { name: /send/i }).click();

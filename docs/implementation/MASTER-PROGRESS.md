@@ -24,7 +24,7 @@ Updated 2026-12-25.
 | Suite | Result on 2026-12-25 |
 |---|---|
 | Unit, API, database, isolation (`npm test`) | 105 passed |
-| Browser (`npm run test:e2e`) | 32 passed. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
+| Browser (`npm run test:e2e`) | 33 passed. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
 | Tool 01 | All 21 suites passed, including the owner's private statements |
 | Types, lint, format, builds | Clean |
 | `npm audit` | 0 known vulnerabilities (does not cover the libraries bundled in Tool 01) |

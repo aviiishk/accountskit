@@ -1,7 +1,8 @@
 'use client';
 import type { LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Alert, Button, Loading } from './basics.tsx';
+import { Alert, Loading } from './basics.tsx';
+import { Button } from './button.tsx';
 
 interface RequestError {
   status: number;

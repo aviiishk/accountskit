@@ -211,3 +211,26 @@ test('the website loads scroll animation only on the home page of a wide screen'
   const rail = page.locator('[data-rail]');
   await expect(rail, 'it starts when the window becomes wide').toHaveCSS('transform', /matrix\(1, 0, 0, 0,/);
 });
+
+test('a form that is sent before the page is ready keeps what was typed', async ({ page }) => {
+  let ready = () => {};
+  const scripts = new Promise<void>((resolve) => (ready = resolve));
+  await page.route('**/*.js', async (route) => {
+    await scripts;
+    await route.continue();
+  });
+  const sent: string[] = [];
+  page.on('request', (r) => r.method() === 'POST' && sent.push(r.url()));
+  await page.goto('/sign-in', { waitUntil: 'commit' });
+  const password = page.getByLabel('Password', { exact: true });
+  const button = page.getByRole('button', { name: 'Sign in' });
+  await page.getByLabel('Email').fill('someone@example.com');
+  await password.fill('typed-early');
+  await password.press('Enter');
+  await expect(button).toBeDisabled();
+  ready();
+  await expect(button).toBeEnabled();
+  await expect(page.getByLabel('Email')).toHaveValue('someone@example.com');
+  await expect(password).toHaveValue('typed-early');
+  expect(sent, 'the browser did not send the form by itself').toEqual([]);
+});

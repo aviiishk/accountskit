@@ -42,4 +42,5 @@
 - Fixed: a file dropped beside the drop area made the browser leave the page. Dropping several files uploaded only the first without saying so.
 - Fixed: tables were cut off on tablets and small laptops. In both logs the reason now stands under the action.
 - Fixed: on phones, coloured buttons in tables touched the edge of their card.
+- Fixed: on a slow connection, a form sent before the page was ready loaded the page again and lost what was typed. The button now waits until the page can send it.
 - Support access: clearer words (Withdraw, Refuse, End), plain file types, a clear message for an unknown workspace. Its screens now have a browser test. It stays off by default.
