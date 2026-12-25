@@ -49,6 +49,8 @@ export async function startPlatform(
     adapters?: ReadonlyMap<string, IntegrationAdapter>;
     rateLimit?: number;
     storageMb?: number;
+    /** Checks tokens as a hosted project does, with public keys from this address, instead of the shared secret. */
+    jwksUrl?: string;
   } = {},
 ) {
   const name = `ak_test_${randomBytes(6).toString('hex')}`;
@@ -64,7 +66,7 @@ export async function startPlatform(
   const logger = createLogger('test', { write: (l) => logs.push(l) });
   const config = loadApiConfig({
     DATABASE_URL: databaseUrl('ak_api', name),
-    AUTH_JWT_SECRET: JWT_SECRET,
+    ...(options.jwksUrl ? { AUTH_JWKS_URL: options.jwksUrl } : { AUTH_JWT_SECRET: JWT_SECRET }),
     AUTH_ISSUER: ISSUER,
     SIGNING_SECRET: 's'.repeat(40),
     TOOL_TICKET_SECRET: 't'.repeat(40),
