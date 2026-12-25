@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Logo } from '@accountskit/ui';
 import { Header } from '@/components/header';
 import { Wrap } from '@/components/site';
+import { SiteMotion } from '@/components/site-motion';
 import { APP, SITE, TOOLS } from '@/lib/content';
 import './globals.css';
 
@@ -61,6 +62,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
+        <SiteMotion />
         <Header app={APP} />
         <main id="main">{children}</main>
         <footer className="border-t border-hairline bg-surface pt-14 pb-10">

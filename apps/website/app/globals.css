@@ -2,3 +2,27 @@
 @import '@accountskit/design-tokens/tokens.css';
 @import '@accountskit/ui/styles.css';
 @source '../../../packages/ui/src';
+
+@layer utilities {
+  /* The parts of the hero demonstration that arrive one by one. Without scripts, or with less motion, they are there. */
+  .demo-item {
+    transition:
+      opacity var(--motion-moderate) var(--ease-ak),
+      translate var(--motion-moderate) var(--ease-ak);
+  }
+  .demo-item:not(.demo-on) {
+    opacity: 0;
+    translate: calc(var(--move-md) * -1) 0;
+  }
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    /* Until the script takes over. If it never does, everything is shown after five seconds. */
+    .demo-item.demo-wait {
+      animation: demo-late 1ms 5s backwards;
+    }
+  }
+}
+@keyframes demo-late {
+  from {
+    opacity: 0;
+  }
+}

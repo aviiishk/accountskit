@@ -68,7 +68,7 @@ export function Shot({
   src,
   alt,
   priority,
-  sizes = '(min-width: 1152px) 1088px, 95vw',
+  sizes = '(min-width: 1152px) 1088px, (min-width: 640px) 95vw, 200vw',
   className,
 }: {
   src: StaticImageData;
@@ -81,7 +81,14 @@ export function Shot({
     <div
       className={cx('overflow-hidden rounded-md border border-hairline bg-canvas shadow-modal', className)}
     >
-      <Image src={src} alt={alt} priority={priority} sizes={sizes} className="block h-auto w-full" />
+      {/* On a phone the menu at the left is cut off and the rest is twice as large, or it could not be read. */}
+      <Image
+        src={src}
+        alt={alt}
+        priority={priority}
+        sizes={sizes}
+        className="block h-auto w-full max-sm:w-[220%] max-sm:max-w-none max-sm:-translate-x-[18%]"
+      />
     </div>
   );
 }
@@ -163,7 +170,7 @@ export function ClosingCta() {
         <h2 className="mx-auto max-w-3xl text-section font-bold tracking-tight text-white!">
           Try it with last month’s statement
         </h2>
-        <p className="mx-auto mt-5 max-w-xl text-md">
+        <p className="mx-auto mt-5 max-w-xl text-md text-balance">
           You need an email address and a statement. The file stays on your computer.
         </p>
         <a href={`${APP}/sign-up`} className={buttonClass('secondary', 'md', 'mt-8 border-white')}>
