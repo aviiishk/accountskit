@@ -3,6 +3,7 @@
  * they are (see docs/runbooks/incident-response.md). It needs the schema owner's connection. Platform roles are
  * revoked at the same time, because a role without a second factor would be open to whoever knows the password.
  */
+import { databaseProblem } from '../packages/config/src/index.ts';
 import { createPool, one, rows, transaction } from '../packages/database/src/index.ts';
 
 const url = process.env['MIGRATION_DATABASE_URL'];
@@ -11,6 +12,8 @@ if (!url || !email || !reason || reason.trim().length < 5)
   throw new Error(
     'Usage: npm run two-step:reset -- person@example.com "how you checked who they are" (with MIGRATION_DATABASE_URL set)',
   );
+const problem = databaseProblem(url, 'postgres');
+if (problem) throw new Error(`MIGRATION_DATABASE_URL ${problem}.`);
 const pool = createPool(url, 1);
 try {
   await transaction(pool, async (db) => {

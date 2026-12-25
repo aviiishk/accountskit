@@ -4,6 +4,41 @@ export { ENV_VARIABLES, type EnvUser, type EnvVariable } from './catalog.ts';
 const secret = z.string().min(32, 'must be at least 32 characters');
 const pgUrl = z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgres:// URL');
 
+/** The project and role of a hosted Supabase database address, direct or through the pooler. Null for other servers. */
+export function hostedDatabase(
+  url: string,
+): { project: string; role: string; params: URLSearchParams } | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  const [role = '', project = ''] = decodeURIComponent(u.username).split('.');
+  const direct = /^db\.([a-z0-9]+)\.supabase\.co$/.exec(u.hostname)?.[1];
+  if (direct) return { project: direct, role, params: u.searchParams };
+  return u.hostname.endsWith('.pooler.supabase.com') ? { project, role, params: u.searchParams } : null;
+}
+/**
+ * What is wrong with a hosted address. Without sslmode the driver connects unencrypted and says nothing. As "postgres"
+ * a program would skip row-level security.
+ */
+export function databaseProblem(url: string, role: string): string | null {
+  const db = hostedDatabase(url);
+  if (!db) return null;
+  if (db.role !== role) return `must use the role ${role} on a hosted Supabase database`;
+  // The driver takes the last value of a repeated parameter, so each may appear only once.
+  const only = (name: string) => (db.params.getAll(name).length === 1 ? db.params.get(name) : null);
+  if (only('sslmode') !== 'verify-full' || !only('sslrootcert') || db.params.has('ssl'))
+    return 'must end with ?sslmode=verify-full&sslrootcert=<certificate file> on a hosted Supabase database';
+  return null;
+}
+const pgUrlFor = (role: string) =>
+  pgUrl.superRefine((url, ctx) => {
+    const message = databaseProblem(url, role);
+    if (message) ctx.addIssue({ code: 'custom', message });
+  });
+
 /** Whether an address leads back to this computer. */
 export const isLocal = (url: string) => {
   try {
@@ -66,10 +101,14 @@ const WHOLE_STORAGE = {
 
 const api = z
   .object({
-    DATABASE_URL: pgUrl,
+    DATABASE_URL: pgUrlFor('ak_api'),
     API_PORT: z.coerce.number().int().default(4000),
     AUTH_JWT_SECRET: secret.optional(),
-    AUTH_JWKS_URL: z.url().optional(),
+    // Whoever can change this answer on its way can sign tokens.
+    AUTH_JWKS_URL: z
+      .url()
+      .refine((u) => u.startsWith('https://') || isLocal(u), 'must start with https://')
+      .optional(),
     AUTH_ISSUER: z.url(),
     SIGNING_SECRET: secret,
     TOOL_TICKET_SECRET: secret,
@@ -89,7 +128,7 @@ export const loadApiConfig = (env = process.env): ApiConfig => parse('API', api,
 
 const worker = z
   .object({
-    WORKER_DATABASE_URL: pgUrl,
+    WORKER_DATABASE_URL: pgUrlFor('ak_worker'),
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(4),
     FILE_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
     ...storage,
