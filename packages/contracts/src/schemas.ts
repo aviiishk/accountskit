@@ -9,6 +9,7 @@ export const id = z.uuid();
 export const reason = text(5, 500);
 
 export const updateMe = z.strictObject({ fullName: text(1, 120) });
+export const setTwoStep = z.strictObject({ enabled: z.boolean() });
 export const createWorkspace = z.strictObject({ name: text(2, 80) });
 export const updateWorkspace = createWorkspace;
 
@@ -25,12 +26,19 @@ export const updateCompany = createCompany
   .extend({ status: z.enum(['active', 'archived']).optional() });
 
 const role = z.enum(CUSTOMER_ROLE_KEYS);
-export const createInvitation = z.strictObject({ email: z.email().max(254).toLowerCase(), role });
+/** Null or left out: every company. */
+const companyIds = z.array(id).max(200).nullable().optional();
+export const createInvitation = z
+  .strictObject({ email: z.email().max(254).toLowerCase(), role, companyIds })
+  .refine((v) => !v.companyIds || !(['workspace_owner', 'workspace_admin'] as string[]).includes(v.role), {
+    path: ['companyIds'],
+    message: 'Owners and admins always see every company',
+  });
 export const acceptInvitation = z.strictObject({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 export const updateMember = z
   .strictObject({
     role: role.optional(),
-    companyIds: z.array(id).max(200).nullable().optional(),
+    companyIds,
     status: z.enum(['active', 'revoked']).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, 'Nothing to change');

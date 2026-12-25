@@ -51,6 +51,7 @@ export interface Invitation {
   id: string;
   email: string;
   role: CustomerRole;
+  companyIds: string[] | null;
   expiresAt: string;
   createdAt: string;
 }

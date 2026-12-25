@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { safeNext } from '../../packages/auth/src/safe-next.ts';
 import { createSession, sameOrigin } from '../../packages/auth/src/server.ts';
 
@@ -28,7 +28,10 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 const session = () =>
-  createSession({ name: 'ak_test', actions: ['sign-in', 'sign-up', 'recover', 'sign-out'] });
+  createSession({
+    name: 'ak_test',
+    actions: ['sign-in', 'sign-up', 'recover', 'sign-out', 'verify', 'two-step-off'],
+  });
 
 it('accepts changes only from its own pages', () => {
   expect(sameOrigin(post('/x'))).toBe(true);
@@ -71,6 +74,63 @@ it('does not reveal whether an address has an account', async () => {
     'sign-up',
   );
   expect([known.status, await known.text()]).toEqual([unknown.status, await unknown.text()]);
+});
+
+describe('two-step verification', () => {
+  const raised = jwt({ exp: Date.now() / 1000 + 600, aal: 'aal2' });
+  const factorId = '33333333-3333-4333-8333-333333333333';
+  const signedIn = { cookie: `ak_test_at=${fresh}; ak_test_rt=r` };
+  const act = (action: string) => session().auth(post('/a', { factorId, code: '123456' }, signedIn), action);
+  const upstream = (api: () => Response) => (url: string) =>
+    url.includes('/me/two-step')
+      ? api()
+      : url.includes('refresh_token')
+        ? Response.json({ access_token: fresh, refresh_token: 'plain' })
+        : Response.json({ id: 'c', access_token: raised, refresh_token: 'raised' });
+  const steps = () => calls.map((c) => `${c.init.method} ${c.url.replace(/^http:\/\//, '')}`);
+
+  it('tells the sign-in page that a code is needed', async () => {
+    const user = { factors: [{ id: factorId, status: 'verified', factor_type: 'totp' }] };
+    answer = () => Response.json({ access_token: fresh, refresh_token: 'r', user });
+    const signIn = async () =>
+      (await session().auth(post('/a', { email: 'two@b.test', password: 'x' }), 'sign-in')).json();
+    expect(await signIn()).toEqual({ factorId });
+    user.factors[0]!.status = 'unverified';
+    expect(await signIn()).toEqual({ factorId: null });
+  });
+  it('records it with the API before it hands out the raised session', async () => {
+    answer = upstream(() => new Response(null, { status: 204 }));
+    const ok = await act('verify');
+    expect(ok.status).toBe(200);
+    expect(ok.headers.getSetCookie().join()).toContain(raised);
+    const put = calls.find((c) => c.url.endsWith('/me/two-step'))!;
+    expect(put.init).toMatchObject({
+      method: 'PUT',
+      body: '{"enabled":true}',
+      headers: { authorization: `Bearer ${raised}` },
+    });
+    answer = upstream(() => Response.json({}, { status: 500 }));
+    const down = await act('verify');
+    expect([down.status, down.headers.getSetCookie()]).toEqual([500, []]);
+  });
+  it('turns off only with a code, and only when the API agrees', async () => {
+    answer = upstream(() =>
+      Response.json({ error: { code: 'STAFF_TWO_STEP', message: 'm' } }, { status: 409 }),
+    );
+    expect((await act('two-step-off')).status).toBe(409);
+    expect(steps().some((s) => s.startsWith('DELETE'))).toBe(false);
+    calls = [];
+    answer = upstream(() => new Response(null, { status: 204 }));
+    const off = await act('two-step-off');
+    expect(steps()).toEqual([
+      `POST auth.test/factors/${factorId}/challenge`,
+      `POST auth.test/factors/${factorId}/verify`,
+      'PUT api.test/api/v1/me/two-step',
+      `DELETE auth.test/factors/${factorId}`,
+      'POST auth.test/token?grant_type=refresh_token',
+    ]);
+    expect(off.headers.getSetCookie().join()).not.toContain(raised);
+  });
 });
 
 it('slows down password guessing', async () => {

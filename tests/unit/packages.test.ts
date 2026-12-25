@@ -38,12 +38,13 @@ describe('configuration', () => {
 describe('files', () => {
   it('signs links that expire and cannot be changed', () => {
     const now = 1_700_000_000_000,
-      t = signDownload('k', 'file-1', 60, now);
-    expect(verifyDownload('k', t, now + 59_000)).toBe('file-1');
-    expect(verifyDownload('k', t, now + 61_000)).toBeNull();
-    expect(verifyDownload('other', t, now)).toBeNull();
-    expect(verifyDownload('k', t.replace('file-1', 'file-2'), now)).toBeNull();
-    expect(verifyDownload('k', t.replace(/\.(\d+)\./, '.9999999999.'), now)).toBeNull();
+      t = signDownload('k', 'file-1', 'user-1', 60, now);
+    expect(verifyDownload('k', t, 'user-1', now + 59_000)).toBe('file-1');
+    expect(verifyDownload('k', t, 'user-1', now + 61_000)).toBeNull();
+    expect(verifyDownload('k', t, 'user-2', now)).toBeNull();
+    expect(verifyDownload('other', t, 'user-1', now)).toBeNull();
+    expect(verifyDownload('k', t.replace('file-1', 'file-2'), 'user-1', now)).toBeNull();
+    expect(verifyDownload('k', t.replace(/\.(\d+)\./, '.9999999999.'), 'user-1', now)).toBeNull();
   });
   it('reads the type from the content', () => {
     const b = (s: string) => new TextEncoder().encode(s);

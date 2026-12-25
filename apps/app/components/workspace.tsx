@@ -23,13 +23,18 @@ export async function signOut() {
 }
 
 const recall = (key: string) => (typeof window === 'undefined' ? null : localStorage.getItem(key));
+const recallCompanies = (): Record<string, string> => {
+  try {
+    return JSON.parse(recall('ak.companies') ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+};
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { data: me, error, mutate } = useApi<Me>('/me');
   const [wsId, setWs] = useState<string | null>(() => recall('ak.workspace'));
-  const [companies, setCompanies] = useState<Record<string, string>>(() =>
-    JSON.parse(recall('ak.companies') ?? '{}'),
-  );
+  const [companies, setCompanies] = useState(recallCompanies);
   const ws = me?.workspaces.find((w) => w.id === wsId) ?? me?.workspaces[0];
   useEffect(() => {
     if (ws) localStorage.setItem('ak.workspace', ws.id);

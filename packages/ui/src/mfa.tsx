@@ -39,6 +39,18 @@ export function CodeForm({ action, submit }: { action: string; submit: (code: st
     </form>
   );
 }
+/** The second step of signing in. */
+export function CodeStep({ submit }: { submit: (code: string) => Promise<unknown> }) {
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-xl font-bold tracking-tight">Enter your code</h1>
+        <p className="mt-1.5 text-sm text-muted">Open your authenticator app.</p>
+      </div>
+      <CodeForm action="Verify" submit={submit} />
+    </div>
+  );
+}
 export function MfaSetup({
   enroll,
   verify,

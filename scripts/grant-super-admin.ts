@@ -7,10 +7,15 @@ if (!url || !email)
   throw new Error('Usage: npm run admin:grant -- person@example.com (with MIGRATION_DATABASE_URL set)');
 const pool = createPool(url, 1);
 await transaction(pool, async (db) => {
-  const user = await one<{ id: string }>(db, 'select id from ak.profiles where lower(email) = lower($1)', [
-    email,
-  ]);
+  const user = await one<{ id: string; twoStep: boolean }>(
+    db,
+    'select id, two_step_since is not null as "twoStep" from ak.profiles where lower(email) = lower($1)',
+    [email],
+  );
   if (!user) throw new Error('No such user. They must sign up, confirm their email and sign in once first.');
+  // Otherwise whoever knows the password could register their own phone and take the role.
+  if (!user.twoStep)
+    throw new Error('They must turn on two-step verification in Settings, in the customer app, first.');
   const why = 'Bootstrap from the command line';
   const added = await one(
     db,
@@ -22,10 +27,6 @@ await transaction(pool, async (db) => {
       "select ak.audit('platform_role.granted', 'user', $1, null, null, $2, '{\"role\":\"super_admin\"}')",
       [user.id, why],
     );
-  console.log(
-    added
-      ? 'Super admin granted. Two-step verification is required at the next admin sign-in.'
-      : 'Already a super admin.',
-  );
+  console.log(added ? 'Super admin granted.' : 'Already a super admin.');
 });
 await pool.end();

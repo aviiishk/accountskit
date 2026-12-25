@@ -1,13 +1,25 @@
 'use client';
-import { authAction, useForm } from '@accountskit/auth/client';
-import { Alert, Button, PasswordInput } from '@accountskit/ui';
+import { useState } from 'react';
+import { authAction, RequestError, useForm } from '@accountskit/auth/client';
+import { Alert, Button, CodeStep, PasswordInput } from '@accountskit/ui';
 
 export default function ResetPassword() {
+  const [factorId, setFactorId] = useState<string | null>(null);
   const f = useForm(async (d) => {
-    await authAction('password', { password: d.get('password') });
+    try {
+      await authAction('password', { password: d.get('password') });
+    } catch (e) {
+      if (!(e instanceof RequestError && e.code === 'MFA_REQUIRED')) throw e;
+      // The emailed link replaces the password only. The second step is still needed.
+      return setFactorId((await authAction<{ factorId: string | null }>('factors')).factorId);
+    }
     await authAction('sign-out', { everywhere: true });
     window.location.replace('/sign-in?reset=1');
   });
+  if (factorId)
+    return (
+      <CodeStep submit={(code) => authAction('verify', { factorId, code }).then(() => setFactorId(null))} />
+    );
   return (
     <form method="post" onSubmit={f.onSubmit} className="space-y-5">
       <div>

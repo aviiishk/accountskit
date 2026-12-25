@@ -13,6 +13,7 @@ Contacts, on-call duty and legal deadlines are **not decided yet**. The owner mu
 |---|---|
 | A customer account is taken over | Admin, Users, Suspend. It takes effect on the next request |
 | A staff account is taken over | Revoke its roles in Access and roles, and suspend it |
+| Someone lost their authenticator app | Check who they are first, in a way the owner has approved: whoever convinces you gets the account. Then `npm run two-step:reset -- <email> "<how you checked>"`. It is audited, tells the person, and revokes any platform role |
 | Trouble in one workspace | Admin, Workspaces, Suspend. Data is kept and members are told |
 | Tool 01 gives wrong results | Tool registry, set the stage to maintenance. New launches stop |
 | `SIGNING_SECRET` leaked | Replace it and restart the API. Old download links stop working |

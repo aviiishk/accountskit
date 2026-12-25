@@ -1,17 +1,32 @@
 'use client';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { authAction, safeNext, useForm } from '@accountskit/auth/client';
-import { Alert, Button, Input, PasswordInput } from '@accountskit/ui';
+import { Alert, Button, CodeStep, Input, PasswordInput } from '@accountskit/ui';
 
 function Form() {
   const params = useSearchParams();
   const next = safeNext(params.get('next'));
+  const [factorId, setFactorId] = useState<string | null>(null);
+  const enter = () => window.location.assign(next);
   const f = useForm(async (d) => {
-    await authAction('sign-in', { email: d.get('email'), password: d.get('password') });
-    window.location.assign(next);
+    const r = await authAction<{ factorId: string | null }>('sign-in', {
+      email: d.get('email'),
+      password: d.get('password'),
+    });
+    if (r.factorId) setFactorId(r.factorId);
+    else enter();
   });
+  if (factorId)
+    return (
+      <>
+        <CodeStep submit={(code) => authAction('verify', { factorId, code }).then(enter)} />
+        <p className="mt-4 text-sm text-muted">
+          Lost your authenticator app? Contact support. We check who you are before we turn the code off.
+        </p>
+      </>
+    );
   return (
     <form method="post" onSubmit={f.onSubmit} className="space-y-5">
       <h1 className="text-xl font-bold tracking-tight">Sign in</h1>

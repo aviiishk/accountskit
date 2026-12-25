@@ -67,7 +67,7 @@ const load = async <T>(path: string): Promise<T> => {
   try {
     return await api<T>('GET', path);
   } catch (e) {
-    if (e instanceof RequestError && e.status === 401) toSignIn();
+    if (e instanceof RequestError && (e.status === 401 || e.code === 'MFA_REQUIRED')) toSignIn();
     throw e;
   }
 };

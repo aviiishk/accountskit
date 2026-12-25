@@ -224,7 +224,7 @@ describe('files', () => {
     const ok = await p.call(viewer, 'GET', link);
     expect([ok.status, ok.body]).toEqual([200, 'a,b\n1,2\n']);
     expect(ok.headers.get('content-disposition')).toMatch(/^attachment/);
-    expect((await p.call(A.owner, 'GET', link)).status).toBe(404); // the link leaked to someone else
+    expect((await p.call(A.owner, 'GET', link)).status).toBe(403); // the link leaked to someone else
     expect((await p.call(viewer, 'GET', link.replace(/.$/, link.endsWith('A') ? 'B' : 'A'))).status).toBe(
       403,
     );

@@ -20,6 +20,6 @@
 ## Adding a tool
 
 1. An admin adds it in the tool registry. It starts as a hidden draft.
-2. A static browser tool gets one line in `apps/app/lib/tool-files.ts` (folder and allowed files). A React tool gets a page.
+2. A static browser tool gets one line in `apps/app/lib/tool-files.ts` (folder and allowed files), and then runs on the tools' own origin. A React tool gets a page.
 3. The website lists it in `apps/website/lib/content.ts` once it works.
 4. Include its entitlement in a plan, or grant it to one workspace, then make it visible.

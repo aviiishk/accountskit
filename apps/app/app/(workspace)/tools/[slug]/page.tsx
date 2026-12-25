@@ -93,6 +93,9 @@ export default function ToolHost() {
               title="Tool"
               onLoad={() => setReady(true)}
               allow="clipboard-write"
+              // Its own origin keeps the tool away from this page. The sandbox also stops it from navigating this tab.
+              // Forms are for the tool's password box; its own policy stops them from being sent anywhere.
+              sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"
               className="absolute inset-0 size-full border-0"
             />
           )}

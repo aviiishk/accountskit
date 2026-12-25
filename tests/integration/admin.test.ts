@@ -74,6 +74,7 @@ describe('platform roles', () => {
         .body.error.code,
     ).toBe('SELF_ACTION');
     const u = await p.user('newstaff');
+    await p.call({ ...u, aal: 'aal2' }, 'PUT', '/me/two-step', { enabled: true });
     expect(
       (await p.call(root, 'POST', '/admin/access', { email: u.email, role: 'support_admin', reason: why }))
         .status,

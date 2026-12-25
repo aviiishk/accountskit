@@ -22,6 +22,18 @@ const RULES: Record<string, [number, string]> = {
   ],
   AK_WORKSPACE_LIMIT: [409, 'You have reached the limit of 20 workspaces.'],
   AK_SELF_ACTION: [409, 'You cannot do this to your own account.'],
+  AK_TWO_STEP_FIRST: [
+    409,
+    'This person must turn on two-step verification in their own Settings before they can have a platform role.',
+  ],
+  AK_STAFF_TWO_STEP: [
+    409,
+    'You have a platform role, so two-step verification must stay on. Ask for the role to be revoked first.',
+  ],
+  AK_EMAIL_IN_USE: [
+    409,
+    'This email address belongs to another AccountsKit account. Contact support so we can sort it out.',
+  ],
   AK_NOT_FOUND: [404, 'Not found, or it has already changed.'],
 };
 

@@ -10,6 +10,8 @@ const start = process.cwd();
 let files: typeof import('../../apps/app/lib/tool-files.ts');
 beforeAll(async () => {
   process.env['TOOL_TICKET_SECRET'] = SECRET;
+  process.env['APP_ORIGIN'] = 'http://app.test';
+  process.env['TOOL_ORIGIN'] = 'http://tools.test';
   process.chdir('apps/app'); // the customer app runs from its own folder
   files = await import('../../apps/app/lib/tool-files.ts');
 });
@@ -22,15 +24,8 @@ const ticket = (claims: object = {}, exp = '1h', audience = 'tool:statement-to-t
     .setAudience(audience)
     .setExpirationTime(exp)
     .sign(new TextEncoder().encode(secret));
-const get = async (path: string, token?: string, scope = SCOPE) =>
-  files.serveToolFile(
-    new Request('http://app.test/', {
-      headers: { host: 'app.test', ...(token ? { cookie: `ak_tool_statement-to-tally=${token}` } : {}) },
-    }),
-    'statement-to-tally',
-    scope,
-    path.split('/'),
-  );
+const get = async (path: string, token = 'none', host = 'tools.test') =>
+  files.serveToolFile(new Request(`http://${host}/`, { headers: { host } }), token, path.split('/'));
 
 it('serves every file of Tool 01 unchanged, and adds one script to its page', async () => {
   const token = await ticket();
@@ -55,12 +50,25 @@ it('serves every file of Tool 01 unchanged, and adds one script to its page', as
   expect(page.replace(added![0]!, '')).toBe(readFileSync(join(ROOT, 'index.html'), 'utf8'));
 });
 
-it('needs a valid, current ticket for this tool and this company', async () => {
+it('needs a valid, current ticket for a known tool', async () => {
   expect(await get('index.html')).toBeNull();
   expect(await get('index.html', await ticket({}, '-1s'))).toBeNull();
   expect(await get('index.html', await ticket({}, '1h', 'tool:other'))).toBeNull();
   expect(await get('index.html', await ticket({}, '1h', undefined, 'x'.repeat(40)))).toBeNull();
-  expect(await get('index.html', await ticket(), '22222222-2222-4222-8222-222222222222')).toBeNull();
+});
+
+it('separates storage by user and company', async () => {
+  const space = async (token: string) =>
+    /data-space="(\w+)"/.exec(await (await get('index.html', token))!.text())![1];
+  const mine = await space(await ticket());
+  expect(await space(await ticket({}, '2h'))).toBe(mine); // a later launch finds the same data
+  expect(await space(await ticket({ co: '22222222-2222-4222-8222-222222222222' }))).not.toBe(mine);
+});
+
+it('serves tools only on their own origin, which offers nothing else', async () => {
+  expect(await get('index.html', await ticket(), 'app.test')).toBeNull();
+  const at = (host: string) => files.onToolHost(new Request('http://x/', { headers: { host } }));
+  expect([at('tools.test'), at('app.test')]).toEqual([true, false]);
 });
 
 it('never serves tests, real statements or anything outside the tool', async () => {
@@ -81,6 +89,7 @@ it('never serves tests, real statements or anything outside the tool', async () 
 it('stops the page from contacting other sites and the platform API', async () => {
   const policy = (await get('index.html', await ticket()))!.headers.get('content-security-policy')!;
   expect(policy).toContain("default-src 'none'");
-  expect(policy).toMatch(/connect-src app\.test\/tool-files\/ data: blob:;/);
+  expect(policy).toMatch(/connect-src http:\/\/tools\.test\/tool-files\/ data: blob:;/);
   expect(policy).toContain("form-action 'none'");
+  expect(policy).toContain('frame-ancestors http://app.test;');
 });

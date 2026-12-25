@@ -105,7 +105,7 @@ export default function Access() {
         open={adding}
         onClose={() => setAdding(false)}
         title="Grant a role"
-        description="The person must already have an AccountsKit account. Two-step verification is required at their next admin sign-in."
+        description="The person must already have an AccountsKit account with two-step verification turned on."
       >
         <form method="post" onSubmit={f.onSubmit} className="space-y-5">
           {f.message && (

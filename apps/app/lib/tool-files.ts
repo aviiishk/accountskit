@@ -24,48 +24,51 @@ const TYPES: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
   '.md': 'text/plain; charset=utf-8',
 };
-const secure = process.env.NODE_ENV === 'production';
-const cookieName = (slug: string) => `${secure ? '__Secure-' : ''}ak_tool_${slug}`;
-export const ticketCookie = (slug: string, path: string, ticket: string) =>
-  `${cookieName(slug)}=${ticket}; Path=${path}; HttpOnly; SameSite=Strict; Max-Age=28800${secure ? '; Secure' : ''}`;
+const origin = (name: 'APP_ORIGIN' | 'TOOL_ORIGIN') => {
+  const v = process.env[name];
+  if (!v) throw new Error(`${name} is not set`);
+  return new URL(v);
+};
+/**
+ * Hosted tools read files that strangers made, so they run on an origin of their own: the browser then keeps the tool
+ * page away from the app's page, its storage and its session. This server answers on both hosts and offers only the
+ * tools' files on the second one.
+ */
+export const toolOrigin = () => origin('TOOL_ORIGIN').origin;
+export const onToolHost = (req: Request) =>
+  (req.headers.get('x-forwarded-host') ?? req.headers.get('host')) === origin('TOOL_ORIGIN').host;
+export const notHere = () => new Response('Not found.', { status: 404 });
 
 /**
  * connect-src is the important line. The page that reads bank statements can fetch only the tools' own files: it
  * cannot contact another site, and it cannot call the AccountsKit API either.
  * WebAssembly and blob workers are for the bundled OCR engine.
  */
-const toolPolicy = (host: string) =>
-  `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src ${host}/tool-files/ data: blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'`;
+const toolPolicy = () =>
+  `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src ${toolOrigin()}/tool-files/ data: blob:; frame-ancestors ${origin('APP_ORIGIN').origin}; base-uri 'none'; form-action 'none'; object-src 'none'`;
 
-/** Returns null for anything that is not an allowed file with a valid ticket. */
-export async function serveToolFile(
-  req: Request,
-  slug: string,
-  scope: string,
-  path: string[],
-): Promise<Response | null> {
-  const tool = hostedTools.get(slug);
-  const rel = path.join('/');
-  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '';
-  if (!/^[\w.-]+(:\d+)?$/.test(host) || !tool || !tool.allow.test(rel) || rel.includes('..')) return null;
-  const token = (req.headers.get('cookie') ?? '')
-    .split(/; */)
-    .find((c) => c.startsWith(cookieName(slug) + '='))
-    ?.split('=')[1];
+/**
+ * Returns null for anything that is not an allowed file with a valid ticket. The ticket is part of the address, not a
+ * cookie, so the tool's origin holds no credentials at all. It opens only the tool's program files.
+ */
+export async function serveToolFile(req: Request, ticket: string, path: string[]): Promise<Response | null> {
   const secret = process.env.TOOL_TICKET_SECRET;
-  if (!token || !secret) return null;
-  let user: string;
+  if (!secret || !onToolHost(req)) return null;
+  const rel = path.join('/');
+  let user: string, scope: unknown, slug: string;
   try {
-    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
+    const { payload } = await jwtVerify(ticket, new TextEncoder().encode(secret), {
       algorithms: ['HS256'],
-      audience: `tool:${slug}`,
-      requiredClaims: ['sub', 'exp'],
+      requiredClaims: ['sub', 'exp', 'aud'],
     });
-    if ((payload.co ?? payload.ws) !== scope) return null;
     user = payload.sub!;
+    scope = payload.co ?? payload.ws;
+    slug = String(payload.aud).replace(/^tool:/, '');
   } catch {
     return null;
   }
+  const tool = hostedTools.get(slug);
+  if (!tool || !tool.allow.test(rel) || rel.includes('..')) return null;
   const file = join(/* turbopackIgnore: true */ tool.root, rel);
   if (!file.startsWith(tool.root + sep)) return null;
   let data: Uint8Array;
@@ -76,7 +79,7 @@ export async function serveToolFile(
   }
   const headers = new Headers({
     'content-type': TYPES[extname(rel)] ?? 'application/octet-stream',
-    'content-security-policy': toolPolicy(host),
+    'content-security-policy': toolPolicy(),
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'no-referrer',
     'cache-control': 'private, max-age=0, must-revalidate',

@@ -94,15 +94,26 @@ const mac = (secret: string, text: string) =>
     .update('file-download:' + text)
     .digest('base64url');
 
-/** A link that opens one file for a short time. */
-export function signDownload(secret: string, fileId: string, seconds = 60, now = Date.now()): string {
+/** A link that opens one file for one person, for a short time. */
+export function signDownload(
+  secret: string,
+  fileId: string,
+  userId: string,
+  seconds = 60,
+  now = Date.now(),
+): string {
   const body = `${fileId}.${Math.floor(now / 1000) + seconds}`;
-  return `${body}.${mac(secret, body)}`;
+  return `${body}.${mac(secret, `${userId}.${body}`)}`;
 }
-export function verifyDownload(secret: string, token: string, now = Date.now()): string | null {
+export function verifyDownload(
+  secret: string,
+  token: string,
+  userId: string,
+  now = Date.now(),
+): string | null {
   const [fileId, exp, sig] = token.split('.');
   if (!fileId || !exp || !sig) return null;
-  const want = Buffer.from(mac(secret, `${fileId}.${exp}`));
+  const want = Buffer.from(mac(secret, `${userId}.${fileId}.${exp}`));
   const got = Buffer.from(sig);
   if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
   return Number(exp) * 1000 > now ? fileId : null;

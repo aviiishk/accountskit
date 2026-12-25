@@ -1,14 +1,15 @@
 import { sameOrigin } from '@accountskit/auth/server';
-import { hostedTools, ticketCookie } from '@/lib/tool-files';
+import { hostedTools, notHere, onToolHost, toolOrigin } from '@/lib/tool-files';
 import { session } from '@/lib/session';
 
 const fail = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message } }, { status });
 const UUID = /^[0-9a-f-]{36}$/;
 
-/** Launches a tool through the API, then stores its ticket in a cookie that only the tool's own files receive. */
+/** Launches a tool through the API, then gives the page the address of the tool's files on their own origin. */
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if (onToolHost(req)) return notHere();
   if (!sameOrigin(req)) return fail(403, 'CROSS_ORIGIN', 'This request did not come from this site.');
   const b = (await req.json().catch(() => null)) as { workspaceId?: unknown; companyId?: unknown } | null;
   if (typeof b?.workspaceId !== 'string' || !UUID.test(b.workspaceId))
@@ -34,8 +35,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   if (!res.ok) return new Response(JSON.stringify(body), { status: res.status, headers: h });
   if (!hostedTools.has(slug))
     return fail(404, 'NOT_HOSTED', 'This tool is registered but is not available in the app yet.');
-  const scope = typeof b.companyId === 'string' ? b.companyId : b.workspaceId;
-  const path = `/tool-files/${slug}/${scope}`;
-  h.append('set-cookie', ticketCookie(slug, path, body.ticket));
-  return new Response(JSON.stringify({ src: `${path}/index.html` }), { headers: h });
+  return new Response(JSON.stringify({ src: `${toolOrigin()}/tool-files/${body.ticket}/index.html` }), {
+    headers: h,
+  });
 }

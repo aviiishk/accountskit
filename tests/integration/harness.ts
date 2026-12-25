@@ -48,6 +48,7 @@ export async function startPlatform(
     supportAccess?: boolean;
     adapters?: ReadonlyMap<string, IntegrationAdapter>;
     rateLimit?: number;
+    storageMb?: number;
   } = {},
 ) {
   const name = `ak_test_${randomBytes(6).toString('hex')}`;
@@ -70,6 +71,7 @@ export async function startPlatform(
     APP_ORIGIN: 'http://app.test',
     SUPPORT_ACCESS_ENABLED: String(options.supportAccess ?? false),
     BILLING_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    WORKSPACE_STORAGE_MB: String(options.storageMb ?? 1024),
   });
   const app = createApp({
     config,
@@ -81,7 +83,13 @@ export async function startPlatform(
   });
 
   const token = (u: TestUser, claims: Record<string, unknown> = {}, secret = JWT_SECRET) =>
-    new SignJWT({ email: u.email, aal: u.aal, role: 'authenticated', ...claims })
+    new SignJWT({
+      email: u.email,
+      aal: u.aal,
+      role: 'authenticated',
+      ...(u.aal === 'aal2' && { amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) }] }),
+      ...claims,
+    })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(u.id)
       .setIssuer(ISSUER)

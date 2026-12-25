@@ -29,7 +29,13 @@ export interface Deps {
 type Env = { Variables: { requestId: string; actor: core.Actor } };
 type C = Context<Env>;
 
-const TICKET_HOURS = 8;
+/**
+ * A ticket lasts 8 to 12 hours. The end is rounded so that launches close together give the same ticket, and with it the
+ * same address, which lets the browser reuse the tool's files.
+ */
+const ticketEnd = (now = Date.now() / 1000) => (Math.floor(now / 14_400) + 3) * 14_400;
+/** After this long, platform staff enter a new code. Customers are not asked again. */
+const STAFF_CODE_HOURS = 12;
 
 export function createApp({ config, pool, storage, logger, billing, rateLimit = 300 }: Deps) {
   const app = new Hono<Env>();
@@ -148,6 +154,7 @@ export function createApp({ config, pool, storage, logger, billing, rateLimit = 
         sub: z.uuid(),
         email: z.email(),
         aal: z.string().default('aal1'),
+        amr: z.array(z.looseObject({ method: z.string(), timestamp: z.number() })).catch([]),
         is_anonymous: z.literal(false).default(false),
       })
       .safeParse(claims);
@@ -157,7 +164,10 @@ export function createApp({ config, pool, storage, logger, billing, rateLimit = 
       c.header('retry-after', String(wait));
       return fail(c, 429, 'RATE_LIMITED', 'Too many requests. Wait a moment and try again.');
     }
-    c.set('actor', { id: actor.data.sub, email: actor.data.email.toLowerCase(), aal: actor.data.aal });
+    const { sub, email, aal, amr } = actor.data;
+    const codeAt = Math.max(0, ...amr.filter((a) => a.method === 'totp').map((a) => a.timestamp));
+    const recentCode = aal === 'aal2' && Date.now() / 1000 - codeAt < STAFF_CODE_HOURS * 3600;
+    c.set('actor', { id: sub, email: email.toLowerCase(), aal, recentCode });
     return next();
   });
 
@@ -166,7 +176,8 @@ export function createApp({ config, pool, storage, logger, billing, rateLimit = 
     const actor = c.get('actor');
     return withActor(
       pool,
-      { userId: actor.id, aal: actor.aal, requestId: c.get('requestId') },
+      // The database counts a second factor only while it is recent; only platform permissions depend on it there.
+      { userId: actor.id, aal: actor.recentCode ? 'aal2' : 'aal1', requestId: c.get('requestId') },
       async (db) => {
         await core.requireActiveUser(db, actor);
         return fn(db, actor);
@@ -198,6 +209,11 @@ export function createApp({ config, pool, storage, logger, billing, rateLimit = 
   app.patch('/api/v1/me', async (c) => {
     const b = await body(c, s.updateMe);
     await run(c, (db, a) => core.updateMe(db, a, b.fullName));
+    return c.body(null, 204);
+  });
+  app.put('/api/v1/me/two-step', async (c) => {
+    const b = await body(c, s.setTwoStep);
+    await run(c, (db) => core.setTwoStep(db, b.enabled));
     return c.body(null, 204);
   });
   app.get('/api/v1/notifications', async (c) => {
@@ -301,8 +317,7 @@ export function createApp({ config, pool, storage, logger, billing, rateLimit = 
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(c.get('actor').id)
       .setAudience(`tool:${slug(c)}`)
-      .setIssuedAt()
-      .setExpirationTime(`${TICKET_HOURS}h`)
+      .setExpirationTime(ticketEnd())
       .sign(ticketKey);
     return c.json({ entryRoute: r.entryRoute, ticket });
   });
@@ -341,16 +356,21 @@ export function createApp({ config, pool, storage, logger, billing, rateLimit = 
     await storage.put(objectKey, data, mimeType);
     try {
       await run(c, (db, a) =>
-        core.addFile(db, a, {
-          id,
-          workspaceId: ws,
-          companyId,
-          objectKey,
-          name,
-          mimeType,
-          sizeBytes: data.length,
-          sha256: createHash('sha256').update(data).digest('hex'),
-        }),
+        core.addFile(
+          db,
+          a,
+          {
+            id,
+            workspaceId: ws,
+            companyId,
+            objectKey,
+            name,
+            mimeType,
+            sizeBytes: data.length,
+            sha256: createHash('sha256').update(data).digest('hex'),
+          },
+          config.WORKSPACE_STORAGE_MB * 1024 * 1024,
+        ),
       );
     } catch (e) {
       await storage.remove(objectKey).catch(() => logger.warn('orphaned object', { fileId: id }));
@@ -363,14 +383,14 @@ export function createApp({ config, pool, storage, logger, billing, rateLimit = 
       file = uuid(c, 'file');
     await run(c, (db) => core.readableFile(db, ws, file, 'document.download_link'));
     return c.json({
-      path: `/api/v1/workspaces/${ws}/files/${file}/content?token=${signDownload(config.SIGNING_SECRET, file)}`,
+      path: `/api/v1/workspaces/${ws}/files/${file}/content?token=${signDownload(config.SIGNING_SECRET, file, c.get('actor').id)}`,
     });
   });
   // The link is short-lived AND the person's access is checked again, so a leaked or stale link opens nothing.
   app.get('/api/v1/workspaces/:ws/files/:file/content', async (c) => {
     const ws = uuid(c, 'ws'),
       file = uuid(c, 'file');
-    if (verifyDownload(config.SIGNING_SECRET, c.req.query('token') ?? '') !== file)
+    if (verifyDownload(config.SIGNING_SECRET, c.req.query('token') ?? '', c.get('actor').id) !== file)
       throw new core.AppError(403, 'LINK_EXPIRED', 'This download link has expired.');
     const f = await run(c, (db) => core.readableFile(db, ws, file));
     const data = await storage.get(f.objectKey);

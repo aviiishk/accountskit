@@ -29,7 +29,7 @@ Company admins and accountants can be limited to chosen companies. The limit app
 
 ## Platform roles
 
-Platform permissions work only in a session with two-step verification (`aal2`), which the database checks as well.
+Platform permissions work only in a session with two-step verification (`aal2`) whose code is at most 12 hours old, which the database checks as well. A role can be granted only to someone who already has two-step verification on.
 
 | Permission | Super admin | Operations admin | Support admin | Billing admin | Security reviewer |
 |---|---|---|---|---|---|

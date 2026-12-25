@@ -32,13 +32,23 @@ export default function Members() {
   const [edit, setEdit] = useState<Member | null>(null);
   const [remove, setRemove] = useState<Member | null>(null);
   const toast = useToast();
+  const companyNames = (ids: string[] | null) =>
+    ids === null
+      ? 'All'
+      : ws.companies
+          .filter((c) => ids.includes(c.id))
+          .map((c) => c.name)
+          .join(', ') || 'None';
   const roles = (Object.keys(CUSTOMER_ROLES) as CustomerRole[]).filter(
     (r) => r !== 'workspace_owner' || ws.role === 'workspace_owner',
   );
+  const [role, setRole] = useState<CustomerRole>('accountant');
+  const [companies, setCompanies] = useState<string[] | null>(null);
   const invite = useForm(async (d) => {
     const r = await api<{ url: string }>('POST', `${base}/invitations`, {
       email: d.get('email'),
       role: d.get('role'),
+      companyIds: WHOLE.includes(role) ? null : companies,
     });
     setLink({ email: String(d.get('email')), url: r.url });
     setCopied(false);
@@ -55,6 +65,7 @@ export default function Members() {
               size="sm"
               onClick={() => {
                 setLink(null);
+                setCompanies(null);
                 setInviting(true);
               }}
             >
@@ -74,14 +85,7 @@ export default function Members() {
                   {m.fullName && <span className="block text-caption text-muted">{m.email}</span>}
                 </Td>
                 <Td>{CUSTOMER_ROLES[m.role].name}</Td>
-                <Td>
-                  {m.companyIds === null
-                    ? 'All'
-                    : ws.companies
-                        .filter((c) => m.companyIds!.includes(c.id))
-                        .map((c) => c.name)
-                        .join(', ') || 'None'}
-                </Td>
+                <Td>{companyNames(m.companyIds)}</Td>
                 <Td className="whitespace-nowrap">{when(m.createdAt)}</Td>
                 <Td className="text-right whitespace-nowrap">
                   {can('workspace.members.manage') &&
@@ -115,11 +119,12 @@ export default function Members() {
       {invites.data && invites.data.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 text-md font-semibold">Open invitations</h2>
-          <Table label="Open invitations" head={['Email', 'Role', 'Expires', '']}>
+          <Table label="Open invitations" head={['Email', 'Role', 'Companies', 'Expires', '']}>
             {invites.data.map((i) => (
               <tr key={i.id}>
                 <Td>{i.email}</Td>
                 <Td>{CUSTOMER_ROLES[i.role].name}</Td>
+                <Td>{companyNames(i.companyIds)}</Td>
                 <Td>{when(i.expiresAt)}</Td>
                 <Td className="text-right">
                   {can('workspace.members.invite') && (
@@ -189,13 +194,19 @@ export default function Members() {
           <form method="post" onSubmit={invite.onSubmit} className="space-y-5">
             {invite.message && <Alert tone="danger">{invite.message}</Alert>}
             <Input label="Email" name="email" type="email" required error={invite.fields.email} />
-            <Select label="Role" name="role" defaultValue="accountant">
+            <Select
+              label="Role"
+              name="role"
+              value={role}
+              onChange={(e) => setRole(e.target.value as CustomerRole)}
+            >
               {roles.map((r) => (
                 <option key={r} value={r}>
                   {CUSTOMER_ROLES[r].name}: {CUSTOMER_ROLES[r].description}
                 </option>
               ))}
             </Select>
+            {!WHOLE.includes(role) && <Companies value={companies} onChange={setCompanies} />}
             <div className="flex justify-end">
               <Button type="submit" busy={invite.busy}>
                 Create invitation
@@ -239,6 +250,46 @@ export default function Members() {
   );
 }
 
+/** Which companies a person can see. Null means every company. */
+function Companies({
+  value,
+  onChange,
+}: {
+  value: string[] | null;
+  onChange: (ids: string[] | null) => void;
+}) {
+  const { ws } = useWorkspace();
+  const box = 'flex min-h-11 items-center gap-3 text-sm';
+  return (
+    <fieldset>
+      <legend className="text-sm font-semibold text-ink">Companies</legend>
+      <label className={box}>
+        <input
+          type="checkbox"
+          className="size-5 accent-primary"
+          checked={value === null}
+          onChange={(e) => onChange(e.target.checked ? null : [])}
+        />
+        All companies, including new ones
+      </label>
+      {value !== null &&
+        ws.companies.map((c) => (
+          <label key={c.id} className={box}>
+            <input
+              type="checkbox"
+              className="size-5 accent-primary"
+              checked={value.includes(c.id)}
+              onChange={(e) =>
+                onChange(e.target.checked ? [...value, c.id] : value.filter((x) => x !== c.id))
+              }
+            />
+            {c.name}
+          </label>
+        ))}
+    </fieldset>
+  );
+}
+
 function Access({
   member,
   roles,
@@ -250,17 +301,15 @@ function Access({
 }) {
   const { ws } = useWorkspace();
   const [role, setRole] = useState(member.role);
-  const [all, setAll] = useState(member.companyIds === null);
-  const [ids, setIds] = useState(new Set(member.companyIds ?? []));
+  const [companies, setCompanies] = useState(member.companyIds);
   const whole = WHOLE.includes(role);
   const f = useForm(async () => {
     await api('PATCH', `/workspaces/${ws.id}/members/${member.id}`, {
       role,
-      ...(whole ? {} : { companyIds: all ? null : [...ids] }),
+      ...(whole ? {} : { companyIds: companies }),
     });
     await done();
   });
-  const box = 'flex min-h-11 items-center gap-3 text-sm';
   return (
     <form method="post" onSubmit={f.onSubmit} className="space-y-5">
       {f.message && <Alert tone="danger">{f.message}</Alert>}
@@ -276,37 +325,7 @@ function Access({
           </option>
         ))}
       </Select>
-      {!whole && (
-        <fieldset>
-          <legend className="text-sm font-semibold text-ink">Companies</legend>
-          <label className={box}>
-            <input
-              type="checkbox"
-              className="size-5 accent-primary"
-              checked={all}
-              onChange={(e) => setAll(e.target.checked)}
-            />
-            All companies, including new ones
-          </label>
-          {!all &&
-            ws.companies.map((c) => (
-              <label key={c.id} className={box}>
-                <input
-                  type="checkbox"
-                  className="size-5 accent-primary"
-                  checked={ids.has(c.id)}
-                  onChange={(e) => {
-                    const n = new Set(ids);
-                    if (e.target.checked) n.add(c.id);
-                    else n.delete(c.id);
-                    setIds(n);
-                  }}
-                />
-                {c.name}
-              </label>
-            ))}
-        </fieldset>
-      )}
+      {!whole && <Companies value={companies} onChange={setCompanies} />}
       <div className="flex justify-end">
         <Button type="submit" busy={f.busy}>
           Save

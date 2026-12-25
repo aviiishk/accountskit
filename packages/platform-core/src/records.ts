@@ -9,7 +9,7 @@ import type {
 import { one, rows, type Db } from '@accountskit/database';
 import type { z } from 'zod';
 import { audit, requireCompany, requireWorkspace, type Actor } from './access.ts';
-import { notFound } from './errors.ts';
+import { AppError, notFound } from './errors.ts';
 import { decodeCursor, toPage } from './paging.ts';
 
 type Paging = { cursor?: string | undefined; limit: number };
@@ -42,8 +42,15 @@ export interface NewFile {
   sizeBytes: number;
   sha256: string;
 }
-export async function addFile(db: Db, actor: Actor, f: NewFile) {
+export async function addFile(db: Db, actor: Actor, f: NewFile, limitBytes: number) {
   await requireCompany(db, f.workspaceId, f.companyId, 'documents.upload');
+  const used = (await one<{ n: number }>(db, 'select ak.storage_used($1) as n', [f.workspaceId]))!.n;
+  if (used + f.sizeBytes > limitBytes)
+    throw new AppError(
+      413,
+      'STORAGE_FULL',
+      'This workspace has no room for the document. Deleted documents free their space after the retention period.',
+    );
   await db.query(
     'insert into ak.files (id, workspace_id, company_id, object_key, name, mime_type, size_bytes, sha256, uploaded_by) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
     [f.id, f.workspaceId, f.companyId, f.objectKey, f.name, f.mimeType, f.sizeBytes, f.sha256, actor.id],

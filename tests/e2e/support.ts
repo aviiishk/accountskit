@@ -1,6 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type FrameLocator, type Page } from '@playwright/test';
 
 export const PASSWORD = 'correct-horse-battery-9';
 export const ADMIN = 'http://localhost:3002';
@@ -42,6 +43,14 @@ export async function setUp(page: Page, workspace: string, company: string): Pro
   await expect(page.getByRole('navigation', { name: 'Main' }).first()).toBeAttached();
 }
 
+export async function openTool(page: Page): Promise<FrameLocator> {
+  await page.goto('/tools/statement-to-tally');
+  const tool = page.frameLocator('iframe');
+  await expect(tool.locator('#pick')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Opening the tool')).toHaveCount(0); // its scripts have run
+  return tool;
+}
+
 /** A time-based one-time code (RFC 6238). */
 export function totp(secret: string, at = Date.now()): string {
   const bits = [...secret.replace(/=+$/, '')]
@@ -54,6 +63,22 @@ export function totp(secret: string, at = Date.now()): string {
   const start = mac[19]! & 15;
   return String((mac.readUInt32BE(start) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
+
+/** From the customer's Settings page. Returns the authenticator secret. */
+export async function turnOnTwoStep(page: Page): Promise<string> {
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  const secret = (await page.locator('code').first().textContent())!.replace(/\s/g, '');
+  await page.getByLabel('6-digit code').fill(totp(secret));
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  await expect(page.getByRole('button', { name: 'Turn off' })).toBeVisible();
+  return secret;
+}
+/** An operator's command. */
+export const script = (name: string, ...args: string[]) =>
+  execFileSync(process.execPath, ['--env-file-if-exists=.env', `scripts/${name}`, ...args], {
+    stdio: 'pipe',
+  });
 
 const SIZES = [
   { width: 360, height: 740 },

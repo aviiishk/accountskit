@@ -6,13 +6,24 @@ export interface Actor {
   id: string;
   email: string;
   aal: string;
+  /** The second factor was used within the last 12 hours. */
+  recentCode: boolean;
 }
 
-/** Creates the profile on first use. A suspended account stops here, whatever its token says. */
+/**
+ * Creates the profile on first use. A suspended account stops here, whatever its token says. So does a password-only
+ * session of someone who has two-step verification on.
+ */
 export async function requireActiveUser(db: Db, actor: Actor): Promise<void> {
-  const p = await one<{ status: string }>(db, 'select status from ak.ensure_profile($1)', [actor.email]);
+  const p = await one<{ status: string; twoStep: boolean }>(
+    db,
+    'select status, two_step_since is not null as "twoStep" from ak.ensure_profile($1)',
+    [actor.email],
+  );
   if (p?.status !== 'active')
     throw new AppError(403, 'ACCOUNT_SUSPENDED', 'This account is suspended. Contact support.');
+  if (p.twoStep && actor.aal !== 'aal2')
+    throw new AppError(403, 'MFA_REQUIRED', 'Sign in again with the code from your authenticator app.');
 }
 
 /** Someone who is not a member gets 404, so that nobody can find out which workspaces exist. */

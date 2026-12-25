@@ -7,7 +7,9 @@ import {
   Alert,
   Button,
   Card,
+  CodeForm,
   Confirm,
+  Dialog,
   Input,
   MfaSetup,
   PageHeader,
@@ -23,6 +25,7 @@ export default function Settings() {
   const toast = useToast();
   const [everywhere, setEverywhere] = useState(false);
   const [mfa, setMfa] = useState(false);
+  const [turnOff, setTurnOff] = useState(false);
   const factors = useSWR('factors', () => authAction<{ level: string; factorId: string | null }>('factors'));
   const prefs = useApi<Record<string, boolean>>('/notifications/preferences');
   const profile = useForm(async (d) => {
@@ -70,11 +73,18 @@ export default function Settings() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-md font-semibold">Two-step verification</h2>
-              <p className="mt-1 text-sm text-muted">Ask for a code from an authenticator app.</p>
+              <p className="mt-1 text-sm text-muted">
+                Ask for a code from an authenticator app at every sign-in.
+              </p>
             </div>
             {factors.data &&
               (factors.data.factorId ? (
-                <Status value="enabled" />
+                <div className="flex items-center gap-2">
+                  <Status value="enabled" />
+                  <Button size="sm" variant="tertiary" onClick={() => setTurnOff(true)}>
+                    Turn off
+                  </Button>
+                </div>
               ) : (
                 !mfa && (
                   <Button size="sm" variant="secondary" onClick={() => setMfa(true)}>
@@ -168,6 +178,24 @@ export default function Settings() {
           </ul>
         </Card>
       </div>
+      <Dialog
+        open={turnOff}
+        onClose={() => setTurnOff(false)}
+        title="Turn off two-step verification?"
+        description="Your password alone will open your account. Enter a code to continue."
+      >
+        {turnOff && (
+          <CodeForm
+            action="Turn off"
+            submit={async (code) => {
+              await authAction('two-step-off', { factorId: factors.data!.factorId, code });
+              setTurnOff(false);
+              await factors.mutate();
+              toast('Two-step verification is off');
+            }}
+          />
+        )}
+      </Dialog>
       <Confirm
         open={everywhere}
         onClose={() => setEverywhere(false)}

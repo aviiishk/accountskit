@@ -35,7 +35,7 @@ npm run dev:website
 | http://localhost:3002 | Admin app |
 | http://localhost:18025 | Mailbox. Confirmation and reset emails arrive here |
 
-To become the first super admin, sign up in the customer app, confirm the email, sign in once, then run `npm run admin:grant -- you@example.com`. The admin app asks you to set up two-step verification.
+To become the first super admin, sign up in the customer app, confirm the email, finish the setup and turn on two-step verification in Settings. Then run `npm run admin:grant -- you@example.com` and sign in to the admin app.
 
 `npm run stack:down` stops the containers and keeps the data.
 

@@ -10,15 +10,18 @@ An internal review made while building. It is not an independent security audit.
 | Someone raises their own role | Database functions refuse it; catalog and code are compared by a test | - |
 | Session theft by an injected script | httpOnly, `Secure`, `SameSite` cookies; page policy with a fresh nonce | A script could still act while the page is open |
 | Requests forged from another site | Origin and `Sec-Fetch-Site` checks on every change | - |
-| A hostile statement attacks the page | The tool's policy allows no inline script and lets it fetch only its own files, not other sites or the API | The tool shares the app's origin. Serving tools from their own domain would be stronger |
+| A hostile statement attacks the page | Tools run on an origin of their own (`TOOL_ORIGIN`), in a sandboxed frame. That origin holds no session, and the browser keeps it away from the app's page, storage and API. The tool's policy allows no inline script and no contact with other sites. A browser test attacks it from inside the frame | A script could still read or change the statement that is open at that moment |
+| A stolen customer password | With two-step verification on, the API and the database refuse password-only sessions. Password reset needs the code too | It is optional for customers |
 | Password guessing | Limits in the apps, the API and Supabase Auth; the same answer for known and unknown emails | App and API limits count per server process |
-| Stolen staff account | Two-step verification; staff cannot read customer documents; reasons and audit entries | A super admin can suspend people and grant roles |
+| Stolen staff account | Two-step verification must be on before a role can be granted and cannot be switched off while the role lasts; a new code every 12 hours; staff cannot read customer documents; reasons and audit entries | A super admin can suspend people and grant roles |
 | Misuse of support access | Off by default; second person, time limit, names only, customer is told | Needs an approved policy (A-005) |
 | Harmful uploads | Type checked by content, size limit, forced download, sandbox policy | **Files are not scanned for malware** |
 | Leaked download link | Signed, short-lived, tied to a person whose access is checked again | - |
+| An invitation outlives its sender | It stops working when the sender is removed, demoted or suspended | - |
+| One workspace fills the storage | A limit for each workspace (`WORKSPACE_STORAGE_MB`), which counts deleted documents until they are removed | - |
 | Fake or repeated billing events | Signature, time window, unique event ID, order check | - |
 | Data in logs | Redaction; statement contents never reach the server | Hosting providers keep their own logs |
-| Someone rewrites the audit log | A trigger refuses updates and deletes, even for the schema owner | A database superuser can remove the trigger. Export the log elsewhere if that matters |
+| Someone rewrites the audit log | Triggers refuse updates, deletes and emptying the table, even for the schema owner | A database superuser can remove the trigger. Export the log elsewhere if that matters |
 | Vulnerable packages | Lockfile and `npm audit` in CI | Tool 01 bundles pdf.js 3.11.174 and SheetJS 0.18.5, which are old. See below |
 | Private statements reach the public repository | `.gitignore` and a CI check | Statements in a new folder with an unusual name |
 

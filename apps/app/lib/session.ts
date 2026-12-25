@@ -12,5 +12,6 @@ export const session = createSession({
     'factors',
     'enroll',
     'verify',
+    'two-step-off',
   ],
 });

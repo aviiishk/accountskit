@@ -26,8 +26,10 @@
 6. Set the variables below in the host's secret store. The API and worker refuse to start in production with the published local values.
 7. Build with `npm ci && npm run build`. Start the API and worker with `node apps/api/src/main.ts` and `node apps/worker/src/main.ts`, and each web app with `npm start -w <app>`.
 8. Put an edge rate limit in front of the apps. The built-in limits count per process.
-9. Sign up, confirm the email, then run `npm run admin:grant -- <email>` once, from a trusted machine.
-10. Run the checks below.
+9. Give the customer app a **second host name for tools**, for example `tools.<domain>` next to `app.<domain>`, and set it as `TOOL_ORIGIN`. Both names lead to the same app. Never use the app's own host name: launches are then refused.
+10. The apps read the visitor's address from the last entry of `x-forwarded-for`. Have exactly one trusted proxy set it, or many visitors share one limit.
+11. Sign up, confirm the email, turn on two-step verification in Settings, then run `npm run admin:grant -- <email>` once, from a trusted machine.
+12. Run the checks below.
 
 | Variable | API | Worker | Customer app | Admin app | Website |
 |---|---|---|---|---|---|
@@ -37,7 +39,9 @@
 | `AUTH_JWKS_URL`, `AUTH_ISSUER` | Yes | | | | |
 | `SIGNING_SECRET` | Yes | | | | |
 | `TOOL_TICKET_SECRET` | Yes | | Yes | | |
-| `APP_ORIGIN` | Yes | | | | |
+| `APP_ORIGIN` | Yes | | Yes | | |
+| `TOOL_ORIGIN` | | | Yes | | |
+| `WORKSPACE_STORAGE_MB` (default 1024) | Yes | | | | |
 | `SUPABASE_STORAGE_URL`, `_KEY`, `_BUCKET` | Yes | Yes | | | |
 | `API_URL`, `AUTH_URL`, `AUTH_PUBLISHABLE_KEY` | | | Yes | Yes | |
 | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL` (when building) | | | | | Yes |
@@ -48,7 +52,9 @@
 
 - `/api/v1/health/ready` answers 200.
 - Sign-up, email confirmation, a tool launch, a document upload and download, and an admin sign-in all work.
-- A request to the project's REST address for schema `ak` is refused.
+- A request to the project's REST address for schema `ak` is refused, and so is one for `ak_migrations`.
+- `https://<TOOL_ORIGIN>/sign-in` and `/api/v1/me` answer 404 there.
+- With two-step verification on, signing in asks for the code.
 - A backup has been restored at least once ([restore runbook](database-restore.md)).
 - The owner and a lawyer have approved the privacy and terms pages.
 

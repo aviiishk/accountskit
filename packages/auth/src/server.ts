@@ -93,9 +93,21 @@ const email = z
 const password = z.string().min(10, 'Use at least 10 characters.').max(72, 'Use at most 72 characters.');
 const code = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code.');
 const factorId = z.uuid();
+/** The authenticator app that Supabase Auth has on record for this person, if any. */
+const verifiedFactor = (user: { factors?: { id: string; status: string; factor_type: string }[] } | null) =>
+  user?.factors?.find((f) => f.status === 'verified' && f.factor_type === 'totp')?.id ?? null;
 
 export type Action =
-  'sign-in' | 'sign-up' | 'sign-out' | 'confirm' | 'recover' | 'password' | 'factors' | 'enroll' | 'verify';
+  | 'sign-in'
+  | 'sign-up'
+  | 'sign-out'
+  | 'confirm'
+  | 'recover'
+  | 'password'
+  | 'factors'
+  | 'enroll'
+  | 'verify'
+  | 'two-step-off';
 
 export function createSession(options: { name: string; actions: Action[] }) {
   const secure = process.env['NODE_ENV'] === 'production';
@@ -169,7 +181,8 @@ export function createSession(options: { name: string; actions: Action[] }) {
             : reply(401, 'BAD_CREDENTIALS', 'The email or password is not correct.');
         }
         store(h, r.body);
-        return done(h);
+        // With two-step verification on, the API refuses this session until "verify" has raised it.
+        return done(h, { factorId: verifiedFactor(r.body.user) });
       }
       case 'sign-up': {
         const b = z.object({ email, password }).parse(input);
@@ -236,6 +249,8 @@ export function createSession(options: { name: string; actions: Action[] }) {
             return reply(400, 'BAD_CREDENTIALS', 'Your current password is not correct.');
         }
         const r = await authApi('PUT', '/user', { password: b.password }, token);
+        if (r.body?.error_code === 'insufficient_aal')
+          return reply(403, 'MFA_REQUIRED', 'Enter the code from your authenticator app first.');
         if (!r.ok)
           return reply(
             400,
@@ -250,10 +265,7 @@ export function createSession(options: { name: string; actions: Action[] }) {
       case 'factors': {
         const r = await authApi('GET', '/user', undefined, token);
         if (!r.ok) return reply(502, 'AUTH_UNAVAILABLE', 'We could not load your security settings.');
-        const verified = (
-          (r.body.factors ?? []) as { id: string; status: string; factor_type: string }[]
-        ).filter((f) => f.status === 'verified' && f.factor_type === 'totp');
-        return done(h, { level: me.aal ?? 'aal1', factorId: verified[0]?.id ?? null });
+        return done(h, { level: me.aal ?? 'aal1', factorId: verifiedFactor(r.body) });
       }
       case 'enroll': {
         const user = await authApi('GET', '/user', undefined, token);
@@ -278,7 +290,8 @@ export function createSession(options: { name: string; actions: Action[] }) {
             : `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`,
         });
       }
-      case 'verify': {
+      case 'verify':
+      case 'two-step-off': {
         const b = z.object({ factorId, code }).parse(input);
         if (tooMany(`mfa:${me.email}`, 8))
           return reply(429, 'RATE_LIMITED', 'Too many attempts. Wait five minutes and try again.');
@@ -292,9 +305,33 @@ export function createSession(options: { name: string; actions: Action[] }) {
             )
           : c;
         if (!r.ok) return reply(400, 'BAD_CODE', 'That code is not correct. Codes change every 30 seconds.');
+        const on = action === 'verify';
+        // The API keeps its own record, so that it can refuse password-only sessions whoever obtained them.
+        const saved = await fetch(env('API_URL') + '/api/v1/me/two-step', {
+          method: 'PUT',
+          headers: { authorization: `Bearer ${r.body.access_token}`, 'content-type': 'application/json' },
+          body: JSON.stringify({ enabled: on }),
+          signal: AbortSignal.timeout(10_000),
+          cache: 'no-store',
+        });
+        if (!saved.ok) {
+          const { error: e } = (await saved.json().catch(() => ({}))) as {
+            error?: { code: string; message: string };
+          };
+          return reply(saved.status, e?.code ?? 'API_UNAVAILABLE', e?.message ?? 'Try again in a minute.');
+        }
         const out = new Headers();
         store(out, r.body);
-        return done(out);
+        if (on) return done(out);
+        const removed = await authApi('DELETE', `/factors/${b.factorId}`, undefined, r.body.access_token);
+        if (!removed.ok) throw new Error('auth unavailable'); // the next sign-in still asks for the code
+        const plain = await authApi('POST', '/token?grant_type=refresh_token', {
+          refresh_token: r.body.refresh_token,
+        });
+        const last = new Headers();
+        if (plain.ok) store(last, plain.body);
+        else clear(last);
+        return done(last);
       }
       default:
         return reply(404, 'NOT_FOUND', 'Not found.');
@@ -400,7 +437,7 @@ export function createSession(options: { name: string; actions: Action[] }) {
 }
 
 /** A strict Content-Security-Policy with a fresh nonce for each page. */
-export function pagePolicy(nonce: string, dev: boolean): string {
+export function pagePolicy(nonce: string, dev: boolean, frames = "'none'"): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
@@ -408,7 +445,7 @@ export function pagePolicy(nonce: string, dev: boolean): string {
     "img-src 'self' data:",
     "font-src 'self'",
     `connect-src 'self'${dev ? ' ws:' : ''}`,
-    "frame-src 'self'",
+    `frame-src ${frames}`,
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'none'",

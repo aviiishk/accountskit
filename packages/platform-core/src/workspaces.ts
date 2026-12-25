@@ -75,6 +75,10 @@ export async function updateMe(db: Db, actor: Actor, fullName: string) {
   await db.query('update ak.profiles set full_name = $2 where id = $1', [actor.id, fullName]);
 }
 
+export async function setTwoStep(db: Db, enabled: boolean) {
+  await db.query('select ak.set_two_step($1)', [enabled]);
+}
+
 export async function createWorkspace(db: Db, name: string): Promise<{ id: string }> {
   return (await one<{ id: string }>(db, 'select ak.create_workspace($1) as id', [name]))!;
 }
@@ -208,7 +212,7 @@ export async function listInvitations(db: Db, ws: string): Promise<Invitation[]>
   await requireWorkspace(db, ws, 'workspace.members.read');
   return rows<Invitation>(
     db,
-    `select id, email, role_key as role, expires_at as "expiresAt", created_at as "createdAt" from ak.invitations where workspace_id = $1 and accepted_at is null and revoked_at is null and expires_at > now() order by created_at desc limit 200`,
+    `select id, email, role_key as role, company_ids as "companyIds", expires_at as "expiresAt", created_at as "createdAt" from ak.invitations where workspace_id = $1 and accepted_at is null and revoked_at is null and expires_at > now() order by created_at desc limit 200`,
     [ws],
   );
 }
@@ -233,15 +237,15 @@ export async function invite(
   );
   const r = (await one<{ id: string }>(
     db,
-    "insert into ak.invitations (workspace_id, email, role_key, token_hash, invited_by, expires_at) values ($1, $2, $3, $4, $5, now() + interval '7 days') returning id",
-    [ws, input.email, input.role, hash(token), actor.id],
+    "insert into ak.invitations (workspace_id, email, role_key, token_hash, invited_by, company_ids, expires_at) values ($1, $2, $3, $4, $5, $6, now() + interval '7 days') returning id",
+    [ws, input.email, input.role, hash(token), actor.id, input.companyIds ?? null],
   ))!;
   await audit(db, {
     action: 'invitation.created',
     targetType: 'invitation',
     targetId: r.id,
     workspaceId: ws,
-    metadata: { role: input.role },
+    metadata: { role: input.role, companies: input.companyIds ?? 'all' },
   });
   return { id: r.id, token };
 }

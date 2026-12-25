@@ -1,18 +1,22 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, test, type Download, type FrameLocator, type Page } from '@playwright/test';
-import { checkPage, emailedLink, newEmail, PASSWORD, setUp, signUp } from './support.ts';
+import {
+  checkPage,
+  emailedLink,
+  newEmail,
+  openTool,
+  PASSWORD,
+  script,
+  setUp,
+  signUp,
+  totp,
+  turnOnTwoStep,
+} from './support.ts';
 
 const TOOL = 'statement-to-tally/tests';
 const GOLDEN = `${TOOL}/golden-synthetic/icici-like`;
 const text = async (d: Download) => readFileSync(await d.path(), 'utf8');
 
-async function openTool(page: Page): Promise<FrameLocator> {
-  await page.goto('/tools/statement-to-tally');
-  const tool = page.frameLocator('iframe');
-  await expect(tool.locator('#pick')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText('Opening the tool')).toHaveCount(0); // its scripts have run
-  return tool;
-}
 async function save(page: Page, tool: FrameLocator, button: string): Promise<string> {
   const [file] = await Promise.all([page.waitForEvent('download'), tool.locator(button).click()]);
   return text(file);
@@ -31,7 +35,7 @@ test('a new customer signs up, sets up a company and exports the same Tally XML 
 
   const tool = await openTool(page);
   page.on('request', (r) => {
-    if (!r.url().startsWith('http://localhost:3001/') && !/^(blob|data):/.test(r.url())) sent.push(r.url());
+    if (!/^(http:\/\/(localhost|127\.0\.0\.1):3001\/|blob:|data:)/.test(r.url())) sent.push(r.url());
     if (r.postData()) sent.push(`${r.method()} ${r.url()}`);
   });
   await tool.locator('#file').setInputFiles(`${TOOL}/synthetic/icici-like.pdf`);
@@ -42,13 +46,17 @@ test('a new customer signs up, sets up a company and exports the same Tally XML 
   expect(await save(page, tool, '#dlVouchers')).toBe(readFileSync(`${GOLDEN}.step2.xml`, 'utf8'));
   expect(sent, 'nothing about the statement leaves the browser').toEqual([]);
   expect(errors).toEqual([]);
-  const reachesApi = await tool.locator('body').evaluate(() =>
-    fetch('/api/v1/me').then(
-      () => true,
-      () => false,
-    ),
-  );
-  expect(reachesApi, 'the tool cannot call the platform API').toBe(false);
+
+  // A locked PDF: the tool's password box works inside the frame.
+  await page.reload();
+  await openTool(page);
+  await tool.locator('#file').setInputFiles(`${TOOL}/synthetic/password-protected.pdf`);
+  await tool.locator('#pwd').fill('wrong');
+  await tool.locator('#pw button').click();
+  await expect(tool.locator('#pwd')).toBeVisible();
+  await tool.locator('#pwd').fill('test123');
+  await tool.locator('#pw button').click();
+  await expect(tool.locator('#balBadge')).toContainText('Balanced', { timeout: 30_000 });
 });
 
 test('scanned statements are read inside the platform', async ({ page }) => {
@@ -106,7 +114,10 @@ test('tool data stays separate for each company, and tool files need a ticket', 
   expect(await second.locator('body').evaluate(() => localStorage.getItem('probe'))).toBeNull();
 
   const stranger = await (await browser.newContext()).newPage();
-  expect((await stranger.goto(`http://localhost:3001${src}`))?.status()).toBe(404);
+  expect((await stranger.goto(src!.replace(/tool-files\/[^/]+/, 'tool-files/none')))?.status()).toBe(404);
+  // The tools' origin has no sign-in, no API and no pages.
+  for (const path of ['/', '/sign-in', '/api/v1/me'])
+    expect((await stranger.goto(new URL(path, src!).href))?.status(), path).toBe(404);
 });
 
 test('password reset, sign-out and redirects work', async ({ page }) => {
@@ -136,6 +147,67 @@ test('password reset, sign-out and redirects work', async ({ page }) => {
   await expect(
     page.getByLabel('Workspace name').or(page.getByRole('button', { name: 'Sign in' })),
   ).toBeVisible();
+});
+
+test('two-step verification protects sign-in and password reset, and can be turned off or reset', async ({
+  page,
+}) => {
+  test.slow();
+  const email = newEmail('two-step');
+  await signUp(page, email);
+  await setUp(page, 'Two-step Workspace', 'Two-step Company');
+  let secret = await turnOnTwoStep(page);
+  const signIn = async (password: string) => {
+    await page.context().clearCookies();
+    await page.goto('/sign-in');
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+  };
+  const enter = async (button: string) => {
+    await page.getByLabel('6-digit code').fill(totp(secret));
+    await page.getByRole('button', { name: button }).last().click();
+  };
+  const main = page.getByRole('navigation', { name: 'Main' }).first();
+
+  await signIn(PASSWORD);
+  await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
+  const refused = await page.evaluate(async () => (await fetch('/api/v1/me')).json());
+  expect(refused.error.code, 'the password alone opens nothing').toBe('MFA_REQUIRED');
+  await enter('Verify');
+  await expect(main).toBeAttached();
+
+  // A forgotten password: the emailed link is not enough either.
+  await page.context().clearCookies();
+  await page.goto('/forgot-password');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: /send/i }).click();
+  await page.goto(await emailedLink(email, 'recovery'));
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const save = async () => {
+    await page.getByLabel('New password', { exact: true }).fill(PASSWORD + '-new');
+    await page.getByRole('button', { name: 'Save password' }).click();
+  };
+  await save();
+  await enter('Verify');
+  await save();
+  await expect(page.getByText('Your password was changed.')).toBeVisible();
+
+  await signIn(PASSWORD + '-new');
+  await enter('Verify');
+  await expect(main).toBeAttached();
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Turn off' }).click();
+  await enter('Turn off');
+  await expect(page.getByRole('button', { name: 'Turn on' })).toBeVisible();
+  await signIn(PASSWORD + '-new');
+  await expect(main).toBeAttached();
+
+  // A lost phone: an operator turns it off from the command line.
+  secret = await turnOnTwoStep(page);
+  script('reset-two-step.ts', email, 'End-to-end check of a lost phone');
+  await signIn(PASSWORD + '-new');
+  await expect(main).toBeAttached();
 });
 
 test('documents are uploaded, downloaded unchanged and deleted; disguised files are refused', async ({

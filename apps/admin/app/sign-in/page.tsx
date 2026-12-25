@@ -3,28 +3,32 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { api, authAction, safeNext, useForm } from '@accountskit/auth/client';
 import type { Me } from '@accountskit/contracts';
-import { Alert, Button, CodeForm, Input, Logo, MfaSetup, PasswordInput } from '@accountskit/ui';
+import { Alert, Button, CodeStep, Input, Logo, PasswordInput } from '@accountskit/ui';
 
-type Step = { at: 'password' } | { at: 'code'; factorId: string } | { at: 'enroll' } | { at: 'refused' };
+type Step = { at: 'password' } | { at: 'code'; factorId: string } | { at: 'refused'; staff: boolean };
 function Form() {
   const next = safeNext(useSearchParams().get('next'));
   const [step, setStep] = useState<Step>({ at: 'password' });
-  const enter = () => window.location.assign(next);
-  const f = useForm(async (d) => {
-    await authAction('sign-in', { email: d.get('email'), password: d.get('password') });
+  const refuse = async () => {
     const me = await api<Me>('GET', '/me');
-    if (!me.platform.assigned) {
-      await authAction('sign-out');
-      return setStep({ at: 'refused' });
-    }
-    const { factorId } = await authAction<{ factorId: string | null }>('factors');
-    setStep(factorId ? { at: 'code', factorId } : { at: 'enroll' });
+    await authAction('sign-out');
+    setStep({ at: 'refused', staff: me.platform.assigned });
+  };
+  const f = useForm(async (d) => {
+    const { factorId } = await authAction<{ factorId: string | null }>('sign-in', {
+      email: d.get('email'),
+      password: d.get('password'),
+    });
+    if (factorId) setStep({ at: 'code', factorId });
+    else await refuse();
   });
   if (step.at === 'refused')
     return (
       <div className="space-y-5">
         <Alert tone="danger" title="No admin access">
-          This account has no platform role. You have been signed out.
+          {step.staff
+            ? 'Turn on two-step verification in your AccountsKit settings first, then sign in here again.'
+            : 'This account has no platform role. You have been signed out.'}
         </Alert>
         <Button variant="secondary" className="w-full" onClick={() => setStep({ at: 'password' })}>
           Use another account
@@ -33,33 +37,14 @@ function Form() {
     );
   if (step.at === 'code')
     return (
-      <div className="space-y-5">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Enter your code</h1>
-          <p className="mt-1.5 text-sm text-muted">Open your authenticator app.</p>
-        </div>
-        <CodeForm
-          action="Verify"
-          submit={async (code) => {
-            await authAction('verify', { factorId: step.factorId, code });
-            enter();
-          }}
-        />
-      </div>
-    );
-  if (step.at === 'enroll')
-    return (
-      <div className="space-y-5">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Set up two-step verification</h1>
-          <p className="mt-1.5 text-sm text-muted">Every admin account needs it.</p>
-        </div>
-        <MfaSetup
-          enroll={() => authAction('enroll')}
-          verify={(factorId, code) => authAction('verify', { factorId, code })}
-          done={enter}
-        />
-      </div>
+      <CodeStep
+        submit={async (code) => {
+          await authAction('verify', { factorId: step.factorId, code });
+          const me = await api<Me>('GET', '/me');
+          if (me.platform.assigned) window.location.assign(next);
+          else await refuse();
+        }}
+      />
     );
   return (
     <form method="post" onSubmit={f.onSubmit} className="space-y-5">

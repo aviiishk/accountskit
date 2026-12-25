@@ -21,7 +21,8 @@ export default function Invite() {
       localStorage.setItem('ak.workspace', r.workspaceId);
       window.location.replace('/');
     } catch (e) {
-      if (e instanceof RequestError && e.status === 401) return setSignIn(true);
+      if (e instanceof RequestError && (e.status === 401 || e.code === 'MFA_REQUIRED'))
+        return setSignIn(true);
       throw e;
     }
   });

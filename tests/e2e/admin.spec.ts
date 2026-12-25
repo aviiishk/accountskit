@@ -1,6 +1,15 @@
-import { execFileSync } from 'node:child_process';
-import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, checkPage, newEmail, PASSWORD, setUp, signUp, totp } from './support.ts';
+import { expect, test as base, type BrowserContextOptions, type Page } from '@playwright/test';
+import {
+  ADMIN,
+  checkPage,
+  newEmail,
+  PASSWORD,
+  script,
+  setUp,
+  signUp,
+  totp,
+  turnOnTwoStep,
+} from './support.ts';
 
 async function signIn(page: Page, email: string) {
   await page.goto(`${ADMIN}/sign-in`);
@@ -8,19 +17,38 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Continue' }).click();
 }
-/** Signs up, gets the role from the command line, then turns on two-step verification on the admin screen. */
+/** Signs up, turns on two-step verification, gets the role from the command line, then signs in to the admin app. */
 async function superAdmin(page: Page) {
   const email = newEmail('root');
   await signUp(page, email);
   await setUp(page, 'Root Workspace', 'Root Company');
-  execFileSync(process.execPath, ['--env-file-if-exists=.env', 'scripts/grant-super-admin.ts', email]);
+  expect(() => script('grant-super-admin.ts', email), 'no role without a second factor').toThrow();
+  const secret = await turnOnTwoStep(page);
+  script('grant-super-admin.ts', email);
   await signIn(page, email);
-  await expect(page.getByRole('heading', { name: 'Set up two-step verification' })).toBeVisible();
-  const secret = (await page.locator('code').first().textContent())!.replace(/\s/g, '');
   await page.getByLabel('6-digit code').fill(totp(secret));
-  await page.getByRole('button', { name: 'Turn on' }).click();
+  await page.getByRole('button', { name: 'Verify' }).click();
   await expect(page.getByRole('heading', { name: 'Platform overview' })).toBeVisible();
 }
+
+/** One super admin for each worker: the whole sign-up takes a while, and is tested once this way anyway. */
+const test = base.extend<{ root: Page }, { rootSession: BrowserContextOptions['storageState'] }>({
+  rootSession: [
+    async ({ browser }, use) => {
+      const context = await browser.newContext({ baseURL: 'http://localhost:3001' });
+      await superAdmin(await context.newPage());
+      const session = await context.storageState();
+      await context.close();
+      await use(session);
+    },
+    { scope: 'worker', timeout: 90_000 },
+  ],
+  root: async ({ browser, rootSession }, use) => {
+    const context = await browser.newContext({ storageState: rootSession });
+    await use(await context.newPage());
+    await context.close();
+  },
+});
 
 test('a customer cannot enter the admin app', async ({ page }) => {
   const email = newEmail('plain');
@@ -33,15 +61,13 @@ test('a customer cannot enter the admin app', async ({ page }) => {
 });
 
 test('a super admin suspends a workspace, which locks it at once and is recorded', async ({
-  page,
+  root: page,
   browser,
 }) => {
   const other = await (await browser.newContext({ baseURL: 'http://localhost:3001' })).newPage();
   const name = `Suspend ${Date.now()}`;
-  await Promise.all([
-    superAdmin(page),
-    signUp(other, newEmail('customer')).then(() => setUp(other, name, 'Customer Company')),
-  ]);
+  await signUp(other, newEmail('customer'));
+  await setUp(other, name, 'Customer Company');
   await page.goto(`${ADMIN}/workspaces`);
   await page.getByLabel('Search by name or workspace ID').fill(name);
   await page.getByRole('link', { name }).click();
@@ -57,13 +83,12 @@ test('a super admin suspends a workspace, which locks it at once and is recorded
   await expect(page.getByText('End-to-end check of suspension').first()).toBeVisible();
 });
 
-test('a super admin grants a staff role with a reason, then revokes it', async ({ page, browser }) => {
+test('a super admin grants a staff role with a reason, then revokes it', async ({ root: page, browser }) => {
   const other = await (await browser.newContext({ baseURL: 'http://localhost:3001' })).newPage();
   const colleague = newEmail('colleague');
-  await Promise.all([
-    superAdmin(page),
-    signUp(other, colleague).then(() => setUp(other, 'Colleague Workspace', 'Colleague Company')),
-  ]);
+  await signUp(other, colleague);
+  await setUp(other, 'Colleague Workspace', 'Colleague Company');
+  await turnOnTwoStep(other);
   await page.goto(`${ADMIN}/access`);
   await page.getByRole('button', { name: 'Grant a role' }).click();
   const dialog = page.getByRole('dialog').filter({ visible: true });
@@ -84,8 +109,7 @@ for (const urls of [
   ['/audit', '/jobs', '/support'],
 ])
   test(`admin pages ${urls.join(' ')} fit small screens and pass the accessibility check`, async ({
-    page,
+    root: page,
   }) => {
-    await superAdmin(page);
     for (const url of urls) await checkPage(page, ADMIN + url);
   });
