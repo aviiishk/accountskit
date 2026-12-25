@@ -203,7 +203,8 @@
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* Not a very short duration: that would make every property of every element change a frame late. */
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }

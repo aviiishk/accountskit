@@ -48,6 +48,26 @@
 
 `SUPABASE_STORAGE_KEY` is powerful. It belongs only on the API and the worker, never in a web app.
 
+## Before staging
+
+- [ ] Owner: hosting, two sibling host names (app and tools), an email provider for sign-in mail.
+- [ ] Owner: a yes or no to the Tool 01 library upgrade (A-013).
+- [ ] New secrets, made for staging only, in the host's secret store.
+- [ ] CI is green for the commit that will be deployed.
+- [ ] Staging holds no real customer data.
+
+## Before production
+
+- [ ] Staging has passed every check below, in Chrome, Edge, Firefox and Safari, and on a real phone.
+- [ ] Privacy policy, terms and contact address are approved and published (A-010, A-012).
+- [ ] Retention periods are decided (A-008, A-009), and the way support checks who someone is (A-014).
+- [ ] An edge rate limit, uptime checks, and alerts for errors, dead jobs and a silent worker.
+- [ ] Malware scanning, or a written decision to go without.
+- [ ] Automatic backups with point-in-time recovery, and one restore from them.
+- [ ] A load test. Decide on A-016 first, because it changes the result.
+- [ ] A security review by someone who did not build this.
+- [ ] At least two people hold the super admin role, each with their own two-step verification.
+
 ## Checks before opening it to people
 
 - `/api/v1/health/ready` answers 200.

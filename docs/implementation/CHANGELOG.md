@@ -23,6 +23,8 @@
 - Tables become labelled cards on phones.
 - New API routes: `GET /workspaces/:id/usage` and `GET /admin/trends`. No database change.
 - Fixed: the tool's six summary cards were squeezed when the menu was open.
+- Fixed: with less motion switched on, every size change on a page arrived a frame late.
+- Fixed: the website's menu was too wide for tablets with wide letters.
 
 ### Production-readiness review
 
