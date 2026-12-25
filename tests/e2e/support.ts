@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { createHmac, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type FrameLocator, type Page } from '@playwright/test';
+import { totp } from '../../scripts/demo/totp.ts';
 
+export { totp };
 export const PASSWORD = 'correct-horse-battery-9';
 export const ADMIN = 'http://localhost:3002';
 export const SITE = 'http://localhost:3000';
@@ -53,19 +55,6 @@ export async function openTool(page: Page): Promise<FrameLocator> {
   await expect(tool.locator('#pick')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Opening the tool')).toHaveCount(0); // its scripts have run
   return tool;
-}
-
-/** A time-based one-time code (RFC 6238). */
-export function totp(secret: string, at = Date.now()): string {
-  const bits = [...secret.replace(/=+$/, '')]
-    .map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0'))
-    .join('');
-  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => parseInt(b, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
-  const mac = createHmac('sha1', key).update(counter).digest();
-  const start = mac[19]! & 15;
-  return String((mac.readUInt32BE(start) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
 
 /** From the customer's Settings page. Returns the authenticator secret. */

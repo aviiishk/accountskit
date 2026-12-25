@@ -15,6 +15,7 @@ import {
   Alert,
   Button,
   CommandButton,
+  DemoBadge,
   ICON_BUTTON,
   Logo,
   Shell,
@@ -58,6 +59,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   if (!me || unfinished) return <ShellWaiting />;
   const can = (p: PlatformPermission) => me.platform.permissions.includes(p);
   const show = (ok: boolean, item: NavItem) => (ok ? [item] : []);
+  const roles = me.platform.roles.map((r) => PLATFORM_ROLES[r as PlatformRole]?.name ?? r).join(', ');
   const groups: NavGroup[] = [
     {
       items: [
@@ -88,33 +90,34 @@ export function AdminShell({ children }: { children: ReactNode }) {
         place="Staff area. What you do here is recorded."
         groups={groups}
         bar={
-          <CommandButton
-            groups={[
-              {
-                title: 'Pages',
-                items: groups
-                  .flatMap((g) => g.items)
-                  .map((i) => ({
-                    id: i.href,
-                    label: i.label,
-                    icon: i.icon,
-                    run: () => router.push(i.href),
-                  })),
-              },
-              {
-                title: 'Account',
-                items: [{ id: 'sign-out', label: 'Sign out', icon: LogOut, run: () => void signOut() }],
-              },
-            ]}
-          />
+          <>
+            <DemoBadge email={me.user.email} role={roles} />
+            <CommandButton
+              groups={[
+                {
+                  title: 'Pages',
+                  items: groups
+                    .flatMap((g) => g.items)
+                    .map((i) => ({
+                      id: i.href,
+                      label: i.label,
+                      icon: i.icon,
+                      run: () => router.push(i.href),
+                    })),
+                },
+                {
+                  title: 'Account',
+                  items: [{ id: 'sign-out', label: 'Sign out', icon: LogOut, run: () => void signOut() }],
+                },
+              ]}
+            />
+          </>
         }
         footer={
           <div className="flex items-center gap-2 pl-2">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-ink">{me.user.email}</p>
-              <p className="truncate text-caption text-muted">
-                {me.platform.roles.map((r) => PLATFORM_ROLES[r as PlatformRole]?.name ?? r).join(', ')}
-              </p>
+              <p className="truncate text-caption text-muted">{roles}</p>
             </div>
             <button type="button" onClick={signOut} aria-label="Sign out" className={ICON_BUTTON}>
               <LogOut size={19} aria-hidden />

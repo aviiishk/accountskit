@@ -38,9 +38,13 @@ jobs:
       - run: cp .env.example .env
       - run: npm run build
       - run: npm run stack:up && npm run db:migrate
+      - run: npm run env:check
+      # Twice: the second run must find everything there already.
+      - run: npm run db:seed:demo && npm run db:seed:demo
       - run: pip install reportlab pillow openpyxl && python statement-to-tally/tests/make-statements.py
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - run: npm run db:reset:demo
       - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: end-to-end, path: .local-files/e2e, retention-days: 3 }

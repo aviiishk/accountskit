@@ -19,7 +19,16 @@ import { useRouter } from 'next/navigation';
 import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import { useApi } from '@accountskit/auth/client';
 import { CUSTOMER_ROLES, type Tool } from '@accountskit/contracts';
-import { Alert, CommandButton, ICON_BUTTON, Logo, Shell, type NavGroup, type NavItem } from '@accountskit/ui';
+import {
+  Alert,
+  CommandButton,
+  DemoBadge,
+  ICON_BUTTON,
+  Logo,
+  Shell,
+  type NavGroup,
+  type NavItem,
+} from '@accountskit/ui';
 import { NotificationBell } from './bell';
 import { signOut, useWorkspace, WorkspaceProvider } from './workspace';
 
@@ -117,6 +126,7 @@ function Frame({ children }: { children: ReactNode }) {
       }
       bar={
         <>
+          <DemoBadge email={me.user.email} role={CUSTOMER_ROLES[ws.role].name} />
           <CommandButton
             onUse={search}
             groups={[

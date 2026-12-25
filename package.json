@@ -10,9 +10,14 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "node --env-file-if-exists=.env scripts/dev.ts",
+    "env:check": "node scripts/env-check.ts",
     "stack:up": "docker compose up -d --wait",
     "stack:down": "docker compose down",
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
+    "db:seed:demo": "node --env-file-if-exists=.env scripts/demo/seed.ts",
+    "db:reset:demo": "node --env-file-if-exists=.env scripts/demo/reset.ts",
+    "demo:code": "node --env-file-if-exists=.env scripts/demo/code.ts",
     "admin:grant": "node --env-file-if-exists=.env scripts/grant-super-admin.ts",
     "two-step:reset": "node --env-file-if-exists=.env scripts/reset-two-step.ts",
     "dev:api": "node --env-file-if-exists=.env --watch apps/api/src/main.ts",

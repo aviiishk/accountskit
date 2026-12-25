@@ -258,6 +258,16 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
     </span>
   );
 }
+/** Marks the accounts of `npm run db:seed:demo`. A production build leaves it out. */
+export function DemoBadge({ email, role }: { email: string; role: string }) {
+  if (process.env.NODE_ENV !== 'development' || !email.endsWith('@demo.accountskit.local')) return null;
+  return (
+    // On a phone the top bar has no room for it.
+    <div className="max-md:fixed max-md:right-3 max-md:bottom-3">
+      <Badge tone="warning">Demo: {role}</Badge>
+    </div>
+  );
+}
 /** One wording and one colour for each status, on every surface. */
 const STATUS: Record<string, [string, Tone]> = {
   active: ['Active', 'success'],
