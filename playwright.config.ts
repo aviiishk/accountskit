@@ -22,7 +22,7 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   fullyParallel: true,
   workers: 3, // each test drives a full browser; more than this starves an 8-core laptop
-  reporter: [['list']],
+  reporter: process.env['CI'] ? [['list'], ['github']] : [['list']],
   use: {
     baseURL: 'http://localhost:3001',
     viewport: { width: 1360, height: 860 },

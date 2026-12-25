@@ -42,6 +42,13 @@ test('a new customer signs up, sets up a company and exports the same Tally XML 
   expect(await save(page, tool, '#dlVouchers')).toBe(readFileSync(`${GOLDEN}.step2.xml`, 'utf8'));
   expect(sent, 'nothing about the statement leaves the browser').toEqual([]);
   expect(errors).toEqual([]);
+  const reachesApi = await tool.locator('body').evaluate(() =>
+    fetch('/api/v1/me').then(
+      () => true,
+      () => false,
+    ),
+  );
+  expect(reachesApi, 'the tool cannot call the platform API').toBe(false);
 });
 
 test('scanned statements are read inside the platform', async ({ page }) => {

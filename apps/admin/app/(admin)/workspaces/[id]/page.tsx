@@ -16,7 +16,7 @@ import {
   useToast,
   when,
 } from '@accountskit/ui';
-import { useAdmin } from '@/components/admin-shell';
+import { roleName, useAdmin } from '@/components/admin-shell';
 
 interface Detail {
   workspace: { id: string; name: string; status: string; createdAt: string };
@@ -217,7 +217,7 @@ export default function WorkspacePage() {
                           m.email
                         )}
                       </Td>
-                      <Td>{m.role}</Td>
+                      <Td>{roleName(m.role)}</Td>
                       <Td>
                         <Status value={m.status} />
                       </Td>

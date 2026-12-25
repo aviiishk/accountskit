@@ -25,7 +25,7 @@ const ticket = (claims: object = {}, exp = '1h', audience = 'tool:statement-to-t
 const get = async (path: string, token?: string, scope = SCOPE) =>
   files.serveToolFile(
     new Request('http://app.test/', {
-      headers: token ? { cookie: `ak_tool_statement-to-tally=${token}` } : {},
+      headers: { host: 'app.test', ...(token ? { cookie: `ak_tool_statement-to-tally=${token}` } : {}) },
     }),
     'statement-to-tally',
     scope,
@@ -78,9 +78,9 @@ it('never serves tests, real statements or anything outside the tool', async () 
     expect(await get(p, token), p).toBeNull();
 });
 
-it('stops the page from sending data to any other site', async () => {
+it('stops the page from contacting other sites and the platform API', async () => {
   const policy = (await get('index.html', await ticket()))!.headers.get('content-security-policy')!;
   expect(policy).toContain("default-src 'none'");
-  expect(policy).toMatch(/connect-src 'self' data: blob:;/);
+  expect(policy).toMatch(/connect-src app\.test\/tool-files\/ data: blob:;/);
   expect(policy).toContain("form-action 'none'");
 });

@@ -15,7 +15,7 @@ import {
   useToast,
   when,
 } from '@accountskit/ui';
-import { useAdmin } from '@/components/admin-shell';
+import { roleName, useAdmin } from '@/components/admin-shell';
 
 interface Detail {
   user: {
@@ -105,7 +105,7 @@ export default function UserPage() {
                             m.name
                           )}
                         </Td>
-                        <Td>{m.role}</Td>
+                        <Td>{roleName(m.role)}</Td>
                         <Td>
                           <Status value={m.status} />
                         </Td>

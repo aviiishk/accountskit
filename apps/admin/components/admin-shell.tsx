@@ -1,11 +1,19 @@
 'use client';
 import { Activity, Blocks, Gauge, History, KeyRound, Layers, LifeBuoy, LogOut, Users } from 'lucide-react';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
-import { PLATFORM_ROLES, type Me, type PlatformPermission, type PlatformRole } from '@accountskit/contracts';
+import {
+  CUSTOMER_ROLES,
+  PLATFORM_ROLES,
+  type CustomerRole,
+  type Me,
+  type PlatformPermission,
+  type PlatformRole,
+} from '@accountskit/contracts';
 import { authAction, useApi } from '@accountskit/auth/client';
 import { Alert, Button, Loading, Logo, Shell, type NavItem } from '@accountskit/ui';
 
 const AdminContext = createContext<{ me: Me; can: (p: PlatformPermission) => boolean } | null>(null);
+export const roleName = (key: string) => CUSTOMER_ROLES[key as CustomerRole]?.name ?? key;
 export const useAdmin = () => useContext(AdminContext)!;
 const signOut = async () => {
   await authAction('sign-out').catch(() => {});

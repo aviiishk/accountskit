@@ -30,11 +30,12 @@ export const ticketCookie = (slug: string, path: string, ticket: string) =>
   `${cookieName(slug)}=${ticket}; Path=${path}; HttpOnly; SameSite=Strict; Max-Age=28800${secure ? '; Secure' : ''}`;
 
 /**
- * connect-src 'self' is the important line: the page that reads bank statements cannot send them to any other site.
+ * connect-src is the important line. The page that reads bank statements can fetch only the tools' own files: it
+ * cannot contact another site, and it cannot call the AccountsKit API either.
  * WebAssembly and blob workers are for the bundled OCR engine.
  */
-const TOOL_POLICY =
-  "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'";
+const toolPolicy = (host: string) =>
+  `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src ${host}/tool-files/ data: blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'`;
 
 /** Returns null for anything that is not an allowed file with a valid ticket. */
 export async function serveToolFile(
@@ -45,7 +46,8 @@ export async function serveToolFile(
 ): Promise<Response | null> {
   const tool = hostedTools.get(slug);
   const rel = path.join('/');
-  if (!tool || !tool.allow.test(rel) || rel.includes('..')) return null;
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '';
+  if (!/^[\w.-]+(:\d+)?$/.test(host) || !tool || !tool.allow.test(rel) || rel.includes('..')) return null;
   const token = (req.headers.get('cookie') ?? '')
     .split(/; */)
     .find((c) => c.startsWith(cookieName(slug) + '='))
@@ -74,7 +76,7 @@ export async function serveToolFile(
   }
   const headers = new Headers({
     'content-type': TYPES[extname(rel)] ?? 'application/octet-stream',
-    'content-security-policy': TOOL_POLICY,
+    'content-security-policy': toolPolicy(host),
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'no-referrer',
     'cache-control': 'private, max-age=0, must-revalidate',

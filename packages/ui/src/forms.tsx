@@ -107,7 +107,7 @@ export function Select({
     <Field {...{ id, label, hint, error }}>
       <select
         id={id}
-        className={cx(CONTROL, edge(error), 'h-[52px]', className)}
+        className={cx(CONTROL, edge(error), 'ak-select h-[52px] pr-10', className)}
         {...described(id, hint, error)}
         {...rest}
       >

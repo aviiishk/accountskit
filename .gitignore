@@ -46,3 +46,4 @@ Thumbs.db
 /statement-to-tally/tests/fuzz/out/
 /statement-to-tally/tests/fuzz/failures/
 .local-files/
+next-env.d.ts

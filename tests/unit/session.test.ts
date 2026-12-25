@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { safeNext } from '../../packages/auth/src/safe-next.ts';
 import { createSession, sameOrigin } from '../../packages/auth/src/server.ts';
 
 const jwt = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
@@ -121,4 +122,18 @@ it('clears the cookies when the refresh token is refused, but not when sign-in i
   const down = await session().proxy(get('later'));
   expect(down.status).toBe(503);
   expect(down.headers.getSetCookie()).toEqual([]);
+});
+
+it('returns people only to pages of this site after sign-in', () => {
+  expect(safeNext('/documents?a=1')).toBe('/documents?a=1');
+  for (const bad of [
+    null,
+    '',
+    'https://evil.test',
+    '//evil.test',
+    '/\\evil.test',
+    '/\t/evil.test',
+    'javascript:alert(1)',
+  ])
+    expect(safeNext(bad), String(bad)).toBe('/');
 });

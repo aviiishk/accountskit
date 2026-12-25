@@ -3,8 +3,12 @@
  * Rule: a sentence goes here only if the product does it today. No prices, customers, certifications or addresses
  * are stated, because none has been approved (docs/architecture/assumptions-and-open-questions.md).
  */
-export const SITE = process.env.NEXT_PUBLIC_SITE_URL!.replace(/\/$/, '');
-export const APP = process.env.NEXT_PUBLIC_APP_URL!.replace(/\/$/, '');
+const address = (name: string, value: string | undefined) => {
+  if (!value) throw new Error(`Set ${name} before building the website.`);
+  return value.replace(/\/$/, '');
+};
+export const SITE = address('NEXT_PUBLIC_SITE_URL', process.env.NEXT_PUBLIC_SITE_URL);
+export const APP = address('NEXT_PUBLIC_APP_URL', process.env.NEXT_PUBLIC_APP_URL);
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || null;
 
 export interface ToolPage {

@@ -8,9 +8,7 @@ try {
 } catch {
   /* no .env file */
 }
-const app = process.env.NEXT_PUBLIC_APP_URL;
-if (!app || !process.env.NEXT_PUBLIC_SITE_URL)
-  throw new Error('Set NEXT_PUBLIC_APP_URL and NEXT_PUBLIC_SITE_URL before building the website.');
+const app = process.env.NEXT_PUBLIC_APP_URL ?? ''; // lib/content.ts stops a build without it
 
 // The pages are static, so they cannot carry a nonce, and Next.js needs its inline start-up script. The website has
 // no sign-in, no cookies and no user content; the two apps, which do, use a strict nonce policy.
