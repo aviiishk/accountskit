@@ -2,7 +2,7 @@
 import { Check, FileCode2, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@accountskit/ui';
-import { loadScroll } from '@/lib/scroll';
+import { onWide } from '@/lib/scroll';
 import { before, money, ROWS } from '@/lib/sample';
 
 const cell = 'px-3 py-2.5 md:px-4';
@@ -174,37 +174,33 @@ const STEPS: { title: string; text: string; show: () => ReactNode; label: string
 export function Story() {
   const box = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  useEffect(() => {
-    let undo = () => {};
-    let left = false;
-    void loadScroll().then(({ gsap, ScrollTrigger }) => {
-      if (left) return;
-      const ctx = gsap.context(() => {
-        gsap.utils.toArray<HTMLElement>('[data-step]').forEach((el, i) =>
-          ScrollTrigger.create({
-            trigger: el,
-            start: 'top 55%',
-            end: 'bottom 55%',
-            onToggle: (t) => t.isActive && setActive(i),
-          }),
-        );
-        gsap.fromTo(
-          '[data-rail]',
-          { scaleY: 0 },
-          {
-            scaleY: 1,
-            ease: 'none',
-            scrollTrigger: { trigger: '[data-steps]', start: 'top 55%', end: 'bottom 55%', scrub: true },
-          },
-        );
-      }, box);
-      undo = () => ctx.revert();
-    });
-    return () => {
-      left = true;
-      undo();
-    };
-  }, []);
+  useEffect(
+    () =>
+      onWide(({ gsap, ScrollTrigger }) => {
+        const ctx = gsap.context(() => {
+          gsap.utils.toArray<HTMLElement>('[data-step]').forEach((el, i) =>
+            ScrollTrigger.create({
+              trigger: el,
+              start: 'top 55%',
+              end: 'bottom 55%',
+              onToggle: (t) => t.isActive && setActive(i),
+              onLeaveBack: () => setActive(Math.max(0, i - 1)), // also after a jump to the top
+            }),
+          );
+          gsap.fromTo(
+            '[data-rail]',
+            { scaleY: 0 },
+            {
+              scaleY: 1,
+              ease: 'none',
+              scrollTrigger: { trigger: '[data-steps]', start: 'top 55%', end: 'bottom 55%', scrub: true },
+            },
+          );
+        }, box);
+        return () => ctx.revert();
+      }),
+    [],
+  );
   return (
     <div ref={box} className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-20">
       <div className="relative" data-steps>

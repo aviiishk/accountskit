@@ -1,5 +1,4 @@
 'use client';
-import { getLocalTimeZone } from '@internationalized/date';
 import { History } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { AuditItem } from '@accountskit/contracts';
@@ -7,6 +6,7 @@ import { usePages } from '@accountskit/auth/client';
 import {
   Badge,
   Button,
+  Code,
   Empty,
   Input,
   Loaded,
@@ -18,7 +18,7 @@ import {
   Td,
   when,
 } from '@accountskit/ui';
-import { DateRangePicker, type DateRange } from '@accountskit/ui/date-range';
+import { DateRangePicker, startOf, type DateRange } from '@accountskit/ui/date-range';
 
 export default function Audit() {
   const [query, setQuery] = useState('');
@@ -33,9 +33,8 @@ export default function Audit() {
       if (v) q.set(k, v);
     }
     if (range) {
-      const zone = getLocalTimeZone();
-      q.set('from', range.start.toDate(zone).toISOString());
-      q.set('to', range.end.add({ days: 1 }).toDate(zone).toISOString());
+      q.set('from', startOf(range.start).toISOString());
+      q.set('to', startOf(range.end, 1).toISOString());
     }
     setQuery(q.toString());
   };
@@ -79,10 +78,10 @@ export default function Audit() {
             <Empty icon={History} title="No events match" />
           ) : (
             <>
-              <Table label="Audit log" head={['When', 'Actor', 'Action', 'Target', 'Reason', 'Result']}>
+              <Table label="Audit log" head={['When', 'Actor', 'Action', 'Target', 'Result']}>
                 {items.map((a) => (
                   <tr key={a.id}>
-                    <Td className="whitespace-nowrap">{when(a.occurredAt)}</Td>
+                    <Td className="xl:whitespace-nowrap">{when(a.occurredAt)}</Td>
                     <Td>
                       {a.actorEmail ?? 'System'}
                       {a.actorType === 'platform' && (
@@ -91,17 +90,19 @@ export default function Audit() {
                         </span>
                       )}
                     </Td>
-                    <Td className="font-mono text-[13px]">{a.action}</Td>
+                    <Td className="max-w-80">
+                      <Code>{a.action}</Code>
+                      {a.reason && <span className="mt-0.5 block break-words text-muted">{a.reason}</span>}
+                    </Td>
                     <Td>
                       <span className="text-caption text-muted">{a.targetType}</span>
                       <code
-                        className="block max-w-44 truncate font-mono text-caption"
+                        className="block max-w-44 truncate md:max-xl:max-w-24 font-mono text-caption"
                         title={a.targetId ?? ''}
                       >
                         {a.targetId}
                       </code>
                     </Td>
-                    <Td className="max-w-56 break-words">{a.reason}</Td>
                     <Td>
                       <Status value={a.result} />
                     </Td>

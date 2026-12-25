@@ -16,6 +16,7 @@ import { Badge, buttonClass, cx } from '@accountskit/ui';
 import { HeroDemo } from '@/components/hero-demo';
 import { NarrationLab } from '@/components/narration-lab';
 import { ClosingCta, Faq, Heading, More, Section, Shot, SignUp, ToolRow, Wrap } from '@/components/site';
+import { SiteMotion } from '@/components/site-motion';
 import { Story } from '@/components/story';
 import { Clients, Files, Log, Roles } from '@/components/vignettes';
 import { FAQ, FEATURES, TOOLS } from '@/lib/content';
@@ -60,6 +61,7 @@ const RECORDED = ['That the tool was opened', 'By whom', 'For which company', 'W
 export default function Home() {
   return (
     <>
+      <SiteMotion />
       <section className="overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28">
         <Wrap>
           <h1 className="text-hero font-bold tracking-[-0.03em]">

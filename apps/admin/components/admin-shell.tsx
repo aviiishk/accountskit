@@ -22,7 +22,6 @@ import {
   type NavGroup,
   type NavItem,
 } from '@accountskit/ui';
-import { MotionProvider } from '@accountskit/ui/motion';
 
 const AdminContext = createContext<{ me: Me; can: (p: PlatformPermission) => boolean } | null>(null);
 export const roleName = (key: string) => CUSTOMER_ROLES[key as CustomerRole]?.name ?? key;
@@ -83,50 +82,48 @@ export function AdminShell({ children }: { children: ReactNode }) {
     },
   ];
   return (
-    <MotionProvider>
-      <AdminContext value={{ me, can }}>
-        <Shell
-          brand={<Logo suffix="Admin" />}
-          place="Staff area. What you do here is recorded."
-          groups={groups}
-          bar={
-            <CommandButton
-              groups={[
-                {
-                  title: 'Pages',
-                  items: groups
-                    .flatMap((g) => g.items)
-                    .map((i) => ({
-                      id: i.href,
-                      label: i.label,
-                      icon: i.icon,
-                      run: () => router.push(i.href),
-                    })),
-                },
-                {
-                  title: 'Account',
-                  items: [{ id: 'sign-out', label: 'Sign out', icon: LogOut, run: () => void signOut() }],
-                },
-              ]}
-            />
-          }
-          footer={
-            <div className="flex items-center gap-2 pl-2">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-ink">{me.user.email}</p>
-                <p className="truncate text-caption text-muted">
-                  {me.platform.roles.map((r) => PLATFORM_ROLES[r as PlatformRole]?.name ?? r).join(', ')}
-                </p>
-              </div>
-              <button type="button" onClick={signOut} aria-label="Sign out" className={ICON_BUTTON}>
-                <LogOut size={19} aria-hidden />
-              </button>
+    <AdminContext value={{ me, can }}>
+      <Shell
+        brand={<Logo suffix="Admin" />}
+        place="Staff area. What you do here is recorded."
+        groups={groups}
+        bar={
+          <CommandButton
+            groups={[
+              {
+                title: 'Pages',
+                items: groups
+                  .flatMap((g) => g.items)
+                  .map((i) => ({
+                    id: i.href,
+                    label: i.label,
+                    icon: i.icon,
+                    run: () => router.push(i.href),
+                  })),
+              },
+              {
+                title: 'Account',
+                items: [{ id: 'sign-out', label: 'Sign out', icon: LogOut, run: () => void signOut() }],
+              },
+            ]}
+          />
+        }
+        footer={
+          <div className="flex items-center gap-2 pl-2">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-ink">{me.user.email}</p>
+              <p className="truncate text-caption text-muted">
+                {me.platform.roles.map((r) => PLATFORM_ROLES[r as PlatformRole]?.name ?? r).join(', ')}
+              </p>
             </div>
-          }
-        >
-          {children}
-        </Shell>
-      </AdminContext>
-    </MotionProvider>
+            <button type="button" onClick={signOut} aria-label="Sign out" className={ICON_BUTTON}>
+              <LogOut size={19} aria-hidden />
+            </button>
+          </div>
+        }
+      >
+        {children}
+      </Shell>
+    </AdminContext>
   );
 }

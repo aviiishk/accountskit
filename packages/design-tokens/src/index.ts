@@ -26,7 +26,7 @@ export const colors = {
   'focus-ring': '#93C5FD',
 } as const;
 
-/** The motion tokens of tokens.css, in seconds and curves, for Motion and GSAP. */
+/** The motion tokens of tokens.css, in seconds and curves, for code that animates. */
 export const motion = {
   instant: 0.1,
   fast: 0.15,

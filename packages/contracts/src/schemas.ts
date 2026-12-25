@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NOTIFICATION_TYPES } from './notifications.ts';
 import { CUSTOMER_ROLE_KEYS, PLATFORM_ROLE_KEYS } from './permissions.ts';
 
 const timezones = new Set([...Intl.supportedValuesOf('timeZone'), 'Asia/Kolkata', 'UTC']);
@@ -47,12 +48,6 @@ export const setInstallation = z.strictObject({ enabled: z.boolean() });
 export const launchTool = z.strictObject({ companyId: id.nullable() });
 export const markRead = z.strictObject({ ids: z.array(id).min(1).max(100).or(z.literal('all')) });
 
-/** Notification types a person can switch off. Security notices always arrive. */
-export const NOTIFICATION_TYPES = {
-  'membership.accepted': 'Someone accepts an invitation',
-  'integration.sync_failed': 'A sync fails',
-  'billing.subscription': 'The subscription changes',
-} as const;
 export const setPreference = z.strictObject({
   type: z.enum(Object.keys(NOTIFICATION_TYPES) as [keyof typeof NOTIFICATION_TYPES]),
   inApp: z.boolean(),

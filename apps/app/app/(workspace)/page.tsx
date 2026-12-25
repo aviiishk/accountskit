@@ -24,6 +24,7 @@ import {
   PageHeader,
   Panel,
   Ranking,
+  Segmented,
   size,
   Skeleton,
   StatCell,
@@ -33,7 +34,6 @@ import {
   ToolIcon,
 } from '@accountskit/ui';
 import { BarTrend, dayBars } from '@accountskit/ui/charts';
-import { Segmented } from '@accountskit/ui/motion';
 import { useWorkspace } from '@/components/workspace';
 
 const PERIODS = [

@@ -20,7 +20,6 @@ import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import { useApi } from '@accountskit/auth/client';
 import { CUSTOMER_ROLES, type Tool } from '@accountskit/contracts';
 import { Alert, CommandButton, ICON_BUTTON, Logo, Shell, type NavGroup, type NavItem } from '@accountskit/ui';
-import { MotionProvider } from '@accountskit/ui/motion';
 import { NotificationBell } from './bell';
 import { signOut, useWorkspace, WorkspaceProvider } from './workspace';
 
@@ -220,10 +219,8 @@ function Frame({ children }: { children: ReactNode }) {
 }
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <MotionProvider>
-      <WorkspaceProvider>
-        <Frame>{children}</Frame>
-      </WorkspaceProvider>
-    </MotionProvider>
+    <WorkspaceProvider>
+      <Frame>{children}</Frame>
+    </WorkspaceProvider>
   );
 }

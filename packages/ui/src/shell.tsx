@@ -1,11 +1,12 @@
 'use client';
 import { Menu, Search, X, type LucideIcon } from 'lucide-react';
-import * as m from 'motion/react-m';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx, Loading, Skeleton } from './basics.tsx';
 import type { Command } from './command.tsx';
+import { Late } from './late.tsx';
+import { Marker, usePlace } from './marker.tsx';
 
 export interface NavItem {
   href: string;
@@ -38,8 +39,9 @@ export interface NavGroup {
   title?: string;
   items: NavItem[];
 }
-function Nav({ groups, slide }: { groups: NavGroup[]; slide: boolean }) {
+function Nav({ groups }: { groups: NavGroup[] }) {
   const path = usePathname();
+  const place = usePlace();
   return (
     <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 py-3">
       {groups
@@ -60,16 +62,7 @@ function Nav({ groups, slide }: { groups: NavGroup[]; slide: boolean }) {
                         on ? 'font-semibold text-primary-pressed' : 'text-body hover:bg-surface-sunken',
                       )}
                     >
-                      {on &&
-                        (slide ? (
-                          <m.span
-                            layoutId="nav"
-                            layoutDependency={path}
-                            className="absolute inset-0 rounded-sm bg-primary-light"
-                          />
-                        ) : (
-                          <span className="absolute inset-0 rounded-sm bg-primary-light" />
-                        ))}
+                      {on && <Marker place={place} className="rounded-sm bg-primary-light" />}
                       <Icon size={18} strokeWidth={1.75} className="relative" aria-hidden />
                       <span className="relative">{label}</span>
                     </Link>
@@ -123,10 +116,24 @@ export function Shell({
   const path = usePathname();
   const main = useArrival(path);
   useEffect(() => drawer.current?.close(), [path]);
-  const side = (slide: boolean) => (
+  // A file dropped beside the place meant for it would otherwise open in this tab, and the work here would be gone.
+  useEffect(() => {
+    const keep = (e: DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.includes('Files')) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'none';
+    };
+    window.addEventListener('dragover', keep);
+    window.addEventListener('drop', keep);
+    return () => {
+      window.removeEventListener('dragover', keep);
+      window.removeEventListener('drop', keep);
+    };
+  }, []);
+  const side = (
     <>
       {context && <div className="px-3 pt-1 pb-1">{context}</div>}
-      <Nav groups={groups} slide={slide} />
+      <Nav groups={groups} />
       <div className="border-t border-hairline p-3">{footer}</div>
     </>
   );
@@ -140,7 +147,7 @@ export function Shell({
       </a>
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-hairline bg-canvas lg:flex">
         <div className="flex h-16 items-center px-5">{brand}</div>
-        {side(true)}
+        {side}
       </aside>
       <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-hairline bg-canvas px-4 md:px-8">
         <div className="lg:hidden">{brand}</div>
@@ -174,7 +181,7 @@ export function Shell({
               <X size={22} aria-hidden />
             </button>
           </div>
-          {side(false)}
+          {side}
         </div>
       </dialog>
       <main id="main" ref={main} className="mx-auto w-full max-w-[1280px] px-4 py-6 md:px-8 md:py-8">
@@ -207,7 +214,8 @@ export function ShellWaiting() {
   );
 }
 
-const CommandPalette = lazy(() => import('./command.tsx'));
+const loadPalette = () => import('./command.tsx');
+const CommandPalette = lazy(loadPalette);
 /** The search button of the top bar. Ctrl K or Command K opens it from anywhere on the page. */
 export function CommandButton({
   groups,
@@ -241,6 +249,7 @@ export function CommandButton({
       <button
         type="button"
         onClick={show}
+        onPointerEnter={() => void loadPalette().catch(() => {})}
         aria-keyshortcuts="Control+K Meta+K"
         className="flex size-11 items-center justify-center gap-2.5 rounded-full text-sm text-muted transition-colors duration-150 hover:bg-surface-sunken md:h-10 md:w-64 md:justify-start md:border md:border-hairline md:bg-surface md:px-4"
       >
@@ -251,9 +260,11 @@ export function CommandButton({
         </kbd>
       </button>
       {used && (
-        <Suspense>
-          <CommandPalette open={open} onClose={() => setOpen(false)} groups={groups} />
-        </Suspense>
+        <Late failed={null}>
+          <Suspense>
+            <CommandPalette open={open} onClose={() => setOpen(false)} groups={groups} />
+          </Suspense>
+        </Late>
       )}
     </>
   );

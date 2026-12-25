@@ -21,6 +21,27 @@
     }
   }
 }
+/* On a small screen the browser itself settles the pictures while they scroll in. On a wide one, GSAP does. */
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-settle] {
+      transform-origin: 50% 0;
+      animation: site-settle linear backwards;
+      animation-timeline: view();
+      animation-range: cover 5vh cover 65vh;
+    }
+  }
+}
+@keyframes site-settle {
+  from {
+    transform: perspective(1400px) rotateX(9deg) scale(0.96);
+  }
+}
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+  }
+}
 @keyframes demo-late {
   from {
     opacity: 0;

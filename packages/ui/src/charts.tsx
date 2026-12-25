@@ -1,7 +1,8 @@
 'use client';
 import { ChartColumn } from 'lucide-react';
-import { Component, lazy, Suspense, useId, type ReactNode } from 'react';
+import { lazy, Suspense, useId } from 'react';
 import { Alert, cx, Skeleton } from './basics.tsx';
+import { Late, WhenNear } from './late.tsx';
 
 export interface Bar {
   /** Under the axis, short. */
@@ -12,21 +13,10 @@ export interface Bar {
 }
 const Bars = lazy(() => import('./bars.tsx'));
 
-class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false };
-  static getDerivedStateFromError = () => ({ failed: true });
-  override render() {
-    return this.state.failed ? (
-      <Alert tone="warning">The chart did not load. The same numbers are in the table below.</Alert>
-    ) : (
-      this.props.children
-    );
-  }
-}
-
 /**
  * One series over time. The axis starts at zero and the numbers are always available as a table.
- * `data` undefined means loading; the box keeps its height so that nothing on the page moves.
+ * `data` undefined means loading; the box keeps its height so that nothing on the page moves. The drawing code is
+ * large, so it is fetched only when there is something to draw and the chart is near the screen.
  */
 export function BarTrend({
   name,
@@ -63,11 +53,17 @@ export function BarTrend({
             {empty}
           </div>
         ) : (
-          <Boundary>
-            <Suspense fallback={wait}>
-              <Bars {...{ name, unit, data }} />
-            </Suspense>
-          </Boundary>
+          <WhenNear waiting={wait}>
+            <Late
+              failed={
+                <Alert tone="warning">The chart did not load. The same numbers are in the table below.</Alert>
+              }
+            >
+              <Suspense fallback={wait}>
+                <Bars {...{ name, unit, data }} />
+              </Suspense>
+            </Late>
+          </WhenNear>
         )}
       </div>
       {data && !none && (

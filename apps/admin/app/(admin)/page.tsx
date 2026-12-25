@@ -7,18 +7,19 @@ import { useApi } from '@accountskit/auth/client';
 import {
   Alert,
   Button,
+  Code,
   cx,
   Loaded,
   Num,
   PageHeader,
   Panel,
+  Segmented,
   StatCell,
   StatStrip,
   Status,
   Timeline,
 } from '@accountskit/ui';
 import { BarTrend, dayBars } from '@accountskit/ui/charts';
-import { Segmented } from '@accountskit/ui/motion';
 
 interface Data {
   users: { total: number; suspended: number; new7d: number } | null;
@@ -201,7 +202,7 @@ export default function Overview() {
                         key: a.id,
                         at: a.occurredAt,
                         icon: ShieldCheck,
-                        title: <span className="font-mono text-[13px]">{a.action}</span>,
+                        title: <Code>{a.action}</Code>,
                         detail: a.actorEmail ?? 'System',
                       }))}
                     />

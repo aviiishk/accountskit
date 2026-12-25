@@ -6,3 +6,4 @@ export * from './icons.tsx';
 export * from './mfa.tsx';
 export * from './client-only.tsx';
 export * from './loaded.tsx';
+export { Segmented } from './marker.tsx';
