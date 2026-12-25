@@ -50,7 +50,7 @@ export function Roles() {
   ];
   return (
     <Frame>
-      <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,3.6rem)] gap-1 border-b border-hairline bg-surface px-4 py-2.5 text-caption font-bold text-muted">
+      <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,2.4rem)] lg:grid-cols-[minmax(0,1fr)_repeat(3,3.6rem)] gap-1 border-b border-hairline bg-surface px-4 py-2.5 text-caption font-bold text-muted">
         <span>Role</span>
         <span className="text-center">See</span>
         <span className="text-center">Use</span>
@@ -59,7 +59,7 @@ export function Roles() {
       {rows.map(([role, ...can]) => (
         <div
           key={role}
-          className="grid grid-cols-[minmax(0,1fr)_repeat(3,3.6rem)] items-center gap-1 border-b border-hairline-soft px-4 py-3 last:border-0"
+          className="grid grid-cols-[minmax(0,1fr)_repeat(3,2.4rem)] lg:grid-cols-[minmax(0,1fr)_repeat(3,3.6rem)] items-center gap-1 border-b border-hairline-soft px-4 py-3 last:border-0"
         >
           <span className="font-semibold text-ink">{role}</span>
           {can.map((c, i) => (

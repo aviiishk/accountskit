@@ -137,7 +137,7 @@ export default function Home() {
             <More href="/features">All features</More>
           </div>
         </div>
-        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-12">
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12">
           {FEATURES.map((f, i) => {
             const Picture = VIGNETTES[i]!;
             return (
@@ -146,7 +146,7 @@ export default function Home() {
                 data-reveal
                 className={cx(
                   'flex flex-col justify-between gap-8 rounded-lg bg-surface p-6 md:p-8',
-                  i % 4 === 0 || i % 4 === 3 ? 'md:col-span-7' : 'md:col-span-5',
+                  i % 4 === 0 || i % 4 === 3 ? 'lg:col-span-7' : 'lg:col-span-5',
                 )}
               >
                 <div>
