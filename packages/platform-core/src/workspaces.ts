@@ -7,12 +7,14 @@ import type {
   Overview,
   Page,
   PlatformPermission,
+  Usage,
   WorkspaceSummary,
 } from '@accountskit/contracts';
 import type {
   acceptInvitation,
   createCompany,
   createInvitation,
+  trendQuery,
   updateCompany,
   updateMember,
 } from '@accountskit/contracts';
@@ -20,6 +22,7 @@ import { one, rows, type Db } from '@accountskit/database';
 import type { z } from 'zod';
 import { audit, requireCompany, requireWorkspace, type Actor } from './access.ts';
 import { AppError, notFound } from './errors.ts';
+import { everyDay } from './trends.ts';
 
 const COMPANY = `id, name, legal_name as "legalName", country_code as "countryCode", currency, timezone, fy_start_month as "fyStartMonth", status`;
 
@@ -275,7 +278,7 @@ export async function accept(
   ]))!;
 }
 
-export async function getOverview(db: Db, ws: string): Promise<Overview> {
+export async function getOverview(db: Db, ws: string, storageLimit: number): Promise<Overview> {
   await requireWorkspace(db, ws, 'workspace.read');
   const c = (await one<{
     tools: number;
@@ -283,20 +286,23 @@ export async function getOverview(db: Db, ws: string): Promise<Overview> {
     total: number;
     failing: number;
     documents: number;
+    bytes: number | null;
   }>(
     db,
     `select (select count(*) from ak.tool_installations i join ak.tools t on t.id = i.tool_id where i.workspace_id = $1 and i.status = 'enabled') as tools,
        case when ak.can($1, 'workspace.members.read') then (select count(*) from ak.memberships where workspace_id = $1 and status = 'active') end as members,
        (select count(*) from ak.integrations where workspace_id = $1 and status <> 'disconnected') as total,
        (select count(*) from ak.integrations where workspace_id = $1 and status = 'error') as failing,
-       (select count(*) from ak.files where workspace_id = $1 and status = 'ready') as documents`,
+       (select count(*) from ak.files where workspace_id = $1 and status = 'ready') as documents,
+       case when ak.can($1, 'documents.read') and exists (select 1 from ak.memberships where workspace_id = $1 and user_id = ak.uid() and status = 'active' and all_companies)
+         then (select coalesce(sum(size_bytes), 0)::float8 from ak.files where workspace_id = $1 and status = 'ready') end as bytes`,
     [ws],
   ))!;
   const recent = await rows<Overview['recentLaunches'][number]>(
     db,
     `select t.name as tool, t.slug, c.name as company, coalesce(p.full_name, p.email) as "user", u.created_at as at
      from ak.tool_usage_events u join ak.tools t on t.id = u.tool_id left join ak.companies c on c.id = u.company_id left join ak.profiles p on p.id = u.user_id
-     where u.workspace_id = $1 order by u.created_at desc limit 8`,
+     where u.workspace_id = $1 order by u.created_at desc limit 6`,
     [ws],
   );
   return {
@@ -304,7 +310,34 @@ export async function getOverview(db: Db, ws: string): Promise<Overview> {
     members: c.members,
     integrations: { total: c.total, failing: c.failing },
     documents: c.documents,
+    storage: c.bytes === null ? null : { usedBytes: c.bytes, limitBytes: storageLimit },
     recentLaunches: recent,
+  };
+}
+
+/** Launches per day and per company. Row security leaves out companies that the person cannot open. */
+export async function getUsage(db: Db, ws: string, q: z.output<typeof trendQuery>): Promise<Usage> {
+  await requireWorkspace(db, ws, 'tools.read');
+  const found = await rows<{ ago: number; id: string | null; name: string | null; total: number }>(
+    db,
+    `select (now() at time zone $3)::date - (u.created_at at time zone $3)::date as ago, u.company_id as id, c.name, count(*) as total
+     from ak.tool_usage_events u left join ak.companies c on c.id = u.company_id
+     where u.workspace_id = $1 and u.created_at > now() - make_interval(days => $2::int * 2 + 1) group by 1, 2, 3`,
+    [ws, q.days, q.tz],
+  );
+  const now = found.filter((r) => r.ago < q.days);
+  const companies = new Map<string | null, Usage['companies'][number]>();
+  for (const { id, name, total } of now) {
+    const c = companies.get(id);
+    if (c) c.total += total;
+    else companies.set(id, { id, name, total });
+  }
+  const sum = (list: { total: number }[]) => list.reduce((n, r) => n + r.total, 0);
+  return {
+    daily: everyDay(now, q),
+    total: sum(now),
+    previous: sum(found.filter((r) => r.ago >= q.days && r.ago < q.days * 2)),
+    companies: [...companies.values()].sort((a, b) => b.total - a.total),
   };
 }
 export type { Page };

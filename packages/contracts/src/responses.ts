@@ -117,5 +117,25 @@ export interface Overview {
   members: number | null;
   integrations: { total: number; failing: number };
   documents: number;
+  /** Null for someone who sees only some companies, because their total would not be the workspace's. */
+  storage: { usedBytes: number; limitBytes: number } | null;
   recentLaunches: { tool: string; slug: string; company: string | null; user: string | null; at: string }[];
+}
+export interface Point {
+  day: string;
+  total: number;
+}
+/** Tool launches that the reader may see. */
+export interface Usage {
+  daily: Point[];
+  total: number;
+  /** The same number of days just before. */
+  previous: number;
+  companies: { id: string | null; name: string | null; total: number }[];
+}
+/** Null where the person has no permission for the numbers behind it. */
+export interface Trends {
+  users: Point[] | null;
+  workspaces: Point[] | null;
+  launches: Point[] | null;
 }

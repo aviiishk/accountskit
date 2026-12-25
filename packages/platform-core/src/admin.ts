@@ -1,10 +1,20 @@
-import type { createTool, jobQuery, searchPage, setEntitlement, updateTool } from '@accountskit/contracts';
+import type {
+  createTool,
+  jobQuery,
+  Point,
+  searchPage,
+  setEntitlement,
+  Trends,
+  trendQuery,
+  updateTool,
+} from '@accountskit/contracts';
 import { one, rows, type Db } from '@accountskit/database';
 import type { z } from 'zod';
 import { audit, requirePlatform } from './access.ts';
 import { AppError, notFound } from './errors.ts';
 import { decodeCursor, like, toPage } from './paging.ts';
 import { fileRows, searchAudit } from './records.ts';
+import { everyDay } from './trends.ts';
 
 type Search = z.output<typeof searchPage>;
 type Row = { id: string; cursorTime: string };
@@ -36,7 +46,8 @@ export async function overview(db: Db) {
         `select (select count(*) from ak.jobs where status = 'queued') as queued, (select count(*) from ak.jobs where status = 'running') as running, (select count(*) from ak.jobs where status = 'dead') as dead,
       (select extract(epoch from now() - min(available_at))::int from ak.jobs where status = 'queued' and available_at <= now()) as "oldestSeconds",
       (select count(*) from ak.integrations where status = 'error') as "integrationsFailing", (select count(*) from ak.integrations where status <> 'disconnected') as integrations,
-      (select count(*) from ak.tool_usage_events where created_at > now() - interval '24 hours') as "launches24h"`,
+      (select count(*) from ak.tool_usage_events where created_at > now() - interval '24 hours') as "launches24h",
+      (select max(finished_at) from ak.jobs) as "lastFinishedAt"`,
       )
     : null;
   const activity = (await can(db, 'admin.audit.read'))
@@ -46,6 +57,32 @@ export async function overview(db: Db) {
       )
     : null;
   return { users, workspaces, subscriptions, ops, activity };
+}
+
+const COUNTED = {
+  users: ['admin.users.read', 'ak.profiles'],
+  workspaces: ['admin.workspaces.read', 'ak.workspaces'],
+  launches: ['admin.ops.read', 'ak.tool_usage_events'],
+} as const;
+/** New users, new workspaces and tool launches for each day. */
+export async function trends(db: Db, q: z.output<typeof trendQuery>): Promise<Trends> {
+  await requirePlatform(db, 'admin.access');
+  const series = async (key: keyof typeof COUNTED): Promise<Point[] | null> => {
+    const [permission, table] = COUNTED[key];
+    if (!(await can(db, permission))) return null;
+    const found = await rows<{ ago: number; total: number }>(
+      db,
+      `select (now() at time zone $2)::date - (created_at at time zone $2)::date as ago, count(*) as total
+       from ${table} where created_at > now() - make_interval(days => $1::int + 1) group by 1`,
+      [q.days, q.tz],
+    );
+    return everyDay(found, q);
+  };
+  return {
+    users: await series('users'),
+    workspaces: await series('workspaces'),
+    launches: await series('launches'),
+  };
 }
 const can = async (db: Db, perm: string) =>
   (await one<{ ok: boolean }>(db, 'select ak.platform_can($1) as ok', [perm]))!.ok;

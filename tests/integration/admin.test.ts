@@ -20,6 +20,7 @@ const why = 'Testing this action';
 describe('platform boundary', () => {
   const READS = [
     '/admin/overview',
+    '/admin/trends',
     '/admin/users',
     '/admin/workspaces',
     '/admin/tools',

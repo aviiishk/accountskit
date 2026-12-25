@@ -248,8 +248,14 @@ export function createApp({ config, pool, storage, logger, billing, rateLimit = 
     return c.body(null, 204);
   });
   app.get('/api/v1/workspaces/:ws/overview', async (c) =>
-    c.json(await run(c, (db) => core.getOverview(db, uuid(c, 'ws')))),
+    c.json(
+      await run(c, (db) => core.getOverview(db, uuid(c, 'ws'), config.WORKSPACE_STORAGE_MB * 1024 * 1024)),
+    ),
   );
+  app.get('/api/v1/workspaces/:ws/usage', async (c) => {
+    const q = query(c, s.trendQuery);
+    return c.json(await run(c, (db) => core.getUsage(db, uuid(c, 'ws'), q)));
+  });
   app.post('/api/v1/workspaces/:ws/companies', async (c) => {
     const ws = uuid(c, 'ws'),
       b = await body(c, s.createCompany);
@@ -409,6 +415,10 @@ export function createApp({ config, pool, storage, logger, billing, rateLimit = 
   // ---- platform administration: every service call checks its own platform permission and the second factor
   const A = '/api/v1/admin';
   app.get(`${A}/overview`, async (c) => c.json(await run(c, core.admin.overview)));
+  app.get(`${A}/trends`, async (c) => {
+    const q = query(c, s.trendQuery);
+    return c.json(await run(c, (db) => core.admin.trends(db, q)));
+  });
   app.get(`${A}/users`, async (c) => {
     const q = query(c, s.searchPage);
     return c.json(await run(c, (db) => core.admin.listUsers(db, q)));

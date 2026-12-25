@@ -31,6 +31,7 @@ describe('workspace isolation through the API', () => {
   it('hides every workspace B route from the owner of A, for reads and writes', async () => {
     const calls: [string, string, unknown?][] = [
       ['GET', '/overview'],
+      ['GET', '/usage'],
       ['PATCH', '', { name: 'Taken over' }],
       ['GET', '/members'],
       ['GET', '/invitations'],

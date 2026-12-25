@@ -74,6 +74,14 @@ export const auditQuery = page.extend({
   from: z.iso.datetime({ offset: true }).optional(),
   to: z.iso.datetime({ offset: true }).optional(),
 });
+/** Whole days, the last one being today where the reader is. 91 days are 13 full weeks. An unknown zone counts in UTC. */
+export const trendQuery = z.strictObject({
+  days: z.enum(['7', '30', '91']).default('30').transform(Number),
+  tz: z
+    .string()
+    .refine((v) => timezones.has(v))
+    .catch('UTC'),
+});
 export const jobQuery = page.extend({
   status: z.enum(['queued', 'running', 'succeeded', 'dead']).optional(),
 });
