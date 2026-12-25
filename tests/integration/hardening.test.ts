@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 /** Regression tests for the production-readiness review. Each one failed, or was impossible to write, before its fix. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startPlatform, type Platform, type TestUser } from './harness.ts';
@@ -142,6 +143,13 @@ describe('database', () => {
        where c.relkind in ('r', 'p') and n.nspname in ('ak', 'public') and not c.relrowsecurity`,
     );
     expect(open.rows).toEqual([]);
+  });
+  it('passes the check that the owner runs after a migration', async () => {
+    const { rows: checks } = await p.owner.query(readFileSync('docs/production/verify-database.sql', 'utf8'));
+    expect(checks.length).toBeGreaterThan(15);
+    // Only the last line looks at data, and this database has some.
+    expect(checks.filter((c) => !c.ok && !c.what.startsWith('customer tables'))).toEqual([]);
+    expect(checks.at(-1)).toMatchObject({ what: expect.stringContaining('customer tables'), ok: false });
   });
   it('explains an email address that already belongs to another account', async () => {
     const u = await p.user('first');
