@@ -67,5 +67,11 @@ jobs:
       - run: python make-statements.py synthetic && python make-inputs.py synthetic/inputs
         working-directory: statement-to-tally/tests
       # Timing suites are left out: shared runners are too uneven for speed budgets.
-      - run: node tests/run-all.js static party tokens layout solve profiles reader sheets input synthetic fuzz mapping golden test-ui ocr
+      # A failure is repeated as an annotation, which can be read without signing in to GitHub.
+      - run: |
+          set -o pipefail
+          node tests/run-all.js static party tokens layout solve profiles reader sheets input synthetic fuzz mapping golden test-ui ocr 2>&1 | tee ../run.log || {
+            grep -aE 'FAIL|Error' ../run.log | head -9 | sed 's/^ */::error title=Tool 01::/'
+            exit 1
+          }
         working-directory: statement-to-tally
