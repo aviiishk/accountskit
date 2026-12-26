@@ -4,10 +4,11 @@ import { createPool } from '@accountskit/database';
 import { storageFromConfig } from '@accountskit/files';
 import { adapters } from '@accountskit/integrations';
 import { createHandlers, runOne, schedule } from '@accountskit/jobs';
-import { createLogger, errorFields } from '@accountskit/observability';
+import { alertTo, createLogger, errorFields, heartbeat, reportCrashes } from '@accountskit/observability';
 
 const config = loadWorkerConfig();
-const logger = createLogger('worker');
+const logger = createLogger('worker', { onError: alertTo(config.ALERT_WEBHOOK_URL, 'worker') });
+reportCrashes(logger);
 const pool = createPool(config.WORKER_DATABASE_URL, config.WORKER_CONCURRENCY + 2);
 const handlers = createHandlers({
   pool,
@@ -32,7 +33,11 @@ async function loop(step: () => Promise<boolean>, idleMs: number) {
 
 logger.info('started', { concurrency: config.WORKER_CONCURRENCY });
 await Promise.all([
-  loop(async () => (await schedule(pool), false), 60_000),
+  loop(async () => {
+    await schedule(pool);
+    await heartbeat(config.WORKER_HEARTBEAT_URL); // after the database answered, so it means more than "running"
+    return false;
+  }, 60_000),
   ...Array.from({ length: config.WORKER_CONCURRENCY }, () =>
     loop(() => runOne(pool, handlers, logger), 1_000),
   ),

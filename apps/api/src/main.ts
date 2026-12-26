@@ -3,11 +3,12 @@ import { loadApiConfig } from '@accountskit/config';
 import { createPool } from '@accountskit/database';
 import { storageFromConfig } from '@accountskit/files';
 import { signedJsonProvider, smtpMailer } from '@accountskit/integrations';
-import { createLogger } from '@accountskit/observability';
+import { alertTo, createLogger, reportCrashes } from '@accountskit/observability';
 import { createApp } from './app.ts';
 
 const config = loadApiConfig();
-const logger = createLogger('api');
+const logger = createLogger('api', { onError: alertTo(config.ALERT_WEBHOOK_URL, 'API') });
+reportCrashes(logger);
 const pool = createPool(config.DATABASE_URL);
 const app = createApp({
   config,

@@ -82,6 +82,11 @@ function parse<T extends z.ZodType>(
   return result.data;
 }
 
+/** These addresses contain their own password. */
+const outside = z
+  .url()
+  .refine((u) => u.startsWith('https://') || isLocal(u), 'must start with https://')
+  .optional();
 const storage = {
   FILE_STORAGE_DIR: z.string().default('.local-files'),
   SUPABASE_STORAGE_URL: z.url().optional(),
@@ -122,6 +127,7 @@ const api = z
       .optional(),
     EMAIL_FROM: z.string().min(3).optional(),
     EMAIL_REPLY_TO: z.email().optional(),
+    ALERT_WEBHOOK_URL: outside,
     ...storage,
   })
   .refine((v) => Boolean(v.AUTH_JWT_SECRET) !== Boolean(v.AUTH_JWKS_URL), {
@@ -138,6 +144,8 @@ const worker = z
     WORKER_DATABASE_URL: pgUrlFor('ak_worker'),
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(4),
     FILE_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
+    ALERT_WEBHOOK_URL: outside,
+    WORKER_HEARTBEAT_URL: outside,
     ...storage,
   })
   .refine(wholeStorage, WHOLE_STORAGE);

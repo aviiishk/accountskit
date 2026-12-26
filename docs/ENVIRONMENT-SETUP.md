@@ -58,6 +58,8 @@ Variables of the process win over the file. Hosted programs should get their val
 | `TOOL_ORIGIN` | Customer app | No | Second address of the customer app, where tools run without access to the session. Never the same as `APP_ORIGIN` |
 | `API_URL` | Customer app, admin app | No | Where those two servers reach the API. Browsers never call it |
 | `API_PORT` | API | No | Default 4000 |
+| `ADMIN_ORIGIN` | Reverse proxy | No | Hosted only. Public address of the admin app |
+| `API_ORIGIN` | Reverse proxy | No | Hosted only. Public address of the API's health and billing pages. Everything else of the API stays closed |
 
 The admin app uses port 3002. The worker has no port.
 
@@ -119,6 +121,14 @@ Copy it straight into the secret store. Changing `SIGNING_SECRET` ends open down
 | `WORKER_CONCURRENCY` | Worker | No | Jobs at the same time, default 4 |
 | `BILLING_WEBHOOK_SECRET` | API | Yes | Off while empty |
 | `DEMO_DATABASE` | Demo commands | No | The one local database that demo commands may touch. **Never set it at a host** |
+
+### Watching and backups
+
+| Variable | Read by | Secret | What it is |
+|---|---|---|---|
+| `ALERT_WEBHOOK_URL` | API, worker | Yes | Errors are posted to this chat channel, for example an incoming webhook of Slack or Discord. Without names, email addresses or amounts, and each kind of error at most once in ten minutes |
+| `WORKER_HEARTBEAT_URL` | Worker | Yes | The worker calls it every minute after it has reached the database. A service such as Healthchecks.io raises the alarm when the calls stop |
+| `BACKUP_PASSPHRASE` | `db:backup`, `restore.ts` | Yes | Encrypts backups. 32 characters or more. Never at the host, and never beside the backups |
 
 ### Email that the product sends
 

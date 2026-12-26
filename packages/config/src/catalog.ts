@@ -2,7 +2,7 @@
  * Every environment variable of this repository, in one place. `npm run env:check` reads it, and a test compares it with
  * the code, the .env examples and docs/ENVIRONMENT-SETUP.md.
  */
-export type EnvUser = 'commands' | 'api' | 'worker' | 'app' | 'admin' | 'website';
+export type EnvUser = 'commands' | 'api' | 'worker' | 'app' | 'admin' | 'website' | 'proxy';
 export interface EnvVariable {
   name: string;
   /** Which programs read it. Empty: nothing reads it yet, except the check. */
@@ -22,6 +22,8 @@ export const ENV_VARIABLES: EnvVariable[] = [
   v('TOOL_ORIGIN', ['app']),
   v('API_URL', ['app', 'admin']),
   v('API_PORT', ['api']),
+  v('ADMIN_ORIGIN', ['proxy']),
+  v('API_ORIGIN', ['proxy']),
   // Database
   v('MIGRATION_DATABASE_URL', ['commands'], SECRET),
   v('AK_API_DB_PASSWORD', ['commands'], SECRET),
@@ -53,6 +55,11 @@ export const ENV_VARIABLES: EnvVariable[] = [
   v('SMTP_URL', ['api'], SECRET),
   v('EMAIL_FROM', ['api']),
   v('EMAIL_REPLY_TO', ['api']),
+  // Watching
+  v('ALERT_WEBHOOK_URL', ['api', 'worker'], SECRET),
+  v('WORKER_HEARTBEAT_URL', ['worker'], SECRET),
+  // Backups
+  v('BACKUP_PASSPHRASE', ['commands'], SECRET),
   // Prepared only
   v('CLOUDINARY_CLOUD_NAME', []),
   v('CLOUDINARY_API_KEY', [], SECRET),

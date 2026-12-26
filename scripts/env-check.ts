@@ -86,6 +86,11 @@ export function checkServices(env: Env): Line[] {
     hosted
       ? line('warn', 'Email', 'is set up in the Supabase dashboard, which this check cannot see')
       : line('ok', 'Email', `local mailbox at ${LOCAL_MAIL}; nothing leaves this computer`),
+    env['ALERT_WEBHOOK_URL'] && env['WORKER_HEARTBEAT_URL']
+      ? line('ok', 'Watching', 'errors and a silent worker are reported')
+      : hosted
+        ? line('warn', 'Watching', 'nobody is told about errors: set ALERT_WEBHOOK_URL, WORKER_HEARTBEAT_URL')
+        : line('off', 'Watching', 'optional, not set'),
     cloudinary.all
       ? line('ok', 'Cloudinary', 'configured, but no program uses it yet')
       : cloudinary.none
