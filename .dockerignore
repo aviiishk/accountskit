@@ -1,0 +1,20 @@
+# Only what the programs need goes into the image. Above all: no settings, no private files, no Git history.
+**
+!apps
+!packages
+!tools
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!statement-to-tally/index.html
+!statement-to-tally/css
+!statement-to-tally/js
+!statement-to-tally/data
+!statement-to-tally/lib
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+**/.env*
+**/*.pdf
+**/*.pem
+**/*.key

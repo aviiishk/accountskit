@@ -1,5 +1,7 @@
 # Deployment
 
+> **For production, use [the production release runbook](production-release.md).** The owner chose on 2026-12-26 to go without staging. This page explains what each program needs, on any host, and stays for a staging environment.
+
 **Nothing has been deployed.** Local development and CI are the only environments that exist. These are the steps for a first staging environment. Hosting, DNS and provider accounts are the owner's decisions (A-003).
 
 ## What must run

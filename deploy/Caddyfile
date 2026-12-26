@@ -1,0 +1,51 @@
+# The only part that the internet reaches. It gets and renews the certificates by itself, sends http to https, and sets the
+# visitor's address: whatever a visitor claims in x-forwarded-for or x-forwarded-host is thrown away.
+{
+	admin off
+	{$CADDY_OPTIONS}
+}
+
+(common) {
+	encode zstd gzip
+	header -Server
+	request_body {
+		max_size 12MB
+	}
+	log {
+		output stdout
+		format filter {
+			# Tool addresses carry a ticket in the path, and links in emails a token behind the question mark
+			request>uri regexp "(eyJ[^/?]*|\?.*)" "(hidden)"
+			request>headers delete
+			resp_headers delete
+		}
+	}
+}
+
+{$NEXT_PUBLIC_SITE_URL} {
+	import common
+	reverse_proxy website:3000
+}
+
+# Two names for one app: tools run on the second one, away from the session.
+{$APP_ORIGIN}, {$TOOL_ORIGIN} {
+	import common
+	reverse_proxy app:3001
+}
+
+{$ADMIN_ORIGIN} {
+	import common
+	reverse_proxy admin:3002
+}
+
+# Browsers never call the API: the two apps do, inside. Outside there is only what others must reach.
+{$API_ORIGIN} {
+	import common
+	@open path /api/v1/health/live /api/v1/health/ready /api/v1/webhooks/*
+	handle @open {
+		reverse_proxy api:4000
+	}
+	handle {
+		respond "Not found." 404
+	}
+}
