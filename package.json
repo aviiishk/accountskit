@@ -15,6 +15,8 @@
     "stack:up": "docker compose up -d --wait",
     "stack:down": "docker compose down",
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
+    "db:backup": "node --env-file-if-exists=.env scripts/backup.ts",
+    "db:rehearse-restore": "node scripts/restore-rehearsal.ts",
     "db:seed:demo": "node --env-file-if-exists=.env scripts/demo/seed.ts",
     "db:reset:demo": "node --env-file-if-exists=.env scripts/demo/reset.ts",
     "demo:code": "node --env-file-if-exists=.env scripts/demo/code.ts",

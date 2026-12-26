@@ -22,7 +22,7 @@
 4. Point the email templates at the app's own page, so that link scanners cannot use up the token:
    - Confirm signup: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`
    - Reset password: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
-5. Choose new passwords for the two database roles, set `MIGRATION_DATABASE_URL`, `AK_API_DB_PASSWORD` and `AK_WORKER_DB_PASSWORD`, and run `npm run db:migrate`. Then remove the migration address from that machine.
+5. Choose new passwords for the two database roles, set `MIGRATION_DATABASE_URL`, `AK_API_DB_PASSWORD` and `AK_WORKER_DB_PASSWORD` in `.env.staging`, and run `node --env-file=.env.staging scripts/migrate.ts --project <project>`. For production, follow [the migration plan](../production/PRODUCTION-MIGRATION-PLAN.md) instead. Then remove the migration address from that machine.
 6. Fill in a copy of `.env.staging.example` and run `npm run env:check -- --file .env.staging`. Then set the variables below in the host's secret store. The API and worker refuse to start in production with the published local values. [Every variable](../ENVIRONMENT-SETUP.md), [every service](../SERVICE-CONFIGURATION.md).
 7. Build with `npm ci && npm run build`. Start the API and worker with `node apps/api/src/main.ts` and `node apps/worker/src/main.ts`, and each web app with `npm start -w <app>`.
 8. Put an edge rate limit in front of the apps. The built-in limits count per process.

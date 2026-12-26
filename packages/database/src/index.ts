@@ -1,8 +1,10 @@
 import pg from 'pg';
+import { LIMITS } from './roles.ts';
 
 export type Db = pg.ClientBase;
 export type Pool = pg.Pool;
-export { migrate } from './migrate.ts';
+export { closeMigrationList, migrate, migrationPlan, type PlannedMigration } from './migrate.ts';
+export { LIMITS, prepareRoles, scramVerifier, type RolePasswords } from './roles.ts';
 
 // bigint columns here are counts and byte sizes, all far below 2^53.
 pg.types.setTypeParser(pg.types.builtins.INT8, Number);
@@ -13,8 +15,7 @@ export function createPool(connectionString: string, max = 10): Pool {
     max,
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 30_000,
-    statement_timeout: 10_000,
-    idle_in_transaction_session_timeout: 15_000,
+    ...LIMITS,
   });
   pool.on('error', () => {}); // an idle connection dropped; the next query reconnects or reports the failure
   return pool;

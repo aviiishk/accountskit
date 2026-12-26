@@ -87,7 +87,9 @@ export async function createWorkspace(db: Db, name: string): Promise<{ id: strin
 }
 export async function renameWorkspace(db: Db, ws: string, name: string) {
   await requireWorkspace(db, ws, 'workspace.update');
-  await db.query('update ak.workspaces set name = $2 where id = $1', [ws, name]);
+  // No row: the person lost access after the check above. Nothing changed, so nothing may be recorded.
+  if (!(await one(db, 'update ak.workspaces set name = $2 where id = $1 returning id', [ws, name])))
+    throw notFound();
   await audit(db, {
     action: 'workspace.updated',
     targetType: 'workspace',
@@ -186,10 +188,12 @@ export async function updateMemberIn(
     throw new AppError(400, 'VALIDATION_FAILED', 'Owners and admins always see every company.');
   const all =
     wholeWorkspace || (patch.companyIds === undefined ? current.allCompanies : patch.companyIds === null);
-  await db.query(
-    'update ak.memberships set role_key = $3, all_companies = $4, status = $5 where workspace_id = $1 and id = $2',
+  const done = await one(
+    db,
+    'update ak.memberships set role_key = $3, all_companies = $4, status = $5 where workspace_id = $1 and id = $2 returning id',
     [ws, memberId, role, all, patch.status ?? 'active'],
   );
+  if (!done) throw notFound(); // the person lost access after the check above, for example to another owner
   if (all || patch.companyIds)
     await db.query('delete from ak.membership_companies where membership_id = $1', [memberId]);
   if (patch.companyIds?.length)

@@ -11,7 +11,9 @@ npm run env:check -- --file .env.staging
 
 ## 1. Supabase: needed first
 
-Create an account at supabase.com, then a new project for staging. Choose a region near your customers. Later, a second project for production.
+**Your project `accountskit-production` exists.** Its steps are in [the readiness report](production/PRODUCTION-READINESS-REPORT.md#what-the-owner-does-next).
+
+For staging, create a second project. Choose the same region.
 
 | Variable | Where in the dashboard | Public? |
 |---|---|---|

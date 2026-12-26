@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { scramVerifier } from '../../packages/database/src/index.ts';
 import { rateLimiter } from '../../apps/api/src/rate-limit.ts';
 import { loadApiConfig } from '../../packages/config/src/index.ts';
 import {
@@ -78,6 +79,24 @@ describe('files', () => {
         'Bearer key',
       ]),
     );
+  });
+});
+it('counts a document that is already gone as deleted, and nothing else', async () => {
+  const remove = (status: number, body: object) =>
+    supabaseStorage('https://p.example.test', 'k', 'docs', (async () =>
+      Response.json(body, { status })) as typeof fetch).remove('w/f');
+  // This is how Supabase Storage v1.112 answers.
+  await expect(remove(400, { statusCode: '404', error: 'not_found' })).resolves.toBeUndefined();
+  await expect(remove(400, { statusCode: '403', error: 'Unauthorized' })).rejects.toThrow('400');
+  await expect(remove(500, {})).rejects.toThrow('500');
+});
+describe('database passwords', () => {
+  it('are turned into what PostgreSQL stores (example of RFC 7677)', () => {
+    const v = scramVerifier('pencil', Buffer.from('W22ZaJ0SNY7soEsUEjb6gQ==', 'base64'));
+    expect(v).toBe(
+      'SCRAM-SHA-256$4096:W22ZaJ0SNY7soEsUEjb6gQ==$WG5d8oPm3OtcPnkdi4Uo7BkeZkBFzpcXkuLmtbsT4qY=:wfPLwcE6nTWhTAmQ7tl2KeoiWGPlZqQxSrmfPwDl2dU=',
+    );
+    expect(() => scramVerifier('naïve')).toThrow();
   });
 });
 describe('helpers', () => {

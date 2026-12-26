@@ -32,6 +32,13 @@ export const storageKeyHeaders = (key: string): Record<string, string> => ({
   ...(key.startsWith('sb_') ? {} : { authorization: `Bearer ${key}` }),
 });
 
+/** Supabase Storage answers 400 for a missing object, and puts the 404 in the body. */
+async function isGone(res: Response): Promise<boolean> {
+  if (res.status === 404) return true;
+  const body = (await res.json().catch(() => null)) as { statusCode?: unknown } | null;
+  return String(body?.statusCode) === '404';
+}
+
 /** A private Supabase Storage bucket, through its REST API with a server-only key. */
 export function supabaseStorage(
   url: string,
@@ -46,7 +53,7 @@ export function supabaseStorage(
       headers: { ...init.headers, ...storageKeyHeaders(key) },
       signal: AbortSignal.timeout(20_000),
     });
-    if (!res.ok && !(method === 'DELETE' && res.status === 404))
+    if (!res.ok && !(method === 'DELETE' && (await isGone(res))))
       throw new Error(`storage ${method} failed with ${res.status}`);
     return res;
   };

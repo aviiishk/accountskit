@@ -1,10 +1,13 @@
 /** Creates the first super admin. Needs the schema owner's connection, so only someone who controls the database can run it. */
+import { databaseProblem } from '../packages/config/src/index.ts';
 import { createPool, one, transaction } from '../packages/database/src/index.ts';
 
 const url = process.env['MIGRATION_DATABASE_URL'];
 const email = process.argv[2];
 if (!url || !email)
   throw new Error('Usage: npm run admin:grant -- person@example.com (with MIGRATION_DATABASE_URL set)');
+const problem = databaseProblem(url, 'postgres');
+if (problem) throw new Error(`MIGRATION_DATABASE_URL ${problem}.`);
 const pool = createPool(url, 1);
 await transaction(pool, async (db) => {
   const user = await one<{ id: string; twoStep: boolean }>(

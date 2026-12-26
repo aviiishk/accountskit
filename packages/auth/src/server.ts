@@ -56,6 +56,10 @@ const reply = (status: number, code: string, message: string) =>
     { status, headers: { 'cache-control': 'no-store' } },
   );
 
+/** Supabase Auth counts requests per address, and sees this server as one address for everybody. */
+const busy = () =>
+  reply(429, 'RATE_LIMITED', 'Too many people are signing in right now. Wait a minute and try again.');
+
 /** Only this site's own pages may change anything. */
 export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get('origin');
@@ -146,7 +150,8 @@ export function createSession(options: { name: string; actions: Action[] }) {
     }
     const r = await work;
     if (!r.ok) {
-      if (r.status >= 500) throw new Error('auth unavailable');
+      // "Not now" is not "no": the session stays, and the next request tries again.
+      if (r.status >= 500 || r.status === 429) throw new Error('auth unavailable');
       clear(h);
       return null;
     }
@@ -191,6 +196,8 @@ export function createSession(options: { name: string; actions: Action[] }) {
         const r = await authApi('POST', '/signup', b);
         if (!r.ok && r.body?.error_code === 'weak_password')
           return reply(400, 'WEAK_PASSWORD', 'Choose a stronger password.');
+        if (r.body?.error_code === 'signup_disabled')
+          return reply(403, 'SIGNUP_CLOSED', 'New accounts are not open yet.');
         if (!r.ok && r.body?.error_code !== 'user_already_exists')
           return r.status === 429
             ? reply(429, 'RATE_LIMITED', 'Too many emails. Wait a minute and try again.')
@@ -210,6 +217,8 @@ export function createSession(options: { name: string; actions: Action[] }) {
           })
           .parse(input);
         const r = await authApi('POST', '/verify', { type: b.type, token_hash: b.token });
+        if (r.status === 429) return busy();
+        if (r.status >= 500) throw new Error('auth unavailable');
         if (!r.ok || !r.body?.access_token)
           return reply(400, 'LINK_INVALID', 'This link has expired or was already used.');
         store(h, r.body);
@@ -241,14 +250,15 @@ export function createSession(options: { name: string; actions: Action[] }) {
         if (!fromLink) {
           if (tooMany(`pw:${me.email}`))
             return reply(429, 'RATE_LIMITED', 'Too many attempts. Wait five minutes and try again.');
-          if (
-            !b.current ||
-            !(await authApi('POST', '/token?grant_type=password', { email: me.email, password: b.current }))
-              .ok
-          )
+          const known =
+            b.current &&
+            (await authApi('POST', '/token?grant_type=password', { email: me.email, password: b.current }));
+          if (known && known.status === 429) return busy();
+          if (!known || !known.ok)
             return reply(400, 'BAD_CREDENTIALS', 'Your current password is not correct.');
         }
         const r = await authApi('PUT', '/user', { password: b.password }, token);
+        if (r.status === 429) return busy();
         if (r.body?.error_code === 'insufficient_aal')
           return reply(403, 'MFA_REQUIRED', 'Enter the code from your authenticator app first.');
         if (!r.ok)
@@ -304,6 +314,7 @@ export function createSession(options: { name: string; actions: Action[] }) {
               token,
             )
           : c;
+        if (r.status === 429) return busy();
         if (!r.ok) return reply(400, 'BAD_CODE', 'That code is not correct. Codes change every 30 seconds.');
         const on = action === 'verify';
         // The API keeps its own record, so that it can refuse password-only sessions whoever obtained them.

@@ -6,9 +6,9 @@ What each outside service does for AccountsKit, what is really connected today, 
 
 | Service | State | Where in the code |
 |---|---|---|
-| PostgreSQL | **Works locally**, in Docker. Not yet tried on a hosted Supabase project | `packages/database`, `supabase/migrations` |
-| Supabase Auth: sign-up, sign-in, password reset, two-step | **Works locally**, with Supabase's own Auth server in Docker. Not yet tried hosted | `packages/auth` |
-| Document storage | **Works locally**, in a private folder. The Supabase bucket is written and tested against a stand-in server only | `packages/files` |
+| PostgreSQL | **Works locally**, in Docker, and on Supabase's own Postgres image and pooler. Not yet tried on a hosted project | `packages/database`, `supabase/migrations` |
+| Supabase Auth: sign-up, sign-in, password reset, two-step | **Works locally**, with Supabase's own Auth server in Docker, also with ES256 signing keys. Not yet tried hosted | `packages/auth` |
+| Document storage | **Works locally**, in a private folder. The Supabase bucket was tested against Supabase's own Storage server in Docker. Not yet tried hosted | `packages/files` |
 | Sign-in email | **Works locally**: every message lands in the mailbox at http://localhost:18025. Hosted email is a setting in the Supabase dashboard | `docker-compose.yml` |
 | Invitation email | **Not built.** The person who invites gets a link to share (A-011) | `packages/platform-core` |
 | Security notices | In the app only, not by email | `packages/platform-core` |
@@ -21,7 +21,7 @@ Tool 01 reads statements inside the browser. It uses none of these services.
 
 ## Supabase
 
-Use one project for staging and another for production. The free plan allows two active projects.
+Use one project for staging and another for production. The free plan allows two active projects. **For the production project, every setting is in [SUPABASE-CONFIGURATION.md](production/SUPABASE-CONFIGURATION.md)**, with more detail than here.
 
 | Free plan | Limit | What it means here |
 |---|---|---|
@@ -30,16 +30,16 @@ Use one project for staging and another for production. The free plan allows two
 | Monthly users | 50,000 | Enough |
 | Data sent out | 5 GB a month | Enough to start |
 | Pause | After 1 week without activity | **A paused project means AccountsKit is down** until you resume it |
-| Backups | None | Make your own with `pg_dump` before you hold real customer data |
+| Backups | None | Make your own with `db:backup` before you hold real customer data |
 
 ### Database
 
-1. Run the migrations with the owner connection: set `MIGRATION_DATABASE_URL`, `AK_API_DB_PASSWORD` and `AK_WORKER_DB_PASSWORD`, then `npm run db:migrate`. It creates the schema `ak`, the roles `ak_api` and `ak_worker`, and row-level security on every table. There is nothing to click for security policies.
+1. Run the migrations with the owner connection: set `MIGRATION_DATABASE_URL`, `AK_API_DB_PASSWORD` and `AK_WORKER_DB_PASSWORD`, then run `node --env-file=.env.staging scripts/migrate.ts --project <project>`. It creates the schema `ak`, the roles `ak_api` and `ak_worker`, and row-level security on every table. There is nothing to click for security policies.
 2. **Never add `ak` to the exposed schemas** of the Data API. Turn the Data API off if nothing else uses it.
 3. Copy the connection address from the **Connect** button at the top of the project. The free plan's direct address needs IPv6, so most hosts and home connections need the **session pooler** (port 5432). There the user name is `postgres.<project>`. For the two roles use `ak_api.<project>` and `ak_worker.<project>`.
 4. Encrypt the connection. Download the certificate under Database, Settings, SSL Configuration, and add `?sslmode=verify-full&sslrootcert=<path to the file>` to the address.
 
-Step 3 for the two roles and step 4 have not been tried yet, because there is no hosted project. `env:check` tells you at once whether they work.
+Steps 3 and 4 work with Supabase's own images, and have not been tried on a hosted project. The programs refuse a Supabase address without step 4. `env:check` tells you at once whether they work.
 
 ### Sign-in
 
@@ -51,7 +51,9 @@ In the Supabase dashboard, under Authentication:
 | Minimum password length | 10 |
 | Two-step with an authenticator app (TOTP) | On, enrol and verify |
 | Site URL | The value of `APP_ORIGIN` |
-| Redirect URLs | `<APP_ORIGIN>/**` |
+| Redirect URLs | Only `<APP_ORIGIN>/auth/confirm` |
+| Allow new users to sign up | Off until you launch |
+| CAPTCHA protection | Off. The form cannot answer one yet |
 | Access token life | 600 seconds |
 | Refresh token rotation | On |
 | Email template, confirm sign-up | Link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup` |
@@ -63,7 +65,7 @@ Under Settings, JWT Keys, the project must use **signing keys**, because the API
 
 ### Document storage
 
-Create one bucket named `documents`. **Public bucket: off.** Add no storage policies: only the API and the worker open it, with the secret key, after they have checked the person's permission. Uploads are limited to 10 MB in the API. `env:check` fails if the bucket is public.
+Create one bucket named `documents`. **Public bucket: off.** Add no storage policies: only the API and the worker open it, with the secret key, after they have checked the person's permission. Uploads are limited to 10 MB in the API. `env:check` fails if the bucket is public. Give the bucket its own 10 MB limit and [list of file types](production/SUPABASE-CONFIGURATION.md#5-storage).
 
 ## Cloudinary
 
@@ -96,7 +98,7 @@ None is needed to start, none is connected, and none has a variable. Add one onl
 
 | Service | Reason to add it | Until then |
 |---|---|---|
-| Cloudflare Turnstile | Robots create accounts | Email confirmation and sign-up limits. Supabase Auth can check Turnstile itself |
+| Cloudflare Turnstile | Robots create accounts | Email confirmation and sign-up limits. Supabase Auth can check Turnstile, but the sign-in form must be changed first |
 | Sentry | You have users whose errors you cannot see | The log lines of the API and the worker. `createLogger` has an `onError` hook for it |
 | Redis or Upstash | More than one API process | A limit at the edge, for example in Cloudflare |
 | Amazon S3 | Documents outgrow Supabase | The Supabase bucket. A new store implements `FileStorage` in `packages/files` |

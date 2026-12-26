@@ -26,6 +26,9 @@ Then open http://localhost:3001 and sign in with [a demo account](DEMO-ACCOUNTS.
 | `npm run dev:api`, `dev:worker`, `dev:app`, `dev:admin`, `dev:website` | One program at a time |
 | `npm run db:seed:demo` | Adds the demo accounts and data that are missing. Changes nothing else |
 | `npm run db:reset:demo` | Removes the demo accounts and their workspaces. Changes nothing else |
+| `npm run db:migrate -- --plan` | Lists what a migration would do. Changes nothing |
+| `npm run db:backup` | Saves the database into `.local-files/backups` and checks the files |
+| `npm run db:rehearse-restore` | Moves test people and data between two throwaway projects and signs in there |
 | `npm run stack:down` | Stops the containers. The data stays |
 
 ## The files
@@ -70,6 +73,8 @@ The admin app uses port 3002. The worker has no port.
 
 `env:check` fails if the API or the worker is given a role that skips row-level security, such as `postgres`.
 
+On a hosted Supabase address, the programs and commands also insist on the right role and on `?sslmode=verify-full&sslrootcert=<certificate file>`. Without it the connection would be unencrypted, with no warning. `db:migrate` works on another server only when you name it with `--project`. For the production project, follow [the migration plan](production/PRODUCTION-MIGRATION-PLAN.md).
+
 ### Sign-in
 
 | Variable | Read by | Secret | What it is |
@@ -77,7 +82,7 @@ The admin app uses port 3002. The worker has no port.
 | `AUTH_URL` | Customer app, admin app, demo commands | No | Supabase Auth. Hosted: `https://<project>.supabase.co/auth/v1` |
 | `AUTH_PUBLISHABLE_KEY` | Customer app, admin app | No | Hosted only: `sb_publishable_...`. The apps refuse to start with a secret key here |
 | `AUTH_ISSUER` | API | No | Who must have signed a session. Hosted: the same as `AUTH_URL` |
-| `AUTH_JWKS_URL` | API | No | Hosted: where Supabase publishes its signing keys. Set this or `AUTH_JWT_SECRET`, not both |
+| `AUTH_JWKS_URL` | API | No | Hosted: where Supabase publishes its signing keys (ES256). `https` only. Set this or `AUTH_JWT_SECRET`, not both |
 | `AUTH_JWT_SECRET` | API, demo commands | Yes | Local: the secret shared with the sign-in container |
 
 ### Secrets that you generate

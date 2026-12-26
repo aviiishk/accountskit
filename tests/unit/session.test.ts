@@ -197,3 +197,45 @@ it('returns people only to pages of this site after sign-in', () => {
   ])
     expect(safeNext(bad), String(bad)).toBe('/');
 });
+
+describe('when Supabase Auth answers "too many requests"', () => {
+  // It counts per address, and this server is one address for everybody, so this can happen to people who did nothing.
+  const busy = () => Response.json({ error_code: 'over_request_rate_limit' }, { status: 429 });
+  it('keeps the session, so that nobody is signed out', async () => {
+    const old = { cookie: `ak_test_at=${stale}; ak_test_rt=${Math.random()}` };
+    answer = busy;
+    const res = await session().proxy(new Request('http://app.test/api/v1/me', { headers: old }));
+    expect([res.status, res.headers.getSetCookie()]).toEqual([503, []]);
+    answer = () => Response.json({}, { status: 400 }); // a refusal, on the other hand, ends it
+    const gone = { cookie: `ak_test_at=${stale}; ak_test_rt=${Math.random()}` };
+    const out = await session().proxy(new Request('http://app.test/api/v1/me', { headers: gone }));
+    expect([out.status, out.headers.getSetCookie().length]).toEqual([401, 2]);
+  });
+  it('does not blame the code, the link or the password', async () => {
+    const s = createSession({ name: 'ak_test', actions: ['confirm', 'verify', 'password'] });
+    const cookie = { cookie: `ak_test_at=${fresh}; ak_test_rt=r` };
+    const factorId = '33333333-3333-4333-8333-333333333333';
+    answer = busy;
+    for (const [action, body] of [
+      ['confirm', { token: 't'.repeat(30), type: 'signup' }],
+      ['verify', { factorId, code: '123456' }],
+      ['password', { password: 'long-enough-1', current: 'x' }],
+    ] as const) {
+      const res = await s.auth(post('/a', body, cookie), action);
+      expect([action, res.status, ((await res.json()) as { error: { code: string } }).error.code]).toEqual([
+        action,
+        429,
+        'RATE_LIMITED',
+      ]);
+    }
+  });
+});
+
+it('says so when new accounts are closed', async () => {
+  answer = () => Response.json({ error_code: 'signup_disabled' }, { status: 422 });
+  const res = await session().auth(post('/a', { email: 'n@b.test', password: 'long-enough-1' }), 'sign-up');
+  expect([res.status, ((await res.json()) as { error: { code: string } }).error.code]).toEqual([
+    403,
+    'SIGNUP_CLOSED',
+  ]);
+});

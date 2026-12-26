@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { parseArgs, parseEnv } from 'node:util';
 import pg from 'pg';
 import {
+  databaseProblem,
   ENV_VARIABLES,
   isLocal,
   loadAdminAppConfig,
@@ -19,7 +20,7 @@ import {
   loadWebsiteConfig,
   loadWorkerConfig,
 } from '../packages/config/src/index.ts';
-import { storageKeyHeaders } from '../packages/files/src/index.ts';
+import { MAX_FILE_BYTES, storageKeyHeaders } from '../packages/files/src/index.ts';
 
 type Env = NodeJS.ProcessEnv;
 type Mark = 'ok' | 'off' | 'warn' | 'fail';
@@ -79,6 +80,9 @@ export function checkServices(env: Env): Line[] {
           [security.missing && `missing: ${security.missing}`, shared].filter(Boolean).join('; '),
         )
       : line('ok', 'Security', 'configured'),
+    hosted && env['AUTH_ISSUER'] && env['AUTH_ISSUER'] !== env['AUTH_URL']
+      ? line('fail', 'Same project', 'AUTH_ISSUER must equal AUTH_URL, or the API refuses every session')
+      : null,
     hosted
       ? line('warn', 'Email', 'is set up in the Supabase dashboard, which this check cannot see')
       : line('ok', 'Email', `local mailbox at ${LOCAL_MAIL}; nothing leaves this computer`),
@@ -97,7 +101,7 @@ export function checkServices(env: Env): Line[] {
     env['BILLING_WEBHOOK_SECRET']
       ? line('ok', 'Billing webhook', 'on')
       : line('off', 'Billing webhook', 'optional, off'),
-  ];
+  ].filter((l) => l !== null);
 }
 
 /** Next.js copies every NEXT_PUBLIC_ value into pages. Nothing else may be found in the files that browsers download. */
@@ -140,20 +144,25 @@ const LOCAL_HINT = 'Start it with: npm run stack:up';
 
 async function database(name: string, url: string | undefined, role: string): Promise<Line> {
   if (!url) return line('off', name, 'not configured');
+  const problem = databaseProblem(url, role);
+  if (problem) return line('fail', name, `not tried: it ${problem}`);
   let db: pg.Client | undefined;
   try {
     db = new pg.Client({ connectionString: url, connectionTimeoutMillis: 8_000 });
     await db.connect();
     const r = (
       await db.query(
-        `select current_user as who, rolsuper or rolbypassrls as unsafe, to_regclass('ak.profiles') is not null as ready
+        `select current_user as who, rolsuper or rolbypassrls as unsafe, to_regclass('ak.profiles') is not null as ready,
+           current_setting('statement_timeout') <> '0' and current_setting('idle_in_transaction_session_timeout') <> '0' as limited
          from pg_roles where rolname = current_user`,
       )
-    ).rows[0] as { who: string; unsafe: boolean; ready: boolean };
+    ).rows[0] as { who: string; unsafe: boolean; ready: boolean; limited: boolean };
     if (r.unsafe)
       return line('fail', name, `reachable, but its role skips row-level security. Use the role ${role}`);
     if (!r.ready) return line('fail', name, 'reachable, but empty. Run: npm run db:migrate');
-    return line('ok', name, `reachable as ${r.who}, row-level security applies`);
+    if (!r.limited)
+      return line('fail', name, 'reachable, but its role has no time limits. Run: npm run db:migrate');
+    return line('ok', name, `reachable as ${r.who}, row-level security and time limits apply`);
   } catch (e) {
     const local = isLocal(url.replace(/^postgres(ql)?:/, 'http:'));
     return line(
@@ -168,6 +177,32 @@ async function database(name: string, url: string | undefined, role: string): Pr
 
 const get = (url: string, headers: Record<string, string> = {}) =>
   fetch(url, { headers, signal: AbortSignal.timeout(8_000) });
+
+interface SignInSettings {
+  mailer_autoconfirm?: boolean;
+  disable_signup?: boolean;
+  external?: { anonymous_users?: boolean };
+}
+/**
+ * Supabase Auth publishes these. An invitation belongs to an email address, so whoever can sign up with an address that
+ * is not theirs could accept invitations meant for its owner.
+ */
+export function checkSignInSettings(s: SignInSettings | null, hosted: boolean): Line {
+  const name = 'Sign-in server';
+  if (typeof s?.mailer_autoconfirm !== 'boolean')
+    return line('warn', name, 'reachable, but it does not show its settings');
+  if (s.mailer_autoconfirm)
+    return line('fail', name, 'DOES NOT CONFIRM EMAIL ADDRESSES. Turn on "Confirm email" in Supabase');
+  if (s.external?.anonymous_users)
+    return line('fail', name, 'lets people in without an account. Turn off anonymous sign-ins in Supabase');
+  if (hosted && !s.disable_signup)
+    return line('warn', name, 'reachable, and SIGN-UP IS OPEN to everybody. Close it until you launch');
+  return line(
+    'ok',
+    name,
+    `reachable, confirms email addresses, sign-up is ${s.disable_signup ? 'closed' : 'open'}`,
+  );
+}
 
 async function signInServer(env: Env): Promise<Line> {
   const name = 'Sign-in server';
@@ -188,7 +223,11 @@ async function signInServer(env: Env): Promise<Line> {
           'has no signing keys. In Supabase: Settings, JWT Keys, move to signing keys',
         );
     }
-    return line('ok', name, 'reachable');
+    const settings = await get(`${url}/settings`, key ? { apikey: key } : {});
+    return checkSignInSettings(
+      settings.ok ? ((await settings.json()) as SignInSettings) : null,
+      !isLocal(url),
+    );
   } catch (e) {
     return line('fail', name, `unreachable: ${reason(e)}.${isLocal(url) ? ` ${LOCAL_HINT}` : ''}`);
   }
@@ -206,10 +245,25 @@ export async function checkStorage(env: Env, fetcher = get): Promise<Line> {
     const res = await fetcher(`${url.replace(/\/$/, '')}/bucket/${bucket}`, storageKeyHeaders(key));
     if (!res.ok)
       return line('fail', name, `the bucket cannot be read (${res.status}). Check its name and the key`);
-    const { public: open } = (await res.json()) as { public?: boolean };
-    return open === false
-      ? line('ok', name, 'reachable, and the bucket is private')
-      : line('fail', name, 'THE BUCKET IS PUBLIC. Make it private before anyone uploads a document');
+    const {
+      public: open,
+      file_size_limit: size,
+      allowed_mime_types: types,
+    } = (await res.json()) as {
+      public?: boolean;
+      file_size_limit?: number | null;
+      allowed_mime_types?: string[] | null;
+    };
+    if (open !== false)
+      return line('fail', name, 'THE BUCKET IS PUBLIC. Make it private before anyone uploads a document');
+    if (size && size < MAX_FILE_BYTES)
+      return line('warn', name, 'private, but its size limit is below the 10 MB that the app allows');
+    const missing = [!size && 'size limit', !types?.length && 'list of file types'].filter(Boolean);
+    return line(
+      'ok',
+      name,
+      `reachable, and the bucket is private${missing.length ? `. Advice: give it a ${missing.join(' and a ')}` : ', with its own limits'}`,
+    );
   } catch (e) {
     return line('fail', name, `unreachable: ${reason(e)}`);
   }
