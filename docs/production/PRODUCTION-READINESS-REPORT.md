@@ -2,6 +2,8 @@
 
 2026-12-25, updated 2026-12-26, branch `feature/production-supabase-integration`. The findings F1 to F8 are described in [the audit](SUPABASE-PRODUCTION-AUDIT.md).
 
+> **Newer: [the launch report](DIRECT-PRODUCTION-LAUNCH-REPORT.md)** covers the whole product and the decision to go without staging. This page stays as the record of the hosted database.
+
 ## Verdict
 
 **The database is ready. Production is not, and must stay closed to real customer data.** On 2026-12-26 the owner approved the four migrations, and they were applied and checked on `accountskit-production`. It holds no user, no workspace and no document, and nothing is deployed. Sign-in through the apps, email and stored documents have not been tried on the hosted project.

@@ -131,3 +131,12 @@ Nothing was applied to the hosted project. [Audit](../production/SUPABASE-PRODUC
 - Text files with two bytes for each letter can now be read in all assistant tools.
 - [35 checks in a browser](../testing/TOOL-06-MANUAL-TEST-REPORT.md) with synthetic files.
 - The page that says why a tool cannot be opened now has a heading.
+
+### Preparing the launch
+
+- The owner decided to go to production without staging. [Launch report](../production/DIRECT-PRODUCTION-LAUNCH-REPORT.md), [release runbook](../runbooks/production-release.md). Nothing is deployed.
+- New: `deploy/` runs all five programs from one image on one server, behind Caddy with automatic certificates. `node deploy/smoke.ts` builds it and uses it in a browser, also in CI.
+- New: backups are encrypted, and stored documents are copied and restored as well. A hosted project is not backed up without a passphrase. Old backups can be removed after a number of days.
+- New: errors can go to a chat channel, and the worker can call a watching service every minute.
+- Migrations 0005 to 0010 were rehearsed on a restored copy of the production backup. They are not applied.
+- Fixed: the mail library had published weaknesses (`nodemailer` 8, now 10.6).

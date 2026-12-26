@@ -54,6 +54,7 @@ npm run test:tool01         # Tool 01's own suites
 bash scripts/check-private-files.sh
 bash scripts/restore-drill.sh
 npm run db:rehearse-restore # moves people and data into a new project
+node deploy/smoke.ts        # builds the release and uses it as on a server
 ```
 
 The tests read sample statements that are not in Git, because no PDF may be. Make them once, with Python 3:

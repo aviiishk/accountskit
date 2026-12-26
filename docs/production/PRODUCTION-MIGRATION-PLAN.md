@@ -2,7 +2,7 @@
 
 For the first migration of `accountskit-production`.
 
-> **APPLIED on 2026-12-26 at 07:30 UTC**, from commit `2aa9aea`, with the owner's written approval. All four files, both roles. `verify-database.sql`: 19 of 19 true. The steps below are kept for staging and as a record. **Do not run them again for production:** the next change is a new file, `0005_...`, with its own approval.
+> **APPLIED on 2026-12-26 at 07:30 UTC**, from commit `2aa9aea`, with the owner's written approval. All four files, both roles. `verify-database.sql`: 19 of 19 true. The steps below are kept for staging and as a record. **Do not run them again for production.** The next change is [0005 to 0010](#0005-to-0010), which has its own approval.
 
 Before that, the four files were applied to Supabase's own Postgres images `17.6.1.136` and `17.12.0.013`, as the non-superuser `postgres` role. The hosted project runs `17.12`.
 
@@ -116,3 +116,53 @@ docker stop ak-supabase-pg
 ```
 
 Use the version that the dashboard shows for your project, if Supabase publishes an image for it.
+
+## 0005 to 0010
+
+> **NOT APPLIED. Waits for the owner's approval.** Prepared and rehearsed on 2026-12-26. The programs of the branch `feature/accounting-tools` need them: without them Tools 02 to 06 and "Leave workspace" do not work.
+
+| File | sha256 starts with | What it adds | Touches what exists? |
+|---|---|---|---|
+| `0005_leave_workspace.sql` | `2d116c558107` | One function: a member can leave a workspace. The last owner cannot | No |
+| `0006_invoices.sql` | `7b24e20092c6` | Tool 02: four tables with row-level security, policies, two guards that lock approved invoices | One unique rule on `ak.files` (workspace and id). It is always true, because the id alone is unique already |
+| `0007_workpapers.sql` | `d158ca572157` | Tool 03, and the shared storage of the working papers: two tables with row-level security, one guard | No |
+| `0008_bank_reconciliation.sql` | `04d894a353a2` | Tool 04: its line in the tool list | No |
+| `0009_tds_assistant.sql` | `e653e3878f60` | Tool 05: its line in the tool list | No |
+| `0010_ledger_cleanup.sql` | `f588a304db07` | Tool 06: its line in the tool list | No |
+
+Together: 6 tables, 16 policies, 4 functions and 3 triggers. No table, column, rule or right is removed or changed. No file deletes, empties or rewrites a row.
+
+### Rehearsal
+
+On a throwaway project from Supabase's own images (Postgres `17.12.0.013`, Auth `2.200.0`, the versions of production), into which **the real backup of `accountskit-production` was restored** first:
+
+| Check | Result |
+|---|---|
+| Plan before | 0001 to 0004 applied, 0005 to 0010 pending, the checksums above |
+| Applied | 6 of 6, in 0.2 seconds, also with a customer and a document already there |
+| Every earlier policy, right, column, function and role compared before and after | None changed or lost |
+| `verify-database.sql` | 19 of 19 true |
+| The API's role without a person | Sees no row in the new tables |
+| Supabase's public roles in `ak` | No rights |
+| Running it a second time | Applies nothing |
+
+On `accountskit-production` itself, `verify-database.sql` of this branch now says `true` 14 times. The five others are the counts that these files change. The project holds no user, workspace or document.
+
+### Impact
+
+- **People:** none, because nothing is deployed and nobody has an account.
+- **Locks:** `ak.files` is locked for the moment in which the unique rule is made. The table is empty.
+- **The programs before it** keep working: nothing they use changes.
+
+### Going back
+
+**There is no undo command.** Each file runs in one transaction, so a file that fails leaves nothing. If all six work and you want them gone, a new migration would have to remove them. While the project is empty, that loses nothing. Later it would delete the invoices and working papers of customers.
+
+### Steps, after approval
+
+1. Check out the approved commit, with green CI.
+2. `node --env-file=.env.production scripts/migrate.ts --plan`. It must show the table above: four applied, six pending, these checksums. If not, stop.
+3. Set `BACKUP_PASSPHRASE`, then `node --env-file=.env.production scripts/backup.ts`, and open it once with `--verify <folder>`.
+4. `node --env-file=.env.production scripts/migrate.ts --project <project-ref>`. Expected: six lines `applied ...`.
+5. `verify-database.sql`: every line `true`. `env:check`: database lines OK.
+6. Write date, commit and result here.

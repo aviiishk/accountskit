@@ -2,7 +2,7 @@
 
 Updated 2026-12-26.
 
-**Current phase:** accounting tools, on the branch `feature/accounting-tools`. Tools 02 to 06 are finished. The database of `accountskit-production` has the migrations 0001 to 0004 only. **Nothing is deployed, and it is not ready for production.**
+**Current phase:** preparing the launch, on the branch `feature/accounting-tools`. State, blockers and approvals: **[launch report](../production/DIRECT-PRODUCTION-LAUNCH-REPORT.md)**. Tools 02 to 06 are finished. The database of `accountskit-production` has the migrations 0001 to 0004 only. **Nothing is deployed, and it is not ready for production.**
 
 | Phase | Status |
 |---|---|
@@ -22,6 +22,7 @@ Updated 2026-12-26.
 | 8 Billing | Partially implemented: plans, entitlements and signed webhooks. No prices, provider or checkout |
 | 8 Accounting integrations | Partially implemented: sync engine only. No real adapter |
 | 9 Hardening | Partially implemented: internal review, restore drill, dependency audit, clean-environment test. No staging, load test or outside audit |
+| 10 Launch preparation | Release image, encrypted backups with documents, alerts: implemented and tested locally. Domain, server, mail provider and approvals are missing |
 | Environment and demo accounts | Implemented and tested locally: [environment guide](../ENVIRONMENT-SETUP.md), [demo accounts](../DEMO-ACCOUNTS.md). |
 | Hosted Supabase | Migrations 0001 to 0004 applied on 2026-12-26 with the owner's approval. No user, no data. 0005 and later are local: [readiness report](../production/PRODUCTION-READINESS-REPORT.md) |
 | Design | Implemented and tested: [design guide](../../DESIGN.md), all three sites |
@@ -30,9 +31,11 @@ Updated 2026-12-26.
 
 | Suite | Result on 2026-12-26 |
 |---|---|
-| Unit, API, database, isolation (`npm test`) | 346 passed |
+| Unit, API, database, isolation (`npm test`) | 358 passed |
 | Browser (`npm run test:e2e`) | 50 passed, 10 of them with the demo accounts. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
-| Tool 01 | All 21 suites passed on 2026-12-25, including the owner's private statements. [233 checks in a browser](../testing/TOOL-01-MANUAL-TEST-REPORT.md) |
+| Release image, started as on a server (`node deploy/smoke.ts`) | 26 of 26 |
+| Backup and restore between two throwaway projects | 28 of 28, with a document and encryption |
+| Tool 01 | All 21 suites passed on 2026-12-26, including the owner's private statements. [233 checks in a browser](../testing/TOOL-01-MANUAL-TEST-REPORT.md) |
 | Tool 02 | [58 checks in a browser](../testing/TOOL-02-MANUAL-TEST-REPORT.md) |
 | Tool 03 | [35 checks in a browser](../testing/TOOL-03-MANUAL-TEST-REPORT.md) |
 | Tool 04 | [36 checks in a browser](../testing/TOOL-04-MANUAL-TEST-REPORT.md) |
@@ -69,15 +72,15 @@ The browser tests hold limits on these sizes. On the dashboards only the chart e
 | Privacy policy and terms (A-010), contact address (A-012) | Owner, legal |
 | How long documents and logs are kept (A-008, A-009) | Owner, legal |
 | Old PDF.js and SheetJS in Tool 01 (A-013) | Owner's approval; the tested upgrade is ready to apply |
-| A shared rate limit in front of the apps, monitoring and alerts, malware scanning or a decision to go without | Needs hosting first |
+| Malware scanning or a decision to go without; accounts at a watching service | Owner |
 | How support checks who someone is (A-014) | Owner |
-| Staging, a load test and an outside security review | After the above |
+| A load test and an outside security review | After the above. The owner decided to go without staging |
 
 Not blockers, but the owner's: prices and payments (A-004), support access (A-005), a mail provider for invitations (A-011), financial charts (A-015), faster security rules (A-016).
 
 ## Not implemented
 
-Payments and billing invoices, real accounting integrations, malware scanning, a shared rate limiter, monitoring and alerts, a dark theme for the platform, charts of revenue, cash flow or profit.
+Payments and billing invoices, real accounting integrations, malware scanning, a shared rate limiter for several servers, an error tracker with history, a dark theme for the platform, charts of revenue, cash flow or profit.
 
 ## Next task
 
@@ -87,7 +90,7 @@ Tool 01 reads a stray mark on scans into a ledger name (`'SHARMA TRADERS`). Remo
 
 [What the owner does next for production](../production/PRODUCTION-READINESS-REPORT.md#what-the-owner-does-next).
 
-A-013 and A-016 are ready for the owner's yes or no. After hosting is chosen, create staging with [the deployment runbook](../runbooks/deployment.md).
+A-013 and A-016 are ready for the owner's yes or no. After hosting is chosen, follow [the release runbook](../runbooks/production-release.md).
 
 ## Commands to resume
 

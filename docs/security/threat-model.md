@@ -26,6 +26,8 @@ An internal review made while building. It is not an independent security audit.
 | Data in logs | Redaction; statement contents never reach the server | Hosting providers keep their own logs |
 | Someone rewrites the audit log | Triggers refuse updates, deletes and emptying the table, even for the schema owner | A database superuser can remove the trigger. Export the log elsewhere if that matters |
 | Vulnerable packages | Lockfile and `npm audit` in CI | Tool 01 bundles pdf.js 3.11.174 and SheetJS 0.18.5, which are old, and the document reader uses the same pdf.js. See below |
+| A stolen backup opens every account | Encrypted with a passphrase that is kept elsewhere; without open sessions | A lost passphrase makes all backups useless |
+| A stolen web server | Programs cannot write or gain rights, and each knows only its own secrets. The owner's database password and the backup passphrase are never there | The API's own secrets: they open what the API opens |
 | Private statements reach the public repository | `.gitignore` and a CI check | Statements in a new folder with an unusual name |
 
 ## Findings to act on

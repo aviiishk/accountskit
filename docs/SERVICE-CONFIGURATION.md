@@ -30,7 +30,7 @@ Use one project for staging and another for production. The free plan allows two
 | Monthly users | 50,000 | Enough |
 | Data sent out | 5 GB a month | Enough to start |
 | Pause | After 1 week without activity | **A paused project means AccountsKit is down** until you resume it |
-| Backups | None | Make your own with `db:backup` before you hold real customer data |
+| Backups | None | Make your own every day before you hold real customer data: [how](runbooks/database-restore.md#every-day) |
 
 ### Database
 
