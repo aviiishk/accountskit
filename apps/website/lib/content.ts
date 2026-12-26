@@ -273,6 +273,53 @@ export const TOOLS: ToolPage[] = [
       'The payments and PANs in your list are stored in your workspace, for members with access to that company.',
     ],
   },
+  {
+    slug: 'ledger-cleanup',
+    name: 'Ledger Cleanup Assistant',
+    icon: 'list-checks',
+    category: 'Accounting',
+    line: 'Ledgers that exist twice, and what to do about them.',
+    summary:
+      'Goes through your list of ledgers, finds doubles, unusual groups and ledgers nobody uses, and writes a plan for cleaning up.',
+    facts: [
+      [
+        'The same party twice',
+        'M/s Rao Traders and RAO TRADERS, Maruti and Maruthi, or two names with one GSTIN.',
+      ],
+      [
+        'Different parties stay apart',
+        'Input CGST and Input SGST, two bank accounts, or two GSTINs are never suggested as one.',
+      ],
+      ['Groups that look wrong', 'Office rent among the suppliers, or bank charges among the bank accounts.'],
+      [
+        'Balances to look at',
+        'Cash below zero, customers with a credit balance, and what is still in suspense.',
+      ],
+      [
+        'You decide',
+        'Merge, rename, move, delete or leave each ledger as it is, with a note about the reason.',
+      ],
+      [
+        'A plan that fits together',
+        'It warns when a name is taken, or a ledger with a balance would be deleted. The sum of all balances stays the same.',
+      ],
+    ],
+    steps: [
+      ['Add your list of ledgers', 'As Excel or CSV, or the list of accounts that Tally exports as XML.'],
+      ['Decide', 'Accept clear cases together, and look at the others one by one.'],
+      [
+        'Export the plan',
+        'Carry it out in your books. Then add the new list, and see what is done and what is left.',
+      ],
+    ],
+    limits: [
+      'It changes nothing in your books. Somebody has to carry out the plan there. Take a backup first.',
+      'It judges by names, groups and balances. It does not see the entries, so a suggestion can be wrong.',
+      'Groups are checked by the names that Tally uses. Groups of your own are only understood in the XML from Tally.',
+      'It has been tested with made-up lists, not yet with an export from a real Tally Prime.',
+      'The ledgers in your list, with their balances, are stored in your workspace, for members with access to that company.',
+    ],
+  },
 ];
 
 export const FEATURES: { title: string; body: string; points: string[] }[] = [
@@ -321,7 +368,7 @@ export const FAQ: [string, string][] = [
   ],
   [
     'And my invoices?',
-    'Yes, those are. Invoice to Accounting stores the document and its figures in your workspace, so that a colleague can check them later. Only members with access to that company can open them. The entries that you compare in GST Reconciliation Assistant and Bank Reconciliation, and the payments you check in TDS Assistant, are stored in the same way.',
+    'Yes, those are. Invoice to Accounting stores the document and its figures in your workspace, so that a colleague can check them later. Only members with access to that company can open them. The entries that you compare in GST Reconciliation Assistant and Bank Reconciliation, the payments you check in TDS Assistant and the ledgers in Ledger Cleanup Assistant, are stored in the same way.',
   ],
   [
     'Which banks work?',

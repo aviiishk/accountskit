@@ -9,6 +9,7 @@ const PAGES = [
   '/tools/gst-reconciliation',
   '/tools/bank-reconciliation',
   '/tools/tds-assistant',
+  '/tools/ledger-cleanup',
   '/features',
   '/pricing',
   '/about',

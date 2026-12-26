@@ -6,7 +6,12 @@ import {
   gstCsv,
   gstSuppliersCsv,
   gstTotals,
+  ledgerFindingsCsv,
+  ledgerPlanCsv,
+  ledgersAfterCsv,
+  ledgerTotals,
   missingInBooksCsv,
+  planLedgers,
   reconcileBank,
   reconcileGst,
   tdsMonthsCsv,
@@ -107,6 +112,18 @@ const KINDS: { [T in WorkpaperTool]: Kind<T> } = {
         file('tds-payees', tdsPayeesCsv(list, d.notes)),
         file('tds-payments', tdsPaymentsCsv(list)),
         file('tds-months', tdsMonthsCsv(d.payments)),
+      ];
+    },
+  },
+  'ledger-cleanup': {
+    summary: (d) => ({ source: d.source, ...ledgerTotals(d, planLedgers(d)) }),
+    files: (d, day) => {
+      const rows = planLedgers(d);
+      const file = (name: string, content: string) => ({ name: `${name}-${day}.csv`, type: CSV, content });
+      return [
+        file('ledger-plan', ledgerPlanCsv(rows)),
+        file('ledger-findings', ledgerFindingsCsv(rows)),
+        file('ledgers-after', ledgersAfterCsv(d)),
       ];
     },
   },

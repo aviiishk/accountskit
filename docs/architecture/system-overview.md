@@ -10,7 +10,7 @@ Browser ── website (static)
    │                                         └► file storage   worker (role ak_worker) ── jobs
    ├── Tool 01, in a frame of the customer app: reads statements in the browser only
    ├── document reader, in a frame: reads and shows invoices for Tool 02, which stores them through the API
-   └── sheet reader, in a frame: reads Excel files for Tools 03 to 05
+   └── sheet reader, in a frame: reads Excel files for Tools 03 to 06
 ```
 
 ## A request, step by step
@@ -51,6 +51,10 @@ It works the same way, with a bank statement and a bank ledger. Two entries are 
 ## TDS Assistant
 
 It works the same way, with one list: the payments of a tax year. The rates and limits are copied into each check, so a later change of the defaults never changes an old result, and a person confirms them there. The tax is calculated again from the payments whenever it is shown or exported.
+
+## Ledger Cleanup Assistant
+
+It works the same way, with one list of ledgers. It only plans: nothing is written that an accounting program could import, because a wrong import of masters is hard to undo. A plan that cannot work is marked and left out of the export. Merging adds balances together, so the sum of all balances never changes.
 
 ## Background work
 

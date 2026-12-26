@@ -3,8 +3,9 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { useApi } from '@accountskit/auth/client';
 import type { LedgerSettings } from '@accountskit/accounting';
 import type { Company } from '@accountskit/contracts';
-import { Alert, ButtonLink, Loading } from '@accountskit/ui';
+import { Loading } from '@accountskit/ui';
 import { useLaunch } from '@/components/launch';
+import { ToolProblem } from '@/components/tool-problem';
 import { useWorkspace } from '@/components/workspace';
 
 export const HOME = '/tools/invoice-to-accounting';
@@ -28,17 +29,7 @@ export function InvoiceTool({ children }: { children: ReactNode }) {
   const problem = !company
     ? 'Add a company first. Invoices belong to the books of one company.'
     : (error ?? (settings.data ? null : settings.error?.message));
-  if (problem)
-    return (
-      <div className="mx-auto w-full max-w-lg space-y-4 pt-6">
-        <Alert tone="danger" title="This tool cannot be opened">
-          {problem}
-        </Alert>
-        <ButtonLink href={company ? '/tools' : '/companies'} size="sm" variant="secondary">
-          {company ? 'Back to tools' : 'Go to companies'}
-        </ButtonLink>
-      </div>
-    );
+  if (problem) return <ToolProblem company={company}>{problem}</ToolProblem>;
   if (!settings.data || (works && !src)) return <Loading />;
   return (
     <ToolContext

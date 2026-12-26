@@ -34,6 +34,10 @@ const TOPICS: [string, string][] = [
     'When the bills of a payee together pass the limit for the year, tax is due on all of them. It is shown with the bill that passes the limit. For purchase of goods only the part above the limit counts.',
   ],
   [
+    'How do I clean up my ledgers?',
+    'Export the list of ledgers from your books as Excel or CSV, with group, GSTIN and balances, or the list of accounts from Tally as XML. Open Ledger Cleanup Assistant and add it. Decide for each ledger that was found, export the plan, and carry it out in your books after a backup. Then choose Change files and add the new list: you see what is done and what is left.',
+  ],
+  [
     'Does AccountsKit check a GSTIN with the government?',
     'No. It checks the form and the last character, and whether the state fits the tax charged. It does not know whether the number is active or whose it is.',
   ],

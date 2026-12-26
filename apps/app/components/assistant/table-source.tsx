@@ -14,14 +14,28 @@ import type { Sheet } from '@/components/document-reader';
 import { useAssistant } from './tool';
 
 export const MAX_TABLE_BYTES = 10 * 1024 * 1024;
+/** Some programs, and Tally among them, write text with two bytes for each letter and say so at the beginning. */
+async function readText(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const wide =
+    bytes[0] === 0xff && bytes[1] === 0xfe
+      ? 'utf-16le'
+      : bytes[0] === 0xfe && bytes[1] === 0xff
+        ? 'utf-16be'
+        : 'utf-8';
+  return new TextDecoder(wide).decode(bytes);
+}
 /** Text files are read here; a spreadsheet goes to the frame on the tools' own origin. */
-export function useSheets() {
+export function useSheets(readXml?: (text: string) => Rows) {
   const { readSheets } = useAssistant();
   return async (file: File): Promise<Sheet[]> => {
     if (file.size > MAX_TABLE_BYTES) throw new Error('Files can be up to 10 MB.');
-    if (/\.(csv|txt|tsv)$/i.test(file.name)) return [{ name: file.name, rows: parseCsv(await file.text()) }];
+    if (/\.(csv|txt|tsv)$/i.test(file.name))
+      return [{ name: file.name, rows: parseCsv(await readText(file)) }];
+    if (readXml && /\.xml$/i.test(file.name))
+      return [{ name: file.name, rows: readXml(await readText(file)) }];
     if (/\.(xlsx|xls|xlsm|ods)$/i.test(file.name)) return readSheets(file);
-    throw new Error('Choose an Excel or CSV file.');
+    throw new Error(readXml ? 'Choose an Excel, CSV or XML file.' : 'Choose an Excel or CSV file.');
   };
 }
 

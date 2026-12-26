@@ -369,3 +369,70 @@ describe('a TDS check', () => {
       expect((await p.call(accountant, 'POST', at(), paper(data))).status, JSON.stringify(data)).toBe(400);
   });
 });
+
+describe('a ledger cleanup', () => {
+  const ledger = (name: string, closing: number, more: object = {}) => ({
+    name,
+    group: 'Sundry Creditors',
+    main: 'Sundry Creditors',
+    gstin: '',
+    pan: '',
+    opening: 0,
+    closing,
+    moved: closing !== 0,
+    ...more,
+  });
+  const plan = (to: string) => ({ do: 'merge', to, group: null, note: '' });
+  const paper = (data: object = {}) => ({
+    tool: 'ledger-cleanup',
+    title: 'Ledgers',
+    data: {
+      source: 'ledgers.csv',
+      sided: true,
+      ledgers: [ledger('Rao Traders', -100_00), ledger('Rao Traders.', -25_00), ledger('Old', 0)],
+      plans: { 'Rao Traders.': plan('Rao Traders') },
+      ...data,
+    },
+  });
+  it('counts what is open and planned, and exports the plan', async () => {
+    const id = await add(paper());
+    const { items } = (await p.call(viewer, 'GET', at('?tool=ledger-cleanup'))).body;
+    expect(items.find((i: { id: string }) => i.id === id).summary).toEqual({
+      source: 'ledgers.csv',
+      ledgers: 3,
+      open: 1,
+      planned: 1,
+      after: 2,
+      done: 0,
+    });
+    const { files } = (await p.call(accountant, 'POST', at(`/${id}/export`))).body;
+    expect(files.map((f: { name: string }) => f.name.replace(/-2026.*/, ''))).toEqual([
+      'ledger-plan',
+      'ledger-findings',
+      'ledgers-after',
+    ]);
+    expect(files[0].content).toContain('Merge,Rao Traders.,Sundry Creditors,,-25.00,,,Rao Traders');
+    expect(files[2].content).toContain('Rao Traders,Sundry Creditors,,-125.00,Rao Traders.');
+    // What cannot work is kept, but not exported as a step.
+    const change = {
+      version: 1,
+      data: { plans: { 'Rao Traders.': { ...plan('x'), do: 'delete', to: null } } },
+    };
+    expect((await p.call(accountant, 'PATCH', at(`/${id}`), change)).status).toBe(200);
+    const again = (await p.call(accountant, 'POST', at(`/${id}/export`))).body.files;
+    expect(again[0].content.trim().split('\r\n')).toHaveLength(1);
+    expect(again[1].content).toContain('Not possible,Rao Traders.');
+  });
+  it('refuses empty lists, the same ledger twice, and plans without an aim', async () => {
+    for (const data of [
+      { ledgers: [] },
+      { ledgers: [ledger('Rao', 1), ledger('RAO', 1)] },
+      { ledgers: [ledger('Rao', 0.5)] },
+      { plans: { Old: { ...plan('x'), to: null } } },
+      { plans: { Old: { do: 'change', to: null, group: null, note: '' } } },
+      { plans: { Old: { do: 'delete', to: null, group: 'Provisions', note: '' } } },
+      { plans: { Old: { do: 'burn', to: null, group: null, note: '' } } },
+    ])
+      expect((await p.call(accountant, 'POST', at(), paper(data))).status, JSON.stringify(data)).toBe(400);
+  });
+});

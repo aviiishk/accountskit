@@ -2,7 +2,7 @@
 
 Updated 2026-12-26.
 
-**Current phase:** accounting tools, on the branch `feature/accounting-tools`. Tools 02 to 05 are finished; Tool 06 follows. The database of `accountskit-production` has the migrations 0001 to 0004 only. **Nothing is deployed, and it is not ready for production.**
+**Current phase:** accounting tools, on the branch `feature/accounting-tools`. Tools 02 to 06 are finished. The database of `accountskit-production` has the migrations 0001 to 0004 only. **Nothing is deployed, and it is not ready for production.**
 
 | Phase | Status |
 |---|---|
@@ -17,6 +17,7 @@ Updated 2026-12-26.
 | Tool 03, GST Reconciliation Assistant | Implemented and tested locally: [report](../testing/TOOL-03-MANUAL-TEST-REPORT.md). Needs migration 0007 in production, which needs the owner's approval. Not tried with a GSTR-2B file from the real portal |
 | Tool 04, Bank Reconciliation | Implemented and tested locally: [report](../testing/TOOL-04-MANUAL-TEST-REPORT.md). Needs migrations 0007 and 0008 in production, which need the owner's approval. Not tried with exports of a real bank or a real Tally Prime |
 | Tool 05, TDS Assistant | Implemented and tested locally: [report](../testing/TOOL-05-MANUAL-TEST-REPORT.md). Needs migrations 0007 and 0009 in production, which need the owner's approval. **A tax professional has to check the rates before customers rely on it** |
+| Tool 06, Ledger Cleanup Assistant | Implemented and tested locally: [report](../testing/TOOL-06-MANUAL-TEST-REPORT.md). Needs migrations 0007 and 0010 in production, which need the owner's approval. Not tried with an export of a real Tally Prime |
 | 7 Public website | Implemented and tested. Legal pages and contact address require owner approval |
 | 8 Billing | Partially implemented: plans, entitlements and signed webhooks. No prices, provider or checkout |
 | 8 Accounting integrations | Partially implemented: sync engine only. No real adapter |
@@ -29,13 +30,15 @@ Updated 2026-12-26.
 
 | Suite | Result on 2026-12-26 |
 |---|---|
-| Unit, API, database, isolation (`npm test`) | 280 passed |
-| Browser (`npm run test:e2e`) | 49 passed, 10 of them with the demo accounts. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
+| Unit, API, database, isolation (`npm test`) | 346 passed |
+| Browser (`npm run test:e2e`) | 50 passed, 10 of them with the demo accounts. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
 | Tool 01 | All 21 suites passed on 2026-12-25, including the owner's private statements. [233 checks in a browser](../testing/TOOL-01-MANUAL-TEST-REPORT.md) |
 | Tool 02 | [58 checks in a browser](../testing/TOOL-02-MANUAL-TEST-REPORT.md) |
 | Tool 03 | [35 checks in a browser](../testing/TOOL-03-MANUAL-TEST-REPORT.md) |
 | Tool 04 | [36 checks in a browser](../testing/TOOL-04-MANUAL-TEST-REPORT.md) |
 | Tool 05 | [36 checks in a browser](../testing/TOOL-05-MANUAL-TEST-REPORT.md) |
+| Tool 06 | [35 checks in a browser](../testing/TOOL-06-MANUAL-TEST-REPORT.md) |
+| Admin app | 16 checks in a browser with [a script](../../tests/manual/admin.ts): every page at 1440, 820, 390 and 320 px, and a tool that goes into maintenance and back |
 | Types, lint, format, builds | Clean |
 | `npm audit` | 0 known vulnerabilities (does not cover the libraries bundled in Tool 01) |
 | New copy from GitHub, set up with the README | Works from an empty database. Browser and unit tests pass. The missing step, making the sample statements, was added to the README |
@@ -78,7 +81,7 @@ Payments and billing invoices, real accounting integrations, malware scanning, a
 
 ## Next task
 
-Tool 06, Ledger Cleanup Assistant. Before customers rely on Tool 03, somebody has to compare its totals with a few real GSTR-2B files.
+Review the pull request of `feature/accounting-tools`. Then try the tools with real files, on this computer and not in the repository: a few GSTR-2B files for Tool 03, exports of a bank and of Tally Prime for Tools 01, 02, 04 and 06. A tax professional has to check the rates of Tool 05.
 
 Tool 01 reads a stray mark on scans into a ledger name (`'SHARMA TRADERS`). Removing it changes ledger names in exports, so it waits for the owner's yes.
 

@@ -1,9 +1,10 @@
 'use client';
 import { createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
 import type { Company, WorkpaperTool } from '@accountskit/contracts';
-import { Alert, ButtonLink, Loading } from '@accountskit/ui';
+import { Loading } from '@accountskit/ui';
 import { ReaderFrame, type DocumentReader, type Sheet } from '@/components/document-reader';
 import { useLaunch } from '@/components/launch';
+import { ToolProblem } from '@/components/tool-problem';
 import { useWorkspace } from '@/components/workspace';
 
 interface Tool {
@@ -43,17 +44,7 @@ export function AssistantTool({ slug, children }: { slug: WorkpaperTool; childre
     };
   }, [slug, ws.id, company, works]);
   const problem = !tool ? 'Add a company first. This tool works on the books of one company.' : error;
-  if (problem)
-    return (
-      <div className="mx-auto w-full max-w-lg space-y-4 pt-6">
-        <Alert tone="danger" title="This tool cannot be opened">
-          {problem}
-        </Alert>
-        <ButtonLink href={tool ? '/tools' : '/companies'} size="sm" variant="secondary">
-          {tool ? 'Back to tools' : 'Go to companies'}
-        </ButtonLink>
-      </div>
-    );
+  if (problem) return <ToolProblem company={company}>{problem}</ToolProblem>;
   if (works && !src) return <Loading />;
   return (
     <ToolContext value={tool}>

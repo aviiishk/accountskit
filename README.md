@@ -1,6 +1,6 @@
 # AccountsKit
 
-A workspace for accounting tools. **Statement to Tally** reads a bank statement in the browser, checks every balance and writes Tally Prime XML. **Invoice to Accounting** reads purchase invoices, has a person approve them, and writes Tally Prime XML or CSV. **GST Reconciliation Assistant** compares purchases with a GSTR-2B file and keeps track of what is open. **Bank Reconciliation** compares a statement with the bank ledger and writes the reconciliation statement. **TDS Assistant** calculates the tax to deduct at source for each payee and compares it with what was deducted.
+A workspace for accounting tools. **Statement to Tally** reads a bank statement in the browser, checks every balance and writes Tally Prime XML. **Invoice to Accounting** reads purchase invoices, has a person approve them, and writes Tally Prime XML or CSV. **GST Reconciliation Assistant** compares purchases with a GSTR-2B file and keeps track of what is open. **Bank Reconciliation** compares a statement with the bank ledger and writes the reconciliation statement. **TDS Assistant** calculates the tax to deduct at source for each payee and compares it with what was deducted. **Ledger Cleanup Assistant** finds ledgers that exist twice or are in an unusual group, and writes a plan for cleaning up.
 
 | Part | Where | What it is |
 |---|---|---|
@@ -15,6 +15,7 @@ A workspace for accounting tools. **Statement to Tally** reads a bank statement 
 | Tool 03 | `apps/app/app/(workspace)/tools/gst-reconciliation`, `packages/accounting`, `tools/sheet-reader` | GST Reconciliation Assistant |
 | Tool 04 | `apps/app/app/(workspace)/tools/bank-reconciliation`, `packages/accounting`, `tools/sheet-reader` | Bank Reconciliation |
 | Tool 05 | `apps/app/app/(workspace)/tools/tds-assistant`, `packages/accounting`, `tools/sheet-reader` | TDS Assistant |
+| Tool 06 | `apps/app/app/(workspace)/tools/ledger-cleanup`, `packages/accounting`, `tools/sheet-reader` | Ledger Cleanup Assistant |
 
 ## Run it on your computer
 

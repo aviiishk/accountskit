@@ -26,6 +26,7 @@ export default function Pricing() {
                   'GST Reconciliation Assistant',
                   'Bank Reconciliation',
                   'TDS Assistant',
+                  'Ledger Cleanup Assistant',
                   'Several companies in one workspace',
                   'Team members with six roles',
                   'Document storage',

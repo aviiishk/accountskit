@@ -146,12 +146,52 @@ export const tdsAssistant = z
     'A payment lies outside the tax year.',
   );
 
+const balance = z.int().min(-LIMIT).max(LIMIT).nullable();
+const ledgerPlan = z
+  .strictObject({
+    do: z.enum(['keep', 'merge', 'change', 'delete']),
+    /** The ledger that stays, or the new name. */
+    to: text(200).min(1).nullable(),
+    group: text(120).min(1).nullable(),
+    note: text(500),
+  })
+  .refine((p) => p.do !== 'merge' || p.to, 'Choose the ledger that stays.')
+  .refine((p) => p.do !== 'change' || p.to || p.group, 'Enter a new name or a new group.')
+  .refine((p) => p.do === 'change' || !p.group, 'Only a ledger that stays can be moved.');
+export const ledgerCleanup = z
+  .strictObject({
+    source: text(200),
+    /** The balances in the list say which ones are credits. */
+    sided: z.boolean(),
+    ledgers: z
+      .array(
+        z.strictObject({
+          name: text(200).min(1),
+          group: text(120),
+          main: text(40),
+          gstin: text(20),
+          pan: text(10),
+          opening: balance,
+          closing: balance,
+          moved: z.boolean().nullable(),
+        }),
+      )
+      .min(1)
+      .max(10_000),
+    plans: z.record(key, ledgerPlan),
+  })
+  .refine(
+    (d) => new Set(d.ledgers.map((l) => l.name.toLowerCase())).size === d.ledgers.length,
+    'A ledger is in the list twice.',
+  );
+
 const title = text(120).min(1);
 /** What each tool keeps in a working paper. A new assistant tool is one more line. */
 export const WORKPAPER_DATA = {
   'gst-reconciliation': gstReconciliation,
   'bank-reconciliation': bankReconciliation,
   'tds-assistant': tdsAssistant,
+  'ledger-cleanup': ledgerCleanup,
 } as const;
 export type WorkpaperTool = keyof typeof WORKPAPER_DATA;
 export const WORKPAPER_TOOLS = Object.keys(WORKPAPER_DATA) as [WorkpaperTool, ...WorkpaperTool[]];
@@ -161,6 +201,7 @@ export const createWorkpaper = z.discriminatedUnion('tool', [
   z.strictObject({ tool: z.literal('gst-reconciliation'), title, data: gstReconciliation }),
   z.strictObject({ tool: z.literal('bank-reconciliation'), title, data: bankReconciliation }),
   z.strictObject({ tool: z.literal('tds-assistant'), title, data: tdsAssistant }),
+  z.strictObject({ tool: z.literal('ledger-cleanup'), title, data: ledgerCleanup }),
 ]);
 export const updateWorkpaper = z.strictObject({
   version: z.int(),

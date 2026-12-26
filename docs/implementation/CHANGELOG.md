@@ -122,3 +122,12 @@ Nothing was applied to the hosted project. [Audit](../production/SUPABASE-PRODUC
 - Suggests what a payment is for from the expense ledger; a person decides. Rates and limits can be changed and have to be confirmed in each check.
 - Shows what is due for each month, late payments and an estimate of the interest. Takes a list as Excel or CSV, or the invoices approved in Tool 02.
 - [36 checks in a browser](../testing/TOOL-05-MANUAL-TEST-REPORT.md) with a synthetic list. The report names the sources of the rates.
+
+### Tool 06: Ledger Cleanup Assistant
+
+- Finds ledgers that exist twice, are in an unusual group, have a balance on the unusual side or are not used. Reads Excel, CSV and the masters that Tally exports as XML. New migration 0010 with the registry entry, on local databases only.
+- A person decides: merge, rename, move, delete or leave. Plans that cannot work are marked, and the sum of all balances never changes. The next list shows what is done.
+- Exports the plan, the findings and the list as it should look afterwards. It writes nothing for import, so it cannot damage books.
+- Text files with two bytes for each letter can now be read in all assistant tools.
+- [35 checks in a browser](../testing/TOOL-06-MANUAL-TEST-REPORT.md) with synthetic files.
+- The page that says why a tool cannot be opened now has a heading.

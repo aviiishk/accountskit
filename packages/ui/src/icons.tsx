@@ -4,6 +4,7 @@ import {
   FileSpreadsheet,
   FileText,
   Landmark,
+  ListChecks,
   Receipt,
   Scale,
   Wrench,
@@ -18,6 +19,7 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
   scale: Scale,
   calculator: Calculator,
   landmark: Landmark,
+  'list-checks': ListChecks,
   wrench: Wrench,
 };
 export const TOOL_ICON_KEYS = Object.keys(TOOL_ICONS);
