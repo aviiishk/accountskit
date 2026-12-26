@@ -2,9 +2,9 @@
 
 For the first migration of `accountskit-production`.
 
-> **NOT APPROVED AND NOT APPLIED.** Do not run step 5 before the owner has approved this plan in writing. Everything before it is safe: it only reads.
+> **APPLIED on 2026-12-26 at 07:30 UTC**, from commit `2aa9aea`, with the owner's written approval. All four files, both roles. `verify-database.sql`: 19 of 19 true. The steps below are kept for staging and as a record. **Do not run them again for production:** the next change is a new file, `0005_...`, with its own approval.
 
-The four files were applied to Supabase's own Postgres image `17.6.1.136`, as its non-superuser `postgres` role, on 2026-12-25. They have never been applied to the hosted project, whose exact version we do not know.
+Before that, the four files were applied to Supabase's own Postgres images `17.6.1.136` and `17.12.0.013`, as the non-superuser `postgres` role. The hosted project runs `17.12`.
 
 ## What will be applied
 
@@ -60,7 +60,7 @@ The command itself also makes `public.ak_migrations`, a list of what was applied
    node --env-file=.env.production scripts/migrate.ts --plan
    ```
 
-3. **Make a backup** ([below](#backup)). The project is empty today, so it answers that there is nothing to back up. That already proves that the connection works.
+3. **Make a backup** ([below](#backup)). For an empty project it answers that there is nothing to back up. That already proves that the connection works.
 
 4. **STOP. The owner approves**, with date and commit.
 
@@ -99,11 +99,9 @@ The free plan makes no backups. Do this before each migration, and daily once re
 node --env-file=.env.production scripts/backup.ts
 ```
 
-It makes three files under `.local-files/backups`, which Git ignores: the schema `ak`, the list of migrations, and the sign-in accounts. It stops with an error if a file holds no table. The files hold personal data: encrypt them, move them off the computer, and limit who has them.
+It makes three files and a manifest. They hold personal data and password hashes. Stored documents are not in them.
 
 If you use `pg_dump` yourself, never combine `-n ak` with `-t public.ak_migrations`. It then ignores `-n` without a warning, and the backup holds **no customer data**.
-
-The first two were restored into an empty database on the test stack: rows, policies, grants, triggers and functions were equal. **Not proven:** bringing the sign-in accounts (`auth-data.dump`) into a new Supabase project. Try it on staging before you rely on it. Stored documents are not in any of these files and need their own copy.
 
 Restore steps: [the runbook](../runbooks/database-restore.md).
 

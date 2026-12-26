@@ -1,21 +1,66 @@
 # Database backup and restore
 
-**Tested locally on 2026-12-25** with `scripts/restore-drill.sh`: dump, restore under another name, then compare policies, triggers, grants, row-level security and row counts. It took about 4 seconds on a small database. The files of `db:backup` were also restored on Supabase's own Postgres image. No restore has been tested on a hosted project.
+**State on 2026-12-26: tested, but not yet on a second hosted project.** Accounts and data move together into a new project, and people sign in there with their old password and authenticator. This was tested between throwaway projects made from Supabase's own images, in the versions that `accountskit-production` runs. A backup of the hosted project itself, which held no customers, was restored the same way. **Do not call this ready for production before step 3 of [the drill](#drill) has passed.**
 
-## Backups
+## Backup
 
-Turn on the provider's daily backups, and point-in-time recovery before real customers join. How much loss is acceptable and how long backups are kept are the owner's decisions. File storage is backed up separately; a database backup holds only file details.
+```
+node --env-file=.env.production scripts/backup.ts     # the hosted project
+npm run db:backup                                     # your local database
+```
 
-Manual backup: `npm run db:backup`, or `node --env-file=.env.production scripts/backup.ts` for the hosted project. It makes `ak.dump`, `ak-migrations.dump` and `auth-data.dump`, and contains personal data. Encrypt it, limit who has it, and never put it in this repository. The free plan of Supabase makes no backups of its own.
+It needs Docker, only reads the database, and takes about two minutes for a small hosted project. It makes a folder under `.local-files/backups`, which Git ignores and only your user can open:
+
+| File | Holds |
+|---|---|
+| `auth-data.dump` | People: user ids, email addresses, password hashes, two-step secrets |
+| `ak.dump` | Everything of AccountsKit: tables, rules, rights, data |
+| `ak-migrations.dump` | Which migrations were applied |
+| `manifest.json` | Checksums, rows in each table, and the version of Supabase Auth. No personal data |
+
+All parts show the same moment. **Treat the folder like a list of passwords:** encrypt it, move it off the computer, and limit who has it. The free plan of Supabase makes no backups of its own.
+
+**Not in it, on purpose:**
+
+- Open sessions, refresh tokens and the list of unused email links. Everybody signs in again after a restore, and a stolen backup opens no session.
+- `auth.schema_migrations`. It belongs to Supabase, which lets nobody else write it. A new project already has its own.
+
+**Not in it, needs its own copy:** stored documents. The database holds only their details, so without the files a restored document cannot be opened.
+
+How much loss is acceptable, and how long backups are kept, are the owner's decisions.
 
 ## Restore
 
-1. Decide who approves it and tell people. Everything after the backup will be lost.
-2. Restore into a **new** database, never over the damaged one: `pg_restore --exit-on-error -d <new database> ak.dump`, then the same with `ak-migrations.dump`. The roles must exist first. On a new server, run `create role ak_api nologin nobypassrls; create role ak_worker nologin nobypassrls;`. After the restore, `db:migrate` sets their passwords and time limits, which no backup contains. Sign-in accounts are in `auth-data.dump`. Bringing them into a new Supabase project **has not been tried**: do so on staging first. A restored profile belongs to a person only while their user id stays the same.
-3. Compare it, with the same questions that the drill script asks.
-4. Stop the worker and the API. Point both at the new database. Start the API, check `/health/ready`, then start the worker.
-5. Look at Admin, Jobs. Jobs that were running are picked up again and are safe to repeat.
-6. Replay billing events from the provider for the lost period. Repeats are ignored.
-7. Keep the damaged database until the cause is known.
+A restore goes into a **new, empty** project, never over the damaged one. The command refuses a project that holds anything, the project that the backup came from, a damaged file, and a project whose Supabase Auth is older than the backup's.
 
-Run the drill each quarter and after a change to roles or policies.
+1. Decide who approves it and tell people. Everything after the backup will be lost. Stop the worker and the API.
+2. **By hand:** create a new Supabase project. Make the settings of [SUPABASE-CONFIGURATION.md](../production/SUPABASE-CONFIGURATION.md): sign-up closed, "Confirm email" on, private bucket, SSL. No backup holds settings or API keys.
+3. **By hand:** make an environment file for it, for example `.env.restore`, which Git ignores. Fill it in like `.env.production`, with the new project's addresses and keys, and **new** passwords for the two database roles.
+4. Restore:
+
+   ```
+   node --env-file=.env.restore scripts/restore.ts <backup folder> --project <ref of the new project>
+   ```
+
+   It must end with `Restored.` It compares the rows of every table with the backup. If it stops, do not use that project: make another one.
+5. If it names newer migrations, apply them with `scripts/migrate.ts`.
+6. Paste [`verify-database.sql`](../production/verify-database.sql) into the SQL editor. Every line must say `true`, except the last one: it counts workspaces, and there are some now.
+7. **By hand:** copy the stored documents into the new bucket under the same names.
+8. Run `npm run env:check -- --file .env.restore`. Then point the API and the worker at the new project. Start the API, check `/health/ready`, then start the worker.
+9. Sign in as one person of each kind and look at their companies. Tell people that they have to sign in again.
+10. Look at Admin, Jobs. Jobs that were running are picked up again and are safe to repeat. Replay billing events from the provider for the lost period. Repeats are ignored.
+11. Keep the damaged project until the cause is known.
+
+### Limits
+
+- If the new project's Auth uses another encryption of its own, password hashes or two-step secrets might not work there. Supabase does not document this for hosted projects. Only a restore into a real project shows it.
+- People who had only signed in with a provider such as Google need that provider set up in the new project. AccountsKit uses passwords only.
+- Links in emails that were sent before the restore no longer work.
+
+## Drill
+
+1. `npm run db:rehearse-restore`: two throwaway projects, three people, two workspaces, one member who sees one company, one person with two-step codes. It takes about a minute and needs Docker. Give it the versions that production runs when they change.
+2. `bash scripts/restore-drill.sh`: the local database under another name.
+3. **Not done yet:** a restore into a real, empty hosted project, with one test person, followed by a sign-in. The free plan allows two active projects. Delete that project afterwards.
+
+Run the drill each quarter, after a change to roles or policies, and after Supabase updates the project.

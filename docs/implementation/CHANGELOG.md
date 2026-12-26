@@ -70,3 +70,14 @@ Nothing was applied to the hosted project. [Audit](../production/SUPABASE-PRODUC
 - `env:check` also looks at time limits, email confirmation, open sign-up and the limits of the bucket.
 - When sign-up is closed, the sign-up page says so.
 - New tests: sessions signed with ES256, and every role against every tenant table.
+
+## 2026-12-26
+
+### Hosted database
+
+- The migrations 0001 to 0004 were applied to `accountskit-production`, with the owner's approval. No user, no data, nothing deployed. [Result](../production/PRODUCTION-READINESS-REPORT.md#hosted-database).
+- New: `scripts/restore.ts` brings a backup into a new, empty project, accounts included. It refuses a project that holds anything, a damaged backup, and an older Supabase Auth.
+- Fixed: the account part of a backup could not be restored, because it held a list that only Supabase may write.
+- Fixed: after a restore, the list of migrations was open to Supabase's public roles.
+- Backups no longer hold open sessions. All parts show the same moment, and a manifest has checksums and row counts.
+- `npm run db:rehearse-restore` proves it: same user ids, passwords, two-step codes, workspaces and companies.

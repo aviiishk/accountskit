@@ -28,6 +28,7 @@ Then open http://localhost:3001 and sign in with [a demo account](DEMO-ACCOUNTS.
 | `npm run db:reset:demo` | Removes the demo accounts and their workspaces. Changes nothing else |
 | `npm run db:migrate -- --plan` | Lists what a migration would do. Changes nothing |
 | `npm run db:backup` | Saves the database into `.local-files/backups` and checks the files |
+| `npm run db:rehearse-restore` | Moves test people and data between two throwaway projects and signs in there |
 | `npm run stack:down` | Stops the containers. The data stays |
 
 ## The files

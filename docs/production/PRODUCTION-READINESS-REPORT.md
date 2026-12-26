@@ -1,10 +1,10 @@
 # Production readiness: hosted Supabase
 
-2026-12-25, branch `feature/production-supabase-integration`. The findings F1 to F8 are described in [the audit](SUPABASE-PRODUCTION-AUDIT.md).
+2026-12-25, updated 2026-12-26, branch `feature/production-supabase-integration`. The findings F1 to F8 are described in [the audit](SUPABASE-PRODUCTION-AUDIT.md).
 
 ## Verdict
 
-**The code is ready to be connected. Production is not.** Nothing has been applied to `accountskit-production`: no migration, no setting, no user, no key. No value for it exists in this repository or on this computer, so **nothing here has been checked against the hosted project itself.** What could be tested was tested on Supabase's own published images, in a temporary local copy.
+**The database is ready. Production is not, and must stay closed to real customer data.** On 2026-12-26 the owner approved the four migrations, and they were applied and checked on `accountskit-production`. It holds no user, no workspace and no document, and nothing is deployed. Sign-in through the apps, email and stored documents have not been tried on the hosted project.
 
 | Mark | Meaning |
 |---|---|
@@ -22,15 +22,16 @@
 | Local development and Statement to Tally | READY | Unchanged for the user. No file of Statement to Tally was touched |
 | Environment template and guides | READY | [Template](../../.env.production.example), [settings](SUPABASE-CONFIGURATION.md) |
 | Migration files and plan | READY | [Plan](PRODUCTION-MIGRATION-PLAN.md) |
-| Dashboard settings | NEEDS OWNER ACTION | [List](SUPABASE-CONFIGURATION.md) |
-| Real values in `.env.production` | NEEDS OWNER ACTION | Never in chat or GitHub |
-| **Applying the migrations** | NEEDS OWNER ACTION | Your written approval. **Not applied** |
-| Check of the hosted project | BLOCKED | By the three lines above |
-| First staff account | BLOCKED | By the migrations and hosting. Creating it needs your approval |
+| Dashboard settings | NEEDS OWNER ACTION | Done: sign-up closed, SSL enforced, private bucket. Open: Data API off, bucket limits, email templates, token life. [List](SUPABASE-CONFIGURATION.md) |
+| Real values in `.env.production` | NEEDS OWNER ACTION | Supabase values are in. The addresses wait for a domain |
+| Applying the migrations | READY | Applied on 2026-12-26 from commit `2aa9aea`, with the owner's approval. [Result](#hosted-database) |
+| Check of the hosted project | READY | Database, sign-in settings and bucket answer. The five addresses that need a domain are still missing |
+| First staff account | BLOCKED | By hosting. Creating it needs your approval |
 | Domain and hosting | NEEDS OWNER ACTION | Not chosen (A-003) |
 | Mail provider for sign-in emails | NEEDS OWNER ACTION | Needs the domain. Until then only your Supabase team gets mail |
 | Staging project | NEEDS OWNER ACTION | Strongly advised before production |
-| Automatic backups | NEEDS OWNER ACTION | Not on the free plan. `db:backup` works by hand |
+| Automatic backups | NEEDS OWNER ACTION | Not on the free plan. `backup.ts` works by hand on the hosted project |
+| Restore, accounts included | NEEDS OWNER ACTION | Tested between throwaway projects. A restore into a real second project is missing. [Runbook](../runbooks/database-restore.md) |
 | Privacy policy, terms, contact address | NEEDS OWNER ACTION | Drafts (A-010, A-012) |
 | Public sign-up | BLOCKED | Must stay closed until launch |
 | Malware scanning of uploads | NOT IMPLEMENTED | Decide before customers upload |
@@ -79,6 +80,21 @@ The sign-in system was not rewritten. No signing key was created, changed or rev
 | The bucket itself, with its own size and type limits | NEEDS OWNER ACTION |
 | Malware scanning | NOT IMPLEMENTED |
 
+## Hosted database
+
+Checked on `accountskit-production` on 2026-12-26, after the migrations:
+
+| Check | Result |
+|---|---|
+| `verify-database.sql` | 19 of 19 true |
+| Rules, functions, rights, triggers and constraints | Identical to the database on which the tenant tests run |
+| `ak_api`, `ak_worker` | Sign in over a checked encrypted connection. Neither skips row-level security or can create anything |
+| All 27 tables, for nobody, for an unknown person, and for one who claims two-step | No private row |
+| Audit log | Neither role can add, change or delete an event directly |
+| Time limits, through the pooler | A slow query stops after 10 seconds, a forgotten transaction is closed |
+
+No test customer was put into production, so tenant separation itself was proven on the identical local database, not there.
+
 ## Test results
 
 Everything ran on one computer, before the changes (`3711460`) and after.
@@ -98,8 +114,10 @@ Everything ran on one computer, before the changes (`3711460`) and after.
 
 ## Backup and recovery
 
-- `npm run db:backup` works, and its files were restored with equal rows, policies, grants, triggers and functions.
-- **Not proven:** moving the sign-in accounts into a new hosted project.
+- Accounts and data move into a new project together. People keep their user id, password, two-step codes, workspaces and companies, and have to sign in again (`npm run db:rehearse-restore`).
+- A backup of the hosted project was made and restored into a throwaway project. It held no customers.
+- Fixed on the way: the account part of a backup could not be restored, and a restored list of migrations was open to Supabase's public roles.
+- **Not proven:** a restore into a real second hosted project. Stored documents have no backup command.
 - Without a paid plan there is no automatic backup and no return to a point in time. Everything since your last manual backup would be lost.
 - Do not keep real customer data in the project before you have decided how backups are made.
 
@@ -107,7 +125,7 @@ Everything ran on one computer, before the changes (`3711460`) and after.
 
 | Service | For | State |
 |---|---|---|
-| Supabase | Database, sign-in, documents | Project exists, empty |
+| Supabase | Database, sign-in, documents | Database migrated. No customers |
 | A mail provider, for example Resend | Confirmation and password emails | Not set up |
 | A domain with three names (website, app, tools) and a place for the admin app | Everything public | None |
 | Hosting for three Next.js sites, one API, one worker | Running at all | Not chosen. The API and the worker must run all the time |
@@ -124,25 +142,19 @@ Everything ran on one computer, before the changes (`3711460`) and after.
 
 ## What the owner does next
 
-Do these in order. Steps 1 to 6 are safe: no table is made, and nothing becomes public.
-
 1. In your Supabase account, turn on two-step verification.
-2. Under Authentication, make the settings of [section 2](SUPABASE-CONFIGURATION.md#2-sign-in). Most important: **sign-up off, confirm email on**. Site URL, redirect and mail wait for your domain.
-3. Under Settings, JWT Keys, only look: the current key is ECC (P-256). Change nothing.
-4. Turn off the Data API, turn on "Enforce SSL", and download the certificate ([section 4](SUPABASE-CONFIGURATION.md#4-database)).
-5. Create the private bucket `documents` ([section 5](SUPABASE-CONFIGURATION.md#5-storage)).
-6. Fill in `.env.production` on your computer and run the first two steps of [the migration plan](PRODUCTION-MIGRATION-PLAN.md#steps). Until you have a host, `API_URL` stays a reported problem.
-7. **Decide about the migrations.** The output of `--plan` holds no secret and can be shared.
-8. After your approval: apply, run `verify-database.sql`, run `env:check` again.
-9. Choose the domain, the hosting and the mail provider. Then follow [the deployment runbook](../runbooks/deployment.md).
+2. Turn off the Data API ([section 4](SUPABASE-CONFIGURATION.md#4-database)), and give the bucket its size and type limits ([section 5](SUPABASE-CONFIGURATION.md#5-storage)). Both wait for a separate review.
+3. Create a free staging project and do the missing restore: [step 3 of the drill](../runbooks/database-restore.md#drill).
+4. Take `MIGRATION_DATABASE_URL` and the two role passwords out of `.env.production`, and keep them in your password manager. Only backups and later migrations need them.
+5. Choose the domain, the hosting and the mail provider. Then follow [the deployment runbook](../runbooks/deployment.md).
 
 ## Approval checklist
 
-Each line is a separate decision. None has been taken.
+Each line is a separate decision. An approved migration is not an approved launch.
 
 - [ ] This branch may be merged into `main`.
-- [ ] The migrations 0001 to 0004 may be applied to `accountskit-production`, at commit ____________.
-- [ ] `verify-database.sql` said `true` on every line.
+- [x] The migrations 0001 to 0004 may be applied to `accountskit-production`, at commit `2aa9aea`. Approved and applied on 2026-12-26.
+- [x] `verify-database.sql` said `true` on every line.
 - [ ] `env:check` reported no problem for the hosted project.
 - [ ] A backup was made and a restore was tried.
 - [ ] The first staff account may be created.

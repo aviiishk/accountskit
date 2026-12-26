@@ -48,6 +48,7 @@ npx playwright-cli open http://localhost:3001   # click through a page and photo
 npm run test:tool01         # Tool 01's own suites
 bash scripts/check-private-files.sh
 bash scripts/restore-drill.sh
+npm run db:rehearse-restore # moves people and data into a new project
 ```
 
 The tests read sample statements that are not in Git, because no PDF may be. Make them once, with Python 3:

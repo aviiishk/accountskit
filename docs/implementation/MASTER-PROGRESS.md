@@ -70,7 +70,7 @@ Payments and invoices, real accounting integrations, invitations by email (the i
 
 ## Next task
 
-The hosted project `accountskit-production` exists and is empty. [What the owner does next](../production/PRODUCTION-READINESS-REPORT.md#what-the-owner-does-next).
+The database of `accountskit-production` was migrated on 2026-12-26. It holds no customers and stays closed to them. [What the owner does next](../production/PRODUCTION-READINESS-REPORT.md#what-the-owner-does-next).
 
 A-013 and A-016 are ready for the owner's yes or no. After hosting is chosen, create staging with [the deployment runbook](../runbooks/deployment.md).
 
