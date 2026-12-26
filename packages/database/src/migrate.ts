@@ -50,6 +50,21 @@ export async function migrationPlan(connectionString: string): Promise<PlannedMi
   }
 }
 
+/**
+ * Hosted Supabase publishes the "public" schema and grants its API roles rights on every new table there. A backup does
+ * not know about those rights, so this is needed after a restore as well.
+ */
+export async function closeMigrationList(db: pg.ClientBase): Promise<void> {
+  await db.query(
+    `revoke all on public.ak_migrations from public; alter table public.ak_migrations enable row level security;
+     do $$ declare r text; begin
+       for r in select rolname from pg_roles where rolname in ('anon', 'authenticated', 'service_role') loop
+         execute format('revoke all on public.ak_migrations from %I', r);
+       end loop;
+     end $$`,
+  );
+}
+
 /** Applies pending migrations in order, each in its own transaction. An applied file must never change. */
 export async function migrate(
   connectionString: string,
@@ -62,15 +77,7 @@ export async function migrate(
     await db.query(
       'create table if not exists public.ak_migrations (name text primary key, checksum text not null, applied_at timestamptz not null default now())',
     );
-    await db.query(
-      // Hosted Supabase publishes the "public" schema and grants its API roles everything there by default.
-      `revoke all on public.ak_migrations from public; alter table public.ak_migrations enable row level security;
-       do $$ declare r text; begin
-         for r in select rolname from pg_roles where rolname in ('anon', 'authenticated', 'service_role') loop
-           execute format('revoke all on public.ak_migrations from %I', r);
-         end loop;
-       end $$`,
-    );
+    await closeMigrationList(db);
     const applied = new Map(
       (await db.query('select name, checksum from public.ak_migrations')).rows.map((r) => [
         r.name as string,

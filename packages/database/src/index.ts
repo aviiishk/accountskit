@@ -3,8 +3,8 @@ import { LIMITS } from './roles.ts';
 
 export type Db = pg.ClientBase;
 export type Pool = pg.Pool;
-export { migrate, migrationPlan, type PlannedMigration } from './migrate.ts';
-export { LIMITS, prepareRoles, scramVerifier } from './roles.ts';
+export { closeMigrationList, migrate, migrationPlan, type PlannedMigration } from './migrate.ts';
+export { LIMITS, prepareRoles, scramVerifier, type RolePasswords } from './roles.ts';
 
 // bigint columns here are counts and byte sizes, all far below 2^53.
 pg.types.setTypeParser(pg.types.builtins.INT8, Number);
