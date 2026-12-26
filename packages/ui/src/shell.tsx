@@ -145,7 +145,7 @@ export function Shell({
       >
         Skip to content
       </a>
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-hairline bg-canvas lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-hairline bg-canvas lg:flex lg:in-data-wide:hidden">
         <div className="flex h-16 items-center px-5">{brand}</div>
         {side}
       </aside>

@@ -1,11 +1,11 @@
 'use client';
-import { ChevronRight, LoaderCircle, ShieldCheck } from 'lucide-react';
+import { ChevronRight, LoaderCircle, PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { RequestError, useApi } from '@accountskit/auth/client';
 import type { Tool } from '@accountskit/contracts';
-import { Alert, ButtonLink } from '@accountskit/ui';
+import { Alert, Button, ButtonLink } from '@accountskit/ui';
 import { useWorkspace } from '@/components/workspace';
 
 /** Asks the server to launch the tool, then shows it in a frame. The server decides; this page only waits. */
@@ -14,6 +14,13 @@ export default function ToolHost() {
   const { ws, company } = useWorkspace();
   const [state, setState] = useState<{ src?: string; error?: string }>({});
   const [ready, setReady] = useState(false);
+  const [wide, setWide] = useState(() => localStorage.getItem('ak.wide') === '1');
+  // The menu belongs to the frame around this page, so the page tells it through the document.
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-wide', wide);
+    localStorage.setItem('ak.wide', wide ? '1' : '0');
+    return () => document.documentElement.removeAttribute('data-wide');
+  }, [wide]);
   const tools = useApi<Tool[]>(`/workspaces/${ws.id}/tools`);
   const name = tools.data?.find((t) => t.slug === slug)?.name ?? 'Tool';
   const companyId = company?.id ?? null;
@@ -43,7 +50,7 @@ export default function ToolHost() {
     return () => stop.abort();
   }, [slug, ws.id, companyId]);
   return (
-    <div className="fixed inset-x-0 top-16 bottom-0 z-30 flex flex-col bg-canvas lg:top-0 lg:left-64">
+    <div className="fixed inset-x-0 top-16 bottom-0 z-30 flex flex-col bg-canvas lg:top-0 lg:left-64 lg:in-data-wide:left-0">
       <h1 className="sr-only">{name}</h1>
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 border-b border-hairline bg-canvas px-4 md:px-6">
         <nav aria-label="Breadcrumb">
@@ -64,10 +71,16 @@ export default function ToolHost() {
             </li>
           </ol>
         </nav>
-        <p className="hidden items-center gap-1.5 text-caption text-muted md:flex">
-          <ShieldCheck size={15} aria-hidden />
-          Runs in your browser. Statements are not sent to AccountsKit.
-        </p>
+        <div className="hidden items-center gap-3 md:flex">
+          <p className="flex items-center gap-1.5 text-caption text-muted">
+            <ShieldCheck size={15} aria-hidden />
+            Runs in your browser. Statements are not sent to AccountsKit.
+          </p>
+          <Button size="sm" variant="tertiary" className="max-lg:hidden" onClick={() => setWide(!wide)}>
+            {wide ? <PanelLeftOpen size={16} aria-hidden /> : <PanelLeftClose size={16} aria-hidden />}
+            {wide ? 'Show menu' : 'Hide menu'}
+          </Button>
+        </div>
       </div>
       {state.error ? (
         <div className="mx-auto w-full max-w-lg space-y-4 p-6">

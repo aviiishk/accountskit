@@ -154,6 +154,7 @@ async function readFiles(files) {
 function chooseAccount(res, fileName) {
   const list = res.accounts;
   const label = a => `Account ending ${STT.inputs.last4(a.account) || '?'} · ${a.res.rows.length} rows · ${dmy(a.res.rows[0].date)} – ${dmy(a.res.rows[a.res.rows.length - 1].date)}`;
+  progress(''); // the file is read: no bar and no Cancel next to the question
   const m = $('msg');
   m.className = 'choose'; m.style.whiteSpace = '';
   m.innerHTML = `This file holds ${list.length} accounts. Choose one, or all of them one after another:<span class="acct-list">${list.map((a, i) => `<button type="button" class="dashed" data-acct="${i}">${esc(label(a))}<\/button>`).join('')}<button type="button" class="pri" data-acct="all">All ${list.length}, one after another<\/button><\/span>`;
@@ -351,6 +352,7 @@ async function readSheet(file) {
 
 // ---------- scanned PDFs: OCR with tesseract.js (lib/tesseract, loaded only when asked) ----------
 function offerOcr(n) {
+  progress(''); // the file is read: no bar and no Cancel next to the question
   const m = $('msg');
   m.className = 'err ocr'; m.style.whiteSpace = '';
   m.innerHTML = `This looks like a scanned PDF: it has no text to read. <button type="button" class="linkbtn" id="ocrGo">Read with OCR<\/button> (about ${Math.max(1, Math.round(n * 4))} seconds; check every row afterwards). Or download the statement again from net banking as a text PDF or Excel file.`;
