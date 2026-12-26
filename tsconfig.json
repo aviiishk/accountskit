@@ -3,9 +3,9 @@
   "include": [
     "scripts/**/*.ts",
     "tests/**/*.ts",
-    "packages/{config,contracts,database,observability,platform-core,jobs,integrations,files}/**/*.ts",
+    "packages/{accounting,config,contracts,database,observability,platform-core,jobs,integrations,files}/**/*.ts",
     "apps/{api,worker}/**/*.ts",
     "*.config.ts"
   ],
-  "exclude": ["tests/e2e", "scripts/build-product-shots.ts"]
+  "exclude": ["tests/e2e", "tests/manual", "scripts/build-product-shots.ts"]
 }

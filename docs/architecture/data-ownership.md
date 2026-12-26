@@ -9,7 +9,9 @@
 | Names and emails | `ak.profiles` | The person, members of a shared workspace with permission, staff with `admin.users.read` | Open (A-009) |
 | Workspaces, companies, members, invitations | `ak.*` | Members by role; staff by permission. Only a hash of an invitation token is stored | Open |
 | Uploaded documents | File storage; details in `ak.files` | Members with `documents.read` and access to the company. Not staff | 30 days after deletion (A-008) |
-| Tool launches | `ak.tool_usage_events`, `ak.audit_events` | Members with permission; staff. Never statement contents | Open |
+| Purchase invoices in Tool 02 | `ak.invoices`, `ak.invoice_lines`, `ak.invoice_settings`; the file in document storage | Members with `documents.read` and access to the company. Not staff | A deleted invoice is hidden. Its figures and history stay (A-008) |
+| History of an invoice, with old and new values | `ak.invoice_events` | The same members as the invoice | As long as the invoice |
+| Tool launches | `ak.tool_usage_events`, `ak.audit_events` | Members with permission; staff. Never contents of statements or invoices | Open |
 | Subscriptions, webhook events | `ak.*` | Members with `billing.read`; staff with `admin.billing.read` | Open |
 
 Money is stored as integer minor units with a currency. Tool 01's own arithmetic is not touched.

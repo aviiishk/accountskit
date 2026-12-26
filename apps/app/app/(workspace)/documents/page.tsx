@@ -1,6 +1,6 @@
 'use client';
 import { FileText, Upload } from 'lucide-react';
-import { useDeferredValue, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 import type { FileItem } from '@accountskit/contracts';
 import { api, usePages } from '@accountskit/auth/client';
 import {
@@ -19,6 +19,7 @@ import {
   size,
   when,
 } from '@accountskit/ui';
+import { DropFiles } from '@/components/drop-files';
 import { useWorkspace } from '@/components/workspace';
 
 export default function Documents() {
@@ -33,7 +34,6 @@ export default function Documents() {
   );
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [over, setOver] = useState(false);
   const [error, setError] = useState('');
   const [remove, setRemove] = useState<FileItem | null>(null);
   const toast = useToast();
@@ -69,44 +69,19 @@ export default function Documents() {
       {busy ? 'Uploading' : 'Upload'}
     </Button>
   );
-  // The whole window takes the file. While a question is open, a drop does nothing.
-  const onDrag = useEffectEvent((e: DragEvent) => {
-    if (e.type === 'dragleave') {
-      if (!e.relatedTarget) setOver(false); // out of the window, not over to another part of the page
-      return;
-    }
-    if (!e.dataTransfer?.types.includes('Files') || !can('documents.upload') || remove) return;
-    e.preventDefault();
-    if (e.type === 'dragover') {
-      e.dataTransfer.dropEffect = 'copy';
-      setOver(true);
-      return;
-    }
-    setOver(false);
-    const [first, second] = e.dataTransfer.files;
+  const drop = ([first, second]: File[]) => {
     if (busy) setError('Wait until the first file is uploaded, then drop the next one.');
     else if (second) setError('Drop one file at a time. Nothing was uploaded.');
     else if (first) void upload(first);
-  });
-  useEffect(() => {
-    const stop = new AbortController();
-    for (const type of ['dragover', 'dragleave', 'drop'] as const)
-      window.addEventListener(type, (e) => onDrag(e), { signal: stop.signal });
-    return () => stop.abort();
-  }, []);
+  };
   return (
     <>
-      {over && (
-        <div className="ak-fade pointer-events-none fixed inset-x-3 top-19 bottom-3 z-20 grid place-items-center rounded-lg border-2 border-dashed border-primary bg-primary-light/95 px-6 text-center lg:left-67">
-          <div className="flex flex-col items-center gap-2">
-            <span className="grid size-14 place-items-center rounded-full bg-canvas text-primary shadow-card">
-              <Upload size={24} strokeWidth={1.75} aria-hidden />
-            </span>
-            <p className="mt-1 text-md font-semibold text-primary-pressed">Drop the file to upload it</p>
-            <p className="text-sm text-body">Filed under {company ? company.name : 'the whole workspace'}</p>
-          </div>
-        </div>
-      )}
+      <DropFiles
+        enabled={can('documents.upload') && !remove}
+        title="Drop the file to upload it"
+        note={`Filed under ${company ? company.name : 'the whole workspace'}`}
+        onFiles={drop}
+      />
       <PageHeader
         title="Documents"
         description={

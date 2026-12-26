@@ -3,14 +3,18 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { jwtVerify } from 'jose';
 
-/** Where each hosted tool's files are, and which of them may be served. A new static tool is one more line. */
+const folder = (path: string) => resolve(/* turbopackIgnore: true */ process.cwd(), '../..', path);
+const TOOL_01 = folder('statement-to-tally');
+/** Where each hosted tool's files are, and which of them may be served. A new static tool is one more entry. */
 export const hostedTools = new Map([
+  ['statement-to-tally', [{ root: TOOL_01, allow: /^(index\.html|(css|js|data|lib)\/[\w./-]+)$/ }]],
   [
-    'statement-to-tally',
-    {
-      root: resolve(/* turbopackIgnore: true */ process.cwd(), '../../statement-to-tally'),
-      allow: /^(index\.html|(css|js|data|lib)\/[\w./-]+)$/,
-    },
+    // The page of this tool belongs to the app. The frame only reads and shows the documents.
+    'invoice-to-accounting',
+    [
+      { root: folder('tools/document-reader'), allow: /^(index\.html|reader\.js)$/ },
+      { root: TOOL_01, allow: /^lib\/(pdf(\.worker)?\.min\.js|tesseract\/[\w.-]+)$/ },
+    ],
   ],
 ]);
 
@@ -67,8 +71,8 @@ export async function serveToolFile(req: Request, ticket: string, path: string[]
   } catch {
     return null;
   }
-  const tool = hostedTools.get(slug);
-  if (!tool || !tool.allow.test(rel) || rel.includes('..')) return null;
+  const tool = hostedTools.get(slug)?.find((t) => t.allow.test(rel));
+  if (!tool || rel.includes('..')) return null;
   const file = join(/* turbopackIgnore: true */ tool.root, rel);
   if (!file.startsWith(tool.root + sep)) return null;
   let data: Uint8Array;

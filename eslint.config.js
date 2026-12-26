@@ -10,7 +10,10 @@ export default tseslint.config(
   },
   {
     // Browser code must never reach server-only packages.
-    files: ['apps/{website,app,admin}/**/*.{ts,tsx}', 'packages/{ui,design-tokens,contracts}/**/*.{ts,tsx}'],
+    files: [
+      'apps/{website,app,admin}/**/*.{ts,tsx}',
+      'packages/{accounting,ui,design-tokens,contracts}/**/*.{ts,tsx}',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',

@@ -1,8 +1,8 @@
 # Master progress
 
-Updated 2026-12-25.
+Updated 2026-12-26.
 
-**Current phase:** 9, hardening. The production-readiness review, the interface redesign and its refinement for speed are finished. Everything that can be built safely without the owner's decisions runs locally. **Nothing is deployed, and it is not ready for production.**
+**Current phase:** accounting tools, on the branch `feature/accounting-tools`. Tool 02 is finished; Tools 03 to 06 follow one at a time. The database of `accountskit-production` has the migrations 0001 to 0004 only. **Nothing is deployed, and it is not ready for production.**
 
 | Phase | Status |
 |---|---|
@@ -13,21 +13,23 @@ Updated 2026-12-25.
 | 4 Customer app | Implemented and tested |
 | 5 Super admin | Implemented and tested. Support access is off by default; its screens are tested with it switched on |
 | 6 Tool 01 integration | Implemented and tested. Accounting engine unchanged |
+| Tool 02, Invoice to Accounting | Implemented and tested locally: [report](../testing/TOOL-02-MANUAL-TEST-REPORT.md). Needs migration 0006 in production, which needs the owner's approval. Import into a real Tally Prime untested |
 | 7 Public website | Implemented and tested. Legal pages and contact address require owner approval |
 | 8 Billing | Partially implemented: plans, entitlements and signed webhooks. No prices, provider or checkout |
 | 8 Accounting integrations | Partially implemented: sync engine only. No real adapter |
 | 9 Hardening | Partially implemented: internal review, restore drill, dependency audit, clean-environment test. No staging, load test or outside audit |
 | Environment and demo accounts | Implemented and tested locally: [environment guide](../ENVIRONMENT-SETUP.md), [demo accounts](../DEMO-ACCOUNTS.md). |
-| Hosted Supabase | Prepared and tested on Supabase's own images. **Nothing applied to the hosted project**: [readiness report](../production/PRODUCTION-READINESS-REPORT.md) |
+| Hosted Supabase | Migrations 0001 to 0004 applied on 2026-12-26 with the owner's approval. No user, no data. 0005 and later are local: [readiness report](../production/PRODUCTION-READINESS-REPORT.md) |
 | Design | Implemented and tested: [design guide](../../DESIGN.md), all three sites |
 
 ## Test status
 
-| Suite | Result on 2026-12-25 |
+| Suite | Result on 2026-12-26 |
 |---|---|
-| Unit, API, database, isolation (`npm test`) | 131 passed |
-| Browser (`npm run test:e2e`) | 43 passed, 10 of them with the demo accounts. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
-| Tool 01 | All 21 suites passed, including the owner's private statements |
+| Unit, API, database, isolation (`npm test`) | 211 passed |
+| Browser (`npm run test:e2e`) | 46 passed, 10 of them with the demo accounts. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
+| Tool 01 | All 21 suites passed on 2026-12-25, including the owner's private statements. [233 checks in a browser](../testing/TOOL-01-MANUAL-TEST-REPORT.md) |
+| Tool 02 | [58 checks in a browser](../testing/TOOL-02-MANUAL-TEST-REPORT.md) |
 | Types, lint, format, builds | Clean |
 | `npm audit` | 0 known vulnerabilities (does not cover the libraries bundled in Tool 01) |
 | New copy from GitHub, set up with the README | Works from an empty database. Browser and unit tests pass. The missing step, making the sample statements, was added to the README |
@@ -62,15 +64,19 @@ The browser tests hold limits on these sizes. On the dashboards only the chart e
 | How support checks who someone is (A-014) | Owner |
 | Staging, a load test and an outside security review | After the above |
 
-Not blockers, but the owner's: prices and payments (A-004), support access (A-005), email for invitations (A-011), financial charts (A-015), faster security rules (A-016).
+Not blockers, but the owner's: prices and payments (A-004), support access (A-005), a mail provider for invitations (A-011), financial charts (A-015), faster security rules (A-016).
 
 ## Not implemented
 
-Payments and invoices, real accounting integrations, invitations by email (the inviter shares a link), changing the sign-in email, malware scanning, a shared rate limiter, monitoring and alerts, a dark theme for the platform, charts of revenue, cash flow or profit, tools other than Tool 01.
+Payments and billing invoices, real accounting integrations, malware scanning, a shared rate limiter, monitoring and alerts, a dark theme for the platform, charts of revenue, cash flow or profit.
 
 ## Next task
 
-The database of `accountskit-production` was migrated on 2026-12-26. It holds no customers and stays closed to them. [What the owner does next](../production/PRODUCTION-READINESS-REPORT.md#what-the-owner-does-next).
+Tool 03, GST Reconciliation Assistant, then Tools 04 to 06.
+
+Tool 01 reads a stray mark on scans into a ledger name (`'SHARMA TRADERS`). Removing it changes ledger names in exports, so it waits for the owner's yes.
+
+[What the owner does next for production](../production/PRODUCTION-READINESS-REPORT.md#what-the-owner-does-next).
 
 A-013 and A-016 are ready for the owner's yes or no. After hosting is chosen, create staging with [the deployment runbook](../runbooks/deployment.md).
 

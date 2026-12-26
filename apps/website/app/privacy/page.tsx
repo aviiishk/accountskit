@@ -17,7 +17,7 @@ export default function Privacy() {
         ],
         [
           'What the service stores',
-          'Your name, email address and a protected form of your password. Your workspaces, companies, roles and invitations. Documents that you choose to upload. A log of actions, with the time and the person.',
+          'Your name, email address and a protected form of your password. Your workspaces, companies, roles and invitations. Documents that you choose to upload. Invoices that you add in Invoice to Accounting: the file, its figures, the supplier’s name and GSTIN, and the history of changes. A log of actions, with the time and the person.',
         ],
         [
           'What it does not store',
@@ -33,7 +33,7 @@ export default function Privacy() {
         ],
         [
           'How long it is kept',
-          'To be decided by the owner. At present, a deleted document is removed from storage after 30 days.',
+          'To be decided by the owner. At present, a deleted document is removed from storage after 30 days. A deleted invoice disappears from the app, but its figures and history stay in the database.',
         ],
         [
           'Your rights and legal basis',

@@ -269,7 +269,7 @@ test('an invited accountant sees the workspace but not owner controls', async ({
   await member.getByRole('button', { name: /accept|join/i }).click();
   await expect(member.getByRole('navigation', { name: 'Main' }).first()).toBeAttached();
   await member.goto('/tools');
-  await expect(member.getByRole('link', { name: /^Open/ })).toBeVisible();
+  await expect(member.getByRole('link', { name: /^Open/ }).first()).toBeVisible();
   await expect(member.getByRole('switch')).toHaveCount(0);
 });
 

@@ -1,6 +1,6 @@
 # AccountsKit
 
-A workspace for accounting tools. The first tool, **Statement to Tally**, reads a bank statement in the browser, checks every balance and writes Tally Prime XML.
+A workspace for accounting tools. **Statement to Tally** reads a bank statement in the browser, checks every balance and writes Tally Prime XML. **Invoice to Accounting** reads purchase invoices, has a person approve them, and writes Tally Prime XML or CSV.
 
 | Part | Where | What it is |
 |---|---|---|
@@ -10,7 +10,8 @@ A workspace for accounting tools. The first tool, **Statement to Tally**, reads 
 | API | `apps/api` | Hono on Node 24 |
 | Worker | `apps/worker` | Background jobs from a PostgreSQL queue |
 | Database | `supabase/migrations` | PostgreSQL, schema `ak`, row-level security on every table |
-| Tool 01 | `statement-to-tally` | The original tool, unmodified |
+| Tool 01 | `statement-to-tally` | Statement to Tally. Its accounting engine is unmodified |
+| Tool 02 | `apps/app/app/(workspace)/tools/invoice-to-accounting`, `packages/accounting`, `tools/document-reader` | Invoice to Accounting |
 
 ## Run it on your computer
 

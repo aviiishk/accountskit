@@ -93,3 +93,17 @@ it('stops the page from contacting other sites and the platform API', async () =
   expect(policy).toContain("form-action 'none'");
   expect(policy).toContain('frame-ancestors http://app.test;');
 });
+
+it('gives the invoice tool its reader and the shared libraries, and nothing else of Tool 01', async () => {
+  const token = await ticket({}, '1h', 'tool:invoice-to-accounting');
+  for (const name of ['reader.js', 'lib/pdf.min.js', 'lib/pdf.worker.min.js', 'lib/tesseract/worker.min.js'])
+    expect((await get(name, token))?.status, name).toBe(200);
+  expect(await (await get('index.html', token))!.text()).toContain('Pages of the document');
+  for (const name of [
+    'js/app/app.js',
+    'lib/../js/app/app.js',
+    'lib/xlsx.full.min.js',
+    'reader.js/../../package.json',
+  ])
+    expect(await get(name, token), name).toBeNull();
+});

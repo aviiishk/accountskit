@@ -171,7 +171,7 @@ export default function Home() {
       <Section tone="surface">
         <div className="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
           <div>
-            <Heading title="One tool today, one set-up for all of them">
+            <Heading title="Two tools today, one set-up for all of them">
               Accounts, roles and companies belong to the platform, not to a single tool. When a new tool
               arrives, your team and clients are already there.
             </Heading>
@@ -204,7 +204,8 @@ export default function Home() {
 
       <Section tone="dark">
         <Heading dark title="Careful with other people’s money">
-          Accounts are private. These are things the product does now, not promises.
+          Accounts are private. These are things the product does now, not promises. This is what happens to a
+          bank statement:
         </Heading>
         <div className="mt-14 grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr]" data-reveal>
           {(
@@ -281,8 +282,8 @@ export default function Home() {
           <div>
             <h2 className="text-xl font-bold tracking-tight">Prices are not set yet</h2>
             <p className="mt-3 max-w-xl leading-relaxed text-muted">
-              During early access a workspace includes {tool.name}, and we take no payment details. Prices
-              will be published before anyone is asked to pay.
+              During early access a workspace includes both tools, and we take no payment details. Prices will
+              be published before anyone is asked to pay.
             </p>
           </div>
           <Link href="/pricing" className={buttonClass('secondary')}>
@@ -296,7 +297,7 @@ export default function Home() {
               <More href="/help">All help topics</More>
             </div>
           </div>
-          <Faq items={FAQ.slice(0, 5)} />
+          <Faq items={FAQ.slice(0, 6)} />
         </div>
       </Section>
       <ClosingCta />

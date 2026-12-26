@@ -104,8 +104,10 @@ export function createApp({ config, pool, storage, logger, billing, mailer = nul
 
   app.use('/api/v1/*', (c, next) => {
     const upload = c.req.method === 'POST' && /^\/api\/v1\/workspaces\/[^/]+\/files$/.test(c.req.path);
+    // 200 lines with long descriptions are more than any other request holds.
+    const invoice = /^\/api\/v1\/workspaces\/[^/]+\/companies\/[^/]+\/invoices/.test(c.req.path);
     return bodyLimit({
-      maxSize: upload ? MAX_FILE_BYTES + 64 * 1024 : 64 * 1024,
+      maxSize: upload ? MAX_FILE_BYTES + 64 * 1024 : invoice ? 512 * 1024 : 64 * 1024,
       onError: (ctx) => fail(ctx as C, 413, 'TOO_LARGE', 'This is too large.'),
     })(c, next);
   });
@@ -434,6 +436,61 @@ export function createApp({ config, pool, storage, logger, billing, mailer = nul
     const ws = uuid(c, 'ws'),
       file = uuid(c, 'file');
     await run(c, (db) => core.deleteFile(db, ws, file));
+    return c.body(null, 204);
+  });
+
+  // ---- Invoice to Accounting: every service call checks the tool, the company and the permission
+  const I = '/api/v1/workspaces/:ws/companies/:company';
+  const place = (c: C) => [uuid(c, 'ws'), uuid(c, 'company')] as const;
+  app.get(`${I}/invoice-settings`, async (c) =>
+    c.json(await run(c, (db) => core.getLedgerSettings(db, ...place(c)))),
+  );
+  app.put(`${I}/invoice-settings`, async (c) => {
+    const at = place(c),
+      b = await body(c, s.ledgerSettings);
+    await run(c, (db, a) => core.saveLedgerSettings(db, a, ...at, b));
+    return c.body(null, 204);
+  });
+  app.get(`${I}/invoices`, async (c) => {
+    const q = query(c, s.invoiceQuery);
+    return c.json(await run(c, (db) => core.listInvoices(db, ...place(c), q)));
+  });
+  app.post(`${I}/invoices`, async (c) => {
+    const at = place(c),
+      b = await body(c, s.createInvoice);
+    return c.json(await run(c, (db, a) => core.addInvoice(db, a, ...at, b)), 201);
+  });
+  app.post(`${I}/invoices/export`, async (c) => {
+    const at = place(c),
+      b = await body(c, s.exportInvoices);
+    return c.json(await run(c, (db, a) => core.exportInvoiceFiles(db, a, ...at, b)));
+  });
+  app.get(`${I}/invoices/:invoice`, async (c) =>
+    c.json(await run(c, (db) => core.getInvoice(db, ...place(c), uuid(c, 'invoice')))),
+  );
+  app.put(`${I}/invoices/:invoice`, async (c) => {
+    const at = place(c),
+      invoice = uuid(c, 'invoice'),
+      b = await body(c, s.updateInvoice);
+    return c.json(await run(c, (db, a) => core.saveInvoice(db, a, ...at, invoice, b)));
+  });
+  app.post(`${I}/invoices/:invoice/approve`, async (c) => {
+    const at = place(c),
+      invoice = uuid(c, 'invoice'),
+      b = await body(c, s.approveInvoice);
+    return c.json(await run(c, (db, a) => core.approve(db, a, ...at, invoice, b)));
+  });
+  app.post(`${I}/invoices/:invoice/reopen`, async (c) => {
+    const at = place(c),
+      invoice = uuid(c, 'invoice'),
+      b = await body(c, s.reopenInvoice);
+    await run(c, (db, a) => core.reopen(db, a, ...at, invoice, b.version));
+    return c.body(null, 204);
+  });
+  app.delete(`${I}/invoices/:invoice`, async (c) => {
+    const at = place(c),
+      invoice = uuid(c, 'invoice');
+    await run(c, (db, a) => core.removeInvoice(db, a, ...at, invoice));
     return c.body(null, 204);
   });
 

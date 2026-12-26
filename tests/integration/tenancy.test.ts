@@ -48,6 +48,9 @@ describe('workspace isolation through the API', () => {
       ['POST', `/files/${fileB}/download`],
       ['GET', `/files/${fileB}/content?token=x.1.y`],
       ['DELETE', `/files/${fileB}`],
+      ['GET', `/companies/${B.company}/invoices`],
+      ['GET', `/companies/${B.company}/invoice-settings`],
+      ['POST', `/companies/${B.company}/invoices/export`, { ids: 'approved', format: 'csv' }],
     ];
     for (const [method, path, json] of calls) {
       const r = await p.call(A.owner, method, `/workspaces/${B.id}${path}`, json);

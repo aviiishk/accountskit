@@ -30,7 +30,7 @@ export default function Workspaces() {
           </Button>
         }
       />
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {me.workspaces.map((w) => (
           <li key={w.id}>
             <Card className={w.id === ws.id ? 'border-primary!' : ''}>
@@ -42,7 +42,7 @@ export default function Workspaces() {
                 {CUSTOMER_ROLES[w.role].name} · {w.companies.length}{' '}
                 {w.companies.length === 1 ? 'company' : 'companies'}
               </p>
-              <div className="mt-4 flex min-h-11 items-center gap-2">
+              <div className="mt-4 flex min-h-11 flex-wrap items-center gap-2">
                 {w.id === ws.id ? (
                   <>
                     <span className="text-sm font-semibold text-primary-pressed">Current workspace</span>

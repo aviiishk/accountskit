@@ -14,6 +14,7 @@ const config: NextConfig = {
   agentRules: false, // no AGENTS.md files written into the project by `next dev`
   experimental: { agentUpgrade: false }, // the same
   transpilePackages: [
+    '@accountskit/accounting',
     '@accountskit/ui',
     '@accountskit/auth',
     '@accountskit/config',
@@ -30,6 +31,7 @@ const config: NextConfig = {
       `${TOOL}/js/**`,
       `${TOOL}/data/**`,
       `${TOOL}/lib/**`,
+      '../../tools/document-reader/**',
     ],
   },
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],

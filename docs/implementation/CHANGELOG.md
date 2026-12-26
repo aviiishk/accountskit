@@ -81,3 +81,22 @@ Nothing was applied to the hosted project. [Audit](../production/SUPABASE-PRODUC
 - Fixed: after a restore, the list of migrations was open to Supabase's public roles.
 - Backups no longer hold open sessions. All parts show the same moment, and a manifest has checksums and row counts.
 - `npm run db:rehearse-restore` proves it: same user ids, passwords, two-step codes, workspaces and companies.
+
+### Platform gaps closed
+
+- Invitations are emailed when the platform has a mail server. The link to share stays.
+- People can change their sign-in address, confirmed from both mailboxes, and can leave a workspace (migration 0005, on local databases only).
+- Documents can be searched and filtered by company.
+
+### Tool 01, tested in a browser
+
+- [233 checks with synthetic statements](../testing/TOOL-01-MANUAL-TEST-REPORT.md). The accounting engine was not changed.
+- Fixed: a progress bar stayed on the screen after an error. New: the tool can use the full width.
+
+### Tool 02: Invoice to Accounting
+
+- Reads purchase invoices from PDFs, scans and photos in the browser, and stores them for review. New migration 0006, on local databases only.
+- The document stands beside the figures. Doubtful fields have to be compared, and sums have to match, before an invoice can be approved. The server and the database check it again.
+- Duplicates, corrections with a history, ledger names for each company, entry by hand, Tally XML and CSV.
+- [58 checks in a browser](../testing/TOOL-02-MANUAL-TEST-REPORT.md). It makes no claim about GST law, and the import into a real Tally Prime is untested.
+- Fixed: lists could show their old state when a person came back to them.

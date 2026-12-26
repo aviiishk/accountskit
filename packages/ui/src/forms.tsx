@@ -221,7 +221,7 @@ export function MiniSelect({
     <select
       aria-label={label}
       className={cx(
-        'h-11 rounded-full border border-hairline bg-canvas pr-9 pl-4 text-sm text-ink ak-select',
+        'h-11 max-w-full rounded-full border border-hairline bg-canvas pr-9 pl-4 text-sm text-ink ak-select',
         className,
       )}
       {...rest}

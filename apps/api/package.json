@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@accountskit/accounting": "0.1.0",
     "@accountskit/config": "0.1.0",
     "@accountskit/contracts": "0.1.0",
     "@accountskit/database": "0.1.0",

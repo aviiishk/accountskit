@@ -8,7 +8,7 @@ import { APP, SITE, TOOLS } from '@/lib/content';
 import './globals.css';
 
 const description =
-  'A workspace of accounting tools. The first one turns bank statements into Tally vouchers, in your browser, with every balance checked.';
+  'A workspace of accounting tools. They turn bank statements and purchase invoices into Tally vouchers, with every sum checked.';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: { default: 'AccountsKit: bank statements into Tally vouchers', template: '%s | AccountsKit' },

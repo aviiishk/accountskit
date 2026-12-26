@@ -25,7 +25,9 @@ The source is `packages/contracts`. A test fails if the database catalog differs
 | `billing.read` | Yes | Yes | - | - | Yes | - |
 | `audit.read` | Yes | Yes | - | - | Yes | - |
 
-Company admins and accountants can be limited to chosen companies. The limit applies to companies, documents and tool launches.
+Company admins and accountants can be limited to chosen companies. The limit applies to companies, documents, invoices and tool launches.
+
+Invoices use the same permissions: `documents.read` to look, `tools.launch` to add, correct, approve, export, delete and set ledger names. Invoice to Accounting must also be on for the workspace.
 
 ## Platform roles
 

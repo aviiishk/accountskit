@@ -5,6 +5,7 @@ const PAGES = [
   '/',
   '/tools',
   '/tools/statement-to-tally',
+  '/tools/invoice-to-accounting',
   '/features',
   '/pricing',
   '/about',

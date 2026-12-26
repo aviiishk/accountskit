@@ -72,6 +72,56 @@ export const TOOLS: ToolPage[] = [
       'Rules and saved layouts stay in your browser. Export them to use them on another computer.',
     ],
   },
+  {
+    slug: 'invoice-to-accounting',
+    name: 'Invoice to Accounting',
+    icon: 'receipt',
+    category: 'Accounting',
+    line: 'Purchase invoice in, Tally voucher out.',
+    summary:
+      'Reads purchase invoices from PDFs, scans and photos, shows each figure beside the document, and exports what you approve to Tally Prime or CSV.',
+    facts: [
+      [
+        'The sums are checked',
+        'Quantity times price, lines, taxable amount, CGST, SGST or IGST, round-off and total are added up again. An invoice that does not add up cannot be approved.',
+      ],
+      [
+        'Doubts are shown, not hidden',
+        'A field that was hard to read is marked, and you compare it with the document before you approve. Choose any field to see where it stands on the page.',
+      ],
+      [
+        'The same bill, noticed',
+        'If a file, or a supplier’s invoice number, is already there, you are told before it is booked twice.',
+      ],
+      [
+        'GSTIN check digit',
+        'The form of each GSTIN is checked, and whether its state fits the kind of tax charged.',
+      ],
+      [
+        'Booked your way',
+        'Choose the ledgers for purchases, taxes and round-off for each company, and change them for one invoice or one line.',
+      ],
+      [
+        'A history for each invoice',
+        'Who added, corrected, approved and exported it, with the old and new values.',
+      ],
+    ],
+    steps: [
+      ['Add the invoices', 'PDF, PNG or JPG, several at a time. Or type one in by hand.'],
+      ['Review and approve', 'The document stands beside the figures. Correct what is wrong and approve.'],
+      [
+        'Export',
+        'Download two XML files for Tally Prime, ledgers first and then vouchers, or CSV files for a spreadsheet.',
+      ],
+    ],
+    limits: [
+      'The invoices you add are stored in your workspace, so that colleagues can review them. Statement to Tally works differently: it keeps the file on your computer.',
+      'A GSTIN is checked for its form only. Nobody asks the GST portal whether it is active or belongs to the supplier.',
+      'It prepares entries. It does not decide whether input tax credit is allowed, and it files nothing.',
+      'It reads printed invoices in English. Handwriting is not read.',
+      'A file can have up to 20 pages and 10 MB. A PDF with a password has to be unlocked first.',
+    ],
+  },
 ];
 
 export const FEATURES: { title: string; body: string; points: string[] }[] = [
@@ -108,7 +158,7 @@ export const FEATURES: { title: string; body: string; points: string[] }[] = [
     points: [
       'Visible to owners, admins and auditors',
       'Shows actions by AccountsKit staff too',
-      'Never contains statement contents',
+      'Never contains figures from statements or invoices',
     ],
   },
 ];
@@ -117,6 +167,10 @@ export const FAQ: [string, string][] = [
   [
     'Is my bank statement uploaded?',
     'No. Statement to Tally reads the file inside your browser. AccountsKit records that the tool was opened, by whom and for which company, but not what the statement says.',
+  ],
+  [
+    'And my invoices?',
+    'Yes, those are. Invoice to Accounting stores the document and its figures in your workspace, so that a colleague can check them later. Only members with access to that company can open them.',
   ],
   [
     'Which banks work?',

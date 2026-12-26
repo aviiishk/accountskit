@@ -13,7 +13,7 @@ const BELIEFS: [string, string][] = [
   ],
   [
     'Data should travel as little as possible',
-    'If work can be done in your browser, it is. That is why statements are not uploaded.',
+    'If work can be done in your browser, it is. That is why statements are not uploaded. Invoices are, because a team reviews them together.',
   ],
   [
     'Say what is true today',

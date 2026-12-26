@@ -6,8 +6,20 @@ const TOPICS: [string, string][] = [
     'Open My Tools, choose Statement to Tally and drop in the statement. Check the balance summary, set the ledgers, then download the ledgers file and the vouchers file. In Tally Prime, import the ledgers first and the vouchers second.',
   ],
   [
+    'How do I book a purchase invoice?',
+    'Open My Tools, choose Invoice to Accounting and add the PDFs or photos. Open each invoice, compare the marked fields with the document, correct what is wrong and approve it. Then export the approved invoices to Tally or CSV. In Tally Prime, import the ledgers first and the vouchers second.',
+  ],
+  [
+    'I approved an invoice with a mistake',
+    'Open it, choose Correct it, make the change, approve it and export it again. It keeps its voucher ID. Check in Tally that the earlier voucher was replaced and not added twice.',
+  ],
+  [
+    'Does AccountsKit check a GSTIN with the government?',
+    'No. It checks the form and the last character, and whether the state fits the tax charged. It does not know whether the number is active or whose it is.',
+  ],
+  [
     'Are my bank statements uploaded?',
-    'No. Statement to Tally reads them inside your browser. AccountsKit records that the tool was opened, by whom and for which company, but not what was in the statement.',
+    'No. Statement to Tally reads them inside your browser. AccountsKit records that the tool was opened, by whom and for which company, but not what was in the statement. Invoices are different: Invoice to Accounting stores the file and its figures in your workspace, for members with access to that company.',
   ],
   [
     'Where are my mapping rules kept?',

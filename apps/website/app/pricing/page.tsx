@@ -22,6 +22,7 @@ export default function Pricing() {
               <Points
                 items={[
                   'Statement to Tally',
+                  'Invoice to Accounting',
                   'Several companies in one workspace',
                   'Team members with six roles',
                   'Document storage',
@@ -37,7 +38,7 @@ export default function Pricing() {
               We take no card or bank details now, so nothing can be charged automatically.
             </p>
             <p className="leading-relaxed">
-              You can export your statement rules and download your documents at any time.
+              You can export your statement rules and invoices, and download your documents, at any time.
             </p>
           </div>
         </div>

@@ -85,7 +85,8 @@ export function usePages<T>(path: string | null) {
         ? null
         : `${path}${path.includes('?') ? '&' : '?'}limit=25${i > 0 ? `&cursor=${encodeURIComponent(previous!.nextCursor!)}` : ''}`,
     load,
-    { ...settings, revalidateFirstPage: false },
+    // Coming back to a list shows it at once and then asks again: something may have changed on the page in between.
+    { ...settings, revalidateFirstPage: false, revalidateOnMount: true },
   );
   return {
     items: r.data?.flatMap((p) => p.items),

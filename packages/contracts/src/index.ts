@@ -3,3 +3,4 @@ export * from './permissions.ts';
 export * from './notifications.ts';
 export * from './schemas.ts';
 export * from './responses.ts';
+export * from './invoices.ts';

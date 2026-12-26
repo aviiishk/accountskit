@@ -38,6 +38,17 @@ const REFUSED: Record<Exclude<ToolState, 'available'>, [number, string]> = {
   no_permission: [403, 'Your role does not allow you to open this tool.'],
 };
 
+/** For the routes of a tool that keeps its records on the server: the same checks as a launch, without counting one. */
+export async function requireTool(db: Db, ws: string, slug: string, company: string): Promise<void> {
+  await requireWorkspace(db, ws, 'tools.read');
+  const tool = await one<Row>(db, SELECT + ' and t.slug = $2', [ws, slug]);
+  if (!tool) throw notFound();
+  const state = stateOf(tool);
+  if (state !== 'available')
+    throw new AppError(REFUSED[state][0], 'TOOL_' + state.toUpperCase(), REFUSED[state][1]);
+  await requireCompany(db, ws, company, 'tools.launch');
+}
+
 /** Every launch checks the tool, its lifecycle, installation, entitlement, permission and company again. */
 export async function launchTool(
   db: Db,

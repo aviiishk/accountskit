@@ -32,7 +32,14 @@ try {
       [spaces, people],
     );
     await db.query('alter table ak.audit_events enable trigger audit_append_only');
+    // The lines of an approved invoice are locked, also for the owner.
+    await db.query('alter table ak.invoice_lines disable trigger guard');
+    await db.query('delete from ak.invoice_lines where workspace_id = any($1)', [spaces]);
+    await db.query('alter table ak.invoice_lines enable trigger guard');
     for (const table of [
+      'invoice_events',
+      'invoices',
+      'invoice_settings',
       'tool_usage_events',
       'files',
       'entitlement_overrides',

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Document</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #f1f5f9;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        color: #475569;
+      }
+      main {
+        padding: 12px;
+        display: grid;
+        gap: 12px;
+      }
+      .page {
+        position: relative;
+        margin: 0 auto;
+        background: #fff;
+        box-shadow: 0 1px 3px rgb(15 23 42 / 0.2);
+      }
+      .page canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .mark {
+        position: absolute;
+        border: 2px solid #2563eb;
+        background: rgb(37 99 235 / 0.14);
+        border-radius: 3px;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="pages" tabindex="0" aria-label="Pages of the document"></main>
+    <script src="lib/pdf.min.js"></script>
+    <script src="lib/tesseract/tesseract.min.js"></script>
+    <script src="reader.js"></script>
+  </body>
+</html>

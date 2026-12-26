@@ -7,6 +7,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@accountskit/accounting": "0.1.0",
     "@accountskit/contracts": "0.1.0",
     "@accountskit/database": "0.1.0",
     "zod": "^4.6.7"

@@ -185,7 +185,9 @@ describe('invitations', () => {
 describe('tool launch', () => {
   const launch = (u: TestUser) =>
     p.call(u, 'POST', at('/tools/statement-to-tally/launch'), { companyId: W.company });
-  const state = async () => (await p.call(accountant, 'GET', at('/tools'))).body[0].state;
+  const state = async () =>
+    (await p.call(accountant, 'GET', at('/tools'))).body.find((t: any) => t.slug === 'statement-to-tally')
+      .state;
   it('checks lifecycle, installation, entitlement and company on every launch', async () => {
     const ok = await launch(accountant);
     expect([ok.status, ok.body.entryRoute]).toEqual([200, '/tools/statement-to-tally']);

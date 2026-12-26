@@ -54,6 +54,41 @@ beforeAll(async () => {
     await p.call(w.owner, 'POST', `/workspaces/${w.id}/tools/statement-to-tally/launch`, {
       companyId: w.company,
     });
+    const books = `/workspaces/${w.id}/companies/${w.company}`;
+    const line = {
+      description: 'x',
+      hsn: null,
+      quantity: null,
+      unit: null,
+      unitPrice: null,
+      amount: 100,
+      gstRate: null,
+      ledger: null,
+    };
+    const none = {
+      supplierGstin: null,
+      buyerGstin: null,
+      dueDate: null,
+      placeOfSupply: null,
+      supplierLedger: null,
+      purchaseLedger: null,
+      note: null,
+    };
+    const tax = { cgst: 0, sgst: 0, igst: 0, cess: 0, roundOff: 0 };
+    const data = {
+      ...none,
+      ...tax,
+      supplierName: 'S',
+      invoiceNumber: '1',
+      invoiceDate: '2026-12-01',
+      currency: 'INR',
+      lines: [line],
+      taxable: 100,
+      total: 100,
+    };
+    await p.call(w.owner, 'POST', `${books}/invoices`, { fileId: null, data, reading: {} });
+    const names = (await p.call(w.owner, 'GET', `${books}/invoice-settings`)).body;
+    await p.call(w.owner, 'PUT', `${books}/invoice-settings`, names);
     const limited = await p.join(w, 'accountant'); // also leaves a notification for the owner
     await p.call(w.owner, 'PATCH', `/workspaces/${w.id}/members/${await p.memberId(w, limited)}`, {
       companyIds: [w.company],
@@ -107,6 +142,10 @@ const EVERY_MEMBER = [
   'companies',
   'files',
   'integrations',
+  'invoice_events',
+  'invoice_lines',
+  'invoice_settings',
+  'invoices',
   'memberships',
   'subscriptions',
   'sync_runs',
@@ -151,14 +190,16 @@ describe('roles and tables', () => {
       'files',
       'integrations',
       'invitations',
+      'invoices',
       'memberships',
       'tool_installations',
       'workspaces',
     ];
     const expected: Record<string, string[]> = {
-      owner: [...manager, 'notifications'].sort(),
+      // Ledger names can only be saved under one's own name, and here the owner saved them last.
+      owner: [...manager, 'notifications', 'invoice_settings'].sort(),
       admin: manager,
-      accountant: [],
+      accountant: ['invoices'],
       viewer: [],
     };
     for (const [role, own] of Object.entries(expected)) {
@@ -168,10 +209,21 @@ describe('roles and tables', () => {
   });
   it('never shows platform staff the documents or private messages of a customer', async () => {
     const seen = await visible(people['superAdmin']!, B.id);
-    for (const t of ['files', 'notifications', 'invitations', 'membership_companies'])
+    for (const t of [
+      'files',
+      'notifications',
+      'invitations',
+      'membership_companies',
+      'invoices',
+      'invoice_lines',
+      'invoice_events',
+      'invoice_settings',
+    ])
       expect(seen).not.toContain(t);
     expect(seen).toContain('workspaces'); // the test does look with real platform permissions
-    expect(await visible(people['support']!, B.id)).not.toContain('files');
+    const support = await visible(people['support']!, B.id);
+    for (const t of ['files', 'invoices', 'invoice_lines', 'invoice_events', 'invoice_settings'])
+      expect(support).not.toContain(t);
     // The one table is the switch that turns a tool on or off for a workspace, which is an audited admin action.
     expect(await changeable(people['superAdmin']!, B.id)).toEqual(['tool_installations']);
     expect(await changeable(people['support']!, B.id)).toEqual([]);
