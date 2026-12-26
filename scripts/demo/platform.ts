@@ -37,6 +37,9 @@ export function openPlatform({ config }: DemoTarget) {
       if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${json?.error?.message ?? ''}`);
       return json as T;
     },
+    /** The content of a document, from the signed path that the API gives. */
+    text: async (token: string, path: string) =>
+      (await app.request(path, { headers: { authorization: `Bearer ${token}` } })).text(),
     close: () => pool.end(),
   };
 }

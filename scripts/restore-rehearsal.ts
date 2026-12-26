@@ -10,13 +10,14 @@
  */
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import pg from 'pg';
 import { loadApiConfig } from '../packages/config/src/index.ts';
 import { migrate, prepareRoles } from '../packages/database/src/index.ts';
 import { backup } from './backup.ts';
+import { copyDocuments, restoreDocuments, verifyDocuments } from './backup-documents.ts';
 import type { DemoTarget } from './demo/guard.ts';
 import { openPlatform } from './demo/platform.ts';
 import { totp } from './demo/totp.ts';
@@ -57,7 +58,7 @@ const firstLine = async (address: string, sql: string) => {
 };
 
 /** A Postgres and an Auth server, as in a hosted project. */
-async function project(letter: string) {
+async function project(letter: string, folder: string) {
   const name = `${id}-${letter}`;
   const owner = secret();
   const jwt = secret();
@@ -116,6 +117,7 @@ async function project(letter: string) {
       SIGNING_SECRET: secret(),
       TOOL_TICKET_SECRET: secret(),
       APP_ORIGIN: 'http://app.test',
+      FILE_STORAGE_DIR: join(folder, `store-${letter}`),
     });
   return {
     address: at('postgres', owner),
@@ -149,7 +151,7 @@ const refused = (work: Promise<unknown>) =>
   );
 
 async function rehearse(folder: string) {
-  const [old, fresh] = await Promise.all([project('old'), project('new')]);
+  const [old, fresh] = await Promise.all([project('old', folder), project('new', folder)]);
   say(`Two projects are running (${POSTGRES}, ${AUTH})\n`);
   await migrate(old.address);
   const db = new pg.Client({ connectionString: old.address });
@@ -191,6 +193,10 @@ async function rehearse(folder: string) {
     companyIds: [one],
   });
   await made(accountant, '/invitations/accept', { token: invitation.url.split('#')[1] });
+  const words = `Statement of ${ws}`; // made up
+  const form = new FormData();
+  form.set('file', new File([words], 'statement.txt', { type: 'text/plain' }));
+  const upload = await api.call<{ id: string }>(owner.token, 'POST', `/workspaces/${ws}/files`, form);
   const factor = (await old.auth('/factors', { factor_type: 'totp', friendly_name: 'phone' }, owner.token))
     .body;
   const strong = await code(old, owner.token, factor.id, factor.totp.secret);
@@ -198,26 +204,38 @@ async function rehearse(folder: string) {
   owner.refresh = strong.body.refresh_token;
   await api.call(owner.token, 'PUT', '/me/two-step', { enabled: true });
   for (const p of people) p.access = access(await api.call<Me>(p.token, 'GET', '/me'));
-  await api.close();
   const hashes = await firstLine(old.address, `select array_agg(encrypted_password) as list from auth.users`);
 
   // ---- backup and restore, with the same functions as the commands
-  const saved = (await backup(old.address, say, folder))!;
+  const passphrase = secret();
+  const saved = (await backup(old.address, say, folder, passphrase))!;
+  const copies = join(folder, 'documents');
+  const copied = await copyDocuments(old.address, api.storage, copies, passphrase);
+  const again = await copyDocuments(old.address, api.storage, copies, passphrase);
+  check('the document is copied once', copied.fresh === 1 && again.fresh === 0 && again.known === 1);
+  await api.close();
+  check('every file of the backup is encrypted', sealed([saved, copies], [words, owner.email]));
+  check('the copy of the document can be opened', verifyDocuments(copies, passphrase) === 1);
+  const locked = await refused(restore(fresh.address, saved, undefined, fresh.passwords, say, secret()));
+  check('a wrong passphrase is refused', /passphrase is wrong/.test(locked));
   const first = await refused(
-    restore(fresh.address, saved, undefined, { ak_api: fresh.passwords.ak_api }, say),
+    restore(fresh.address, saved, undefined, { ak_api: fresh.passwords.ak_api }, say, passphrase),
   );
   check('a restore without both role passwords is refused', /must be set/.test(first));
   const list = join(saved, 'manifest.json');
   const manifest = readFileSync(list, 'utf8');
   writeFileSync(list, manifest.replace(/("authVersion": ")\d/, '$19'));
-  const older = await refused(restore(fresh.address, saved, undefined, fresh.passwords, say));
+  const older = await refused(restore(fresh.address, saved, undefined, fresh.passwords, say, passphrase));
   check('a project with an older Supabase Auth is refused', /Auth is older/.test(older));
   writeFileSync(list, manifest);
-  await restore(fresh.address, saved, undefined, fresh.passwords, say);
+  await restore(fresh.address, saved, undefined, fresh.passwords, say, passphrase);
   say('');
 
   // ---- the new project
   const next = fresh.api();
+  const put = await restoreDocuments(fresh.address, next.storage, copies, passphrase);
+  const twice = await restoreDocuments(fresh.address, next.storage, copies, passphrase);
+  check('the document is in the new storage, also after a second run', put.done === 1 && twice.done === 1);
   for (const p of people) {
     const label = p.email.split('@')[0]!;
     const r = await fresh.signIn(p.email, p.password);
@@ -229,6 +247,12 @@ async function rehearse(folder: string) {
       const full = await code(fresh, token, factor.id, factor.totp.secret);
       check('owner: the old authenticator still works', full.status === 200);
       token = full.body.access_token;
+      const link = await next.call<{ path: string }>(
+        token,
+        'POST',
+        `/workspaces/${ws}/files/${upload.id}/download`,
+      );
+      check('owner opens the old document', (await next.text(token, link.path)) === words);
     }
     const me = access(await next.call<Me>(token, 'GET', '/me'));
     check(`${label} has the same user id, workspaces, role and companies`, me === p.access);
@@ -269,12 +293,16 @@ async function rehearse(folder: string) {
   // ---- what must not work
   check(
     'a second restore over existing data is refused',
-    /already holds/.test(await refused(restore(fresh.address, saved, undefined, fresh.passwords))),
+    /already holds/.test(
+      await refused(restore(fresh.address, saved, undefined, fresh.passwords, () => {}, passphrase)),
+    ),
   );
-  appendFileSync(join(saved, 'ak.dump'), 'x');
+  appendFileSync(join(saved, 'ak.dump.enc'), 'x');
   check(
     'a damaged file is refused',
-    /ak\.dump is damaged/.test(await refused(restore(fresh.address, saved, undefined, fresh.passwords))),
+    /ak\.dump\.enc: .*damaged/.test(
+      await refused(restore(fresh.address, saved, undefined, fresh.passwords, () => {}, passphrase)),
+    ),
   );
   const output = said.join('\n') + readFileSync(join(saved, 'manifest.json'), 'utf8');
   const hidden = [
@@ -283,6 +311,17 @@ async function rehearse(folder: string) {
     ...[factor.totp.secret, ...old.secrets, ...fresh.secrets],
   ];
   check('no password, hash, token or address in the output', !hidden.some((h) => output.includes(h)));
+}
+/** Whether no file below these folders shows any of the words. The manifest is open and holds none. */
+function sealed(folders: string[], words: string[]) {
+  const files = folders.flatMap((f) =>
+    readdirSync(f, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()),
+  );
+  const open = files.filter((f) => {
+    const content = readFileSync(join(f.parentPath, f.name));
+    return words.some((w) => content.includes(w)) || (f.name !== 'manifest.json' && !f.name.endsWith('.enc'));
+  });
+  return files.length > 4 && !open.length;
 }
 /** The restored database also accepts new data: ids and counters continue. */
 async function addMore(api: ReturnType<Project['api']>, token: string) {

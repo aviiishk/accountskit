@@ -5,10 +5,9 @@
  *   node --env-file=<file of the new project> scripts/restore.ts <backup folder> --project <ref of the new project>
  *
  * The file needs MIGRATION_DATABASE_URL, AK_API_DB_PASSWORD and AK_WORKER_DB_PASSWORD. Everybody has to sign in again.
- * Stored documents, and the settings of the project, are not in a backup: see docs/runbooks/database-restore.md.
+ * An encrypted backup also needs BACKUP_PASSPHRASE. Stored documents come after it, with `restore-documents.ts`. The settings
+ * of the project are not in a backup: see docs/runbooks/database-restore.md.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
 import { hostedDatabase } from '../packages/config/src/index.ts';
@@ -18,37 +17,10 @@ import {
   prepareRoles,
   type RolePasswords,
 } from '../packages/database/src/index.ts';
+import { openBackup } from './backup-seal.ts';
 import { refusal } from './migrate.ts';
-import {
-  authVersion,
-  checksum,
-  countRows,
-  FILES,
-  isLocalDatabase,
-  pgTools,
-  type Manifest,
-} from './pg-tools.ts';
-
-/** The manifest of a backup whose files are complete and unchanged. */
-export function readBackup(folder: string): Manifest {
-  let manifest: Manifest;
-  try {
-    manifest = JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')) as Manifest;
-  } catch {
-    throw new Error('This folder has no readable manifest.json, so it is not a backup of db:backup.');
-  }
-  if (manifest.version !== 1) throw new Error('The backup was made by another version of db:backup.');
-  for (const file of FILES) {
-    let found = '';
-    try {
-      found = checksum(join(folder, file));
-    } catch {
-      throw new Error(`${file} is missing.`);
-    }
-    if (found !== manifest.files[file]) throw new Error(`${file} is damaged or was changed.`);
-  }
-  return manifest;
-}
+export { readBackup } from './pg-tools.ts';
+import { authVersion, countRows, FILES, isLocalDatabase, pgTools, type Manifest } from './pg-tools.ts';
 
 /** Why this must not run, or null. */
 export function restoreRefusal(
@@ -86,8 +58,24 @@ export async function restore(
   project: string | undefined,
   passwords: RolePasswords,
   log: (line: string) => void = () => {},
+  passphrase?: string,
 ): Promise<void> {
-  const manifest = readBackup(folder);
+  const opened = openBackup(folder, passphrase);
+  try {
+    await restoreOpen(address, opened.folder, opened.manifest, project, passwords, log);
+  } finally {
+    opened.close();
+  }
+}
+
+async function restoreOpen(
+  address: string,
+  folder: string,
+  manifest: Manifest,
+  project: string | undefined,
+  passwords: RolePasswords,
+  log: (line: string) => void,
+): Promise<void> {
   const why = restoreRefusal(address, project, passwords, manifest.source);
   if (why) throw new Error(`Nothing was changed: ${why}`);
   const run = pgTools(address, folder);
@@ -147,8 +135,8 @@ async function main() {
     ak_api: process.env['AK_API_DB_PASSWORD'],
     ak_worker: process.env['AK_WORKER_DB_PASSWORD'],
   };
-  await restore(address, folder, values.project, passwords, console.log);
-  console.log('\nRestored. Everybody has to sign in again. Stored documents need their own copy.');
+  await restore(address, folder, values.project, passwords, console.log, process.env['BACKUP_PASSPHRASE']);
+  console.log('\nRestored. Everybody has to sign in again. Next: scripts/restore-documents.ts.');
   if (!isLocalDatabase(address)) console.log('Next: docs/runbooks/database-restore.md, step 5.');
 }
 if (import.meta.main)

@@ -2,7 +2,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import type pg from 'pg';
 import { isLocal } from '../packages/config/src/index.ts';
@@ -80,8 +80,31 @@ export interface Manifest {
   authVersion: string;
   files: Record<string, string>;
   rows: Record<string, number>;
+  /** The files are encrypted. The checksums are those of the files inside. */
+  sealed?: true;
 }
 export const FILES = ['auth-data.dump', 'ak.dump', 'ak-migrations.dump'] as const;
+
+/** The manifest of a backup whose files are complete and unchanged. */
+export function readBackup(folder: string): Manifest {
+  let manifest: Manifest;
+  try {
+    manifest = JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')) as Manifest;
+  } catch {
+    throw new Error('This folder has no readable manifest.json, so it is not a backup of db:backup.');
+  }
+  if (manifest.version !== 1) throw new Error('The backup was made by another version of db:backup.');
+  for (const file of FILES) {
+    let found = '';
+    try {
+      found = checksum(join(folder, file));
+    } catch {
+      throw new Error(`${file} is missing.`);
+    }
+    if (found !== manifest.files[file]) throw new Error(`${file} is damaged or was changed.`);
+  }
+  return manifest;
+}
 
 /**
  * Tables of Supabase Auth whose rows stay behind. `schema_migrations` belongs to Supabase, and only Supabase may write
