@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
+export { invitationMail, smtpMailer, type Mail, type Mailer } from './mail.ts';
+
 // ---------------------------------------------------------------- accounting-system adapters
 export interface SyncContext {
   workspaceId: string;

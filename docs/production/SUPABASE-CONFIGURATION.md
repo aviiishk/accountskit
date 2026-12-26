@@ -64,6 +64,7 @@ Email templates. The app needs its own links; the standard ones would put a sess
 |---|---|
 | Confirm sign-up | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup` |
 | Reset password | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery` |
+| Change email address | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change` |
 
 **Email delivery.** Supabase's own mail server writes only to members of your Supabase team, two messages an hour. Customers need a mail provider, such as Resend, and a domain: [how](../SERVICE-CONFIGURATION.md#email).
 

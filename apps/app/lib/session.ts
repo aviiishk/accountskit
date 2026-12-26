@@ -9,6 +9,7 @@ export const session = createSession({
     'confirm',
     'recover',
     'password',
+    'email',
     'factors',
     'enroll',
     'verify',

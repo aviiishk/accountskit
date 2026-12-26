@@ -49,11 +49,13 @@ export const ENV_VARIABLES: EnvVariable[] = [
   v('WORKER_CONCURRENCY', ['worker']),
   v('BILLING_WEBHOOK_SECRET', ['api'], SECRET),
   v('DEMO_DATABASE', ['commands']),
+  // Email that the product itself sends: invitations
+  v('SMTP_URL', ['api'], SECRET),
+  v('EMAIL_FROM', ['api']),
+  v('EMAIL_REPLY_TO', ['api']),
   // Prepared only
   v('CLOUDINARY_CLOUD_NAME', []),
   v('CLOUDINARY_API_KEY', [], SECRET),
   v('CLOUDINARY_API_SECRET', [], SECRET),
   v('RESEND_API_KEY', [], SECRET),
-  v('EMAIL_FROM', []),
-  v('EMAIL_REPLY_TO', []),
 ];

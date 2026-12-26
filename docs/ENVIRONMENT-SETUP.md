@@ -120,12 +120,20 @@ Copy it straight into the secret store. Changing `SIGNING_SECRET` ends open down
 | `BILLING_WEBHOOK_SECRET` | API | Yes | Off while empty |
 | `DEMO_DATABASE` | Demo commands | No | The one local database that demo commands may touch. **Never set it at a host** |
 
+### Email that the product sends
+
+| Variable | Read by | Secret | What it is |
+|---|---|---|---|
+| `SMTP_URL` | API | Yes | Mail server for invitations, for example `smtps://user:key@smtp.example.com:465`. Empty: the inviter shares the link |
+| `EMAIL_FROM` | API | No | The sender. Needed with `SMTP_URL`, and its domain must be verified with the provider |
+| `EMAIL_REPLY_TO` | API | No | Optional |
+
 ### Prepared, but not used by any program yet
 
 | Variable | Secret | What happens when you set it |
 |---|---|---|
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes, except the name | `env:check` shows how much of the free plan is used. Nothing is uploaded |
-| `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | The key is | Nothing. Sign-in email is set up in the Supabase dashboard ([how](SERVICE-CONFIGURATION.md#email)) |
+| `RESEND_API_KEY` | Yes | Nothing. Sign-in email is set up in the Supabase dashboard ([how](SERVICE-CONFIGURATION.md#email)) |
 
 ## What protects you from a wrong setting
 

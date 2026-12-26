@@ -46,12 +46,13 @@ services:
       GOTRUE_RATE_LIMIT_EMAIL_SENT: 1000
       GOTRUE_MAILER_URLPATHS_CONFIRMATION: http://localhost:3001/auth/confirm
       GOTRUE_MAILER_URLPATHS_RECOVERY: http://localhost:3001/auth/confirm
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: http://localhost:3001/auth/confirm
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:9999/health']
       interval: 2s
       retries: 30
   mail:
     image: axllent/mailpit:v1.27
-    ports: ['127.0.0.1:18025:8025']
+    ports: ['127.0.0.1:18025:8025', '127.0.0.1:11025:1025']
 volumes:
   db:

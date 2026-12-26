@@ -10,7 +10,7 @@ What each outside service does for AccountsKit, what is really connected today, 
 | Supabase Auth: sign-up, sign-in, password reset, two-step | **Works locally**, with Supabase's own Auth server in Docker, also with ES256 signing keys. Not yet tried hosted | `packages/auth` |
 | Document storage | **Works locally**, in a private folder. The Supabase bucket was tested against Supabase's own Storage server in Docker. Not yet tried hosted | `packages/files` |
 | Sign-in email | **Works locally**: every message lands in the mailbox at http://localhost:18025. Hosted email is a setting in the Supabase dashboard | `docker-compose.yml` |
-| Invitation email | **Not built.** The person who invites gets a link to share (A-011) | `packages/platform-core` |
+| Invitation email | **Works locally** (same mailbox). Hosted, it needs `SMTP_URL` and `EMAIL_FROM`; without them the person who invites gets a link to share (A-011) | `packages/integrations/src/mail.ts` |
 | Security notices | In the app only, not by email | `packages/platform-core` |
 | Cloudinary | **Not connected.** Settings and a usage check exist. No program uploads or shows a Cloudinary file | `scripts/env-check.ts` |
 | Resend | **Not connected in the code.** Works as Supabase's mail server without code | - |
@@ -58,6 +58,7 @@ In the Supabase dashboard, under Authentication:
 | Refresh token rotation | On |
 | Email template, confirm sign-up | Link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup` |
 | Email template, reset password | Link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery` |
+| Email template, change email address | Link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change` |
 
 Under Settings, JWT Keys, the project must use **signing keys**, because the API checks sessions with `AUTH_JWKS_URL`. If it still has the old JWT secret, choose to migrate. `env:check` reports a project without signing keys.
 
@@ -90,7 +91,7 @@ Supabase sends the two sign-in emails: confirm your address, and reset your pass
 
 Resend's free plan sends 100 emails a day and 3,000 a month, from up to 3 domains. When that is used up, sending stops with an error.
 
-Invitations and security notices by email are not built. `RESEND_API_KEY`, `EMAIL_FROM` and `EMAIL_REPLY_TO` are the names they would use.
+The API sends invitations itself, through `SMTP_URL` with the sender `EMAIL_FROM`. Security notices are shown in the app only.
 
 ## Optional services
 

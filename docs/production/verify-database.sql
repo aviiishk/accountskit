@@ -7,12 +7,12 @@ with t as (
 ), outsiders as ( -- roles that a browser or a leaked API key could act as
   select rolname from pg_roles where rolname in ('anon', 'authenticated', 'service_role', 'authenticator')
 ), checks (what, expected, found) as (
-  select 'migrations applied', 4, (select count(*) from public.ak_migrations)
+  select 'migrations applied', 5, (select count(*) from public.ak_migrations)
   union all select 'tables', 27, (select count(*) from t)
   union all select 'tables without row-level security', 0, (select count(*) from t where not relrowsecurity)
   union all select 'policies', 57, (select count(*) from pg_policies where schemaname = 'ak')
   union all select 'policies for anyone but the two runtime roles', 0, (select count(*) from pg_policies where schemaname = 'ak' and not roles <@ array['ak_api', 'ak_worker']::name[])
-  union all select 'functions', 32, (select count(*) from f)
+  union all select 'functions', 33, (select count(*) from f)
   union all select 'functions with owner rights and no fixed search_path', 0, (select count(*) from f where prosecdef and not coalesce(proconfig @> array['search_path=""'], false))
   union all select 'functions that everybody may run', 0, (select count(*) from f where has_function_privilege('public', oid, 'execute'))
   union all select 'triggers', 13, (select count(*) from pg_trigger g join t on t.oid = g.tgrelid where not g.tgisinternal)

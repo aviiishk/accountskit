@@ -13,6 +13,7 @@ import {
   adapters as noAdapters,
   signedJsonProvider,
   type IntegrationAdapter,
+  type Mailer,
 } from '../../packages/integrations/src/index.ts';
 import { createHandlers } from '../../packages/jobs/src/index.ts';
 import { createLogger } from '../../packages/observability/src/index.ts';
@@ -49,6 +50,7 @@ export async function startPlatform(
     adapters?: ReadonlyMap<string, IntegrationAdapter>;
     rateLimit?: number;
     storageMb?: number;
+    mailer?: Mailer;
     /** Checks tokens as a hosted project does, with public keys from this address, instead of the shared secret. */
     jwksUrl?: string;
   } = {},
@@ -81,6 +83,7 @@ export async function startPlatform(
     storage,
     logger,
     billing: signedJsonProvider(WEBHOOK_SECRET),
+    mailer: options.mailer ?? null,
     rateLimit: options.rateLimit ?? 100_000,
   });
 

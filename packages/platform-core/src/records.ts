@@ -17,18 +17,24 @@ type WithCursor<T> = T & { cursorTime: string };
 
 // ---------------------------------------------------------------- documents
 const FILE = `f.id, f.name, f.mime_type as "mimeType", f.size_bytes as "sizeBytes", f.company_id as "companyId", coalesce(p.full_name, p.email) as "uploadedBy", f.created_at as "createdAt", f.created_at::text as "cursorTime"`;
-export async function fileRows(db: Db, ws: string, p: Paging): Promise<Page<FileItem>> {
+interface FileFilter {
+  q?: string | undefined;
+  companyId?: string | undefined;
+}
+export async function fileRows(db: Db, ws: string, p: Paging & FileFilter): Promise<Page<FileItem>> {
   return toPage(
     await rows<WithCursor<FileItem>>(
       db,
       `select ${FILE} from ak.files f left join ak.profiles p on p.id = f.uploaded_by
-    where f.workspace_id = $1 and f.status = 'ready' and ($2::timestamptz is null or (f.created_at, f.id) < ($2::timestamptz, $3::uuid)) order by f.created_at desc, f.id desc limit $4`,
-      [ws, ...decodeCursor(p.cursor), p.limit + 1],
+    where f.workspace_id = $1 and f.status = 'ready' and ($2::timestamptz is null or (f.created_at, f.id) < ($2::timestamptz, $3::uuid))
+      and ($5::text is null or strpos(lower(f.name), lower($5)) > 0) and ($6::text is null or f.company_id is not distinct from nullif($6, 'none')::uuid)
+    order by f.created_at desc, f.id desc limit $4`,
+      [ws, ...decodeCursor(p.cursor), p.limit + 1, p.q || null, p.companyId ?? null],
     ),
     p.limit,
   );
 }
-export async function listFiles(db: Db, ws: string, p: Paging) {
+export async function listFiles(db: Db, ws: string, p: Paging & FileFilter) {
   await requireWorkspace(db, ws, 'documents.read');
   return fileRows(db, ws, p);
 }

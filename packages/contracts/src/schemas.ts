@@ -57,6 +57,11 @@ export const page = z.object({
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
+/** "none": documents of the whole workspace, which belong to no single company. */
+export const fileQuery = page.extend({
+  q: z.string().trim().max(100).optional(),
+  companyId: id.or(z.literal('none')).optional(),
+});
 export const searchPage = page.extend({
   q: z.string().trim().max(100).optional(),
   status: z.enum(['active', 'suspended']).optional(),

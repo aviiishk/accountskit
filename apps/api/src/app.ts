@@ -13,7 +13,7 @@ import {
   verifyDownload,
   type FileStorage,
 } from '@accountskit/files';
-import type { BillingProvider } from '@accountskit/integrations';
+import { invitationMail, type BillingProvider, type Mailer } from '@accountskit/integrations';
 import { errorFields, type Logger } from '@accountskit/observability';
 import * as core from '@accountskit/platform-core';
 import { rateLimiter } from './rate-limit.ts';
@@ -24,6 +24,8 @@ export interface Deps {
   storage: FileStorage;
   logger: Logger;
   billing: BillingProvider | null;
+  /** Null: invitations are not emailed, and the inviter shares the link. */
+  mailer?: Mailer | null;
   rateLimit?: number;
 }
 type Env = { Variables: { requestId: string; actor: core.Actor } };
@@ -37,7 +39,7 @@ const ticketEnd = (now = Date.now() / 1000) => (Math.floor(now / 14_400) + 3) * 
 /** After this long, platform staff enter a new code. Customers are not asked again. */
 const STAFF_CODE_HOURS = 12;
 
-export function createApp({ config, pool, storage, logger, billing, rateLimit = 300 }: Deps) {
+export function createApp({ config, pool, storage, logger, billing, mailer = null, rateLimit = 300 }: Deps) {
   const app = new Hono<Env>();
   const secret = config.AUTH_JWT_SECRET ? new TextEncoder().encode(config.AUTH_JWT_SECRET) : null;
   const jwks: JWTVerifyGetKey | null = config.AUTH_JWKS_URL
@@ -247,6 +249,11 @@ export function createApp({ config, pool, storage, logger, billing, rateLimit = 
     await run(c, (db) => core.renameWorkspace(db, ws, b.name));
     return c.body(null, 204);
   });
+  app.post('/api/v1/workspaces/:ws/leave', async (c) => {
+    const ws = uuid(c, 'ws');
+    await run(c, (db) => core.leaveWorkspace(db, ws));
+    return c.body(null, 204);
+  });
   app.get('/api/v1/workspaces/:ws/overview', async (c) =>
     c.json(
       await run(c, (db) => core.getOverview(db, uuid(c, 'ws'), config.WORKSPACE_STORAGE_MB * 1024 * 1024)),
@@ -286,7 +293,25 @@ export function createApp({ config, pool, storage, logger, billing, rateLimit = 
       b = await body(c, s.createInvitation);
     const r = await run(c, (db, a) => core.invite(db, a, ws, b));
     // The token sits in the fragment, which browsers do not send to servers or in referrers.
-    return c.json({ id: r.id, url: `${config.APP_ORIGIN}/invite#${r.token}` }, 201);
+    const url = `${config.APP_ORIGIN}/invite#${r.token}`;
+    let emailed = false;
+    if (mailer)
+      try {
+        // After the commit: a slow mail server must not hold a database connection, and the link works either way.
+        await mailer.send(
+          invitationMail({
+            to: b.email,
+            workspace: r.workspace,
+            inviter: r.inviter,
+            role: s.CUSTOMER_ROLES[b.role].name,
+            url,
+          }),
+        );
+        emailed = true;
+      } catch (e) {
+        logger.error('invitation email failed', { requestId: c.get('requestId'), ...errorFields(e) });
+      }
+    return c.json({ id: r.id, url, emailed }, 201);
   });
   app.delete('/api/v1/workspaces/:ws/invitations/:invitation', async (c) => {
     const ws = uuid(c, 'ws'),
@@ -330,7 +355,7 @@ export function createApp({ config, pool, storage, logger, billing, rateLimit = 
 
   // ---- documents
   app.get('/api/v1/workspaces/:ws/files', async (c) => {
-    const q = query(c, s.page);
+    const q = query(c, s.fileQuery);
     return c.json(await run(c, (db) => core.listFiles(db, uuid(c, 'ws'), q)));
   });
   app.post('/api/v1/workspaces/:ws/files', async (c) => {

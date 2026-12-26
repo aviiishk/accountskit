@@ -259,6 +259,8 @@ test('an invited accountant sees the workspace but not owner controls', async ({
   await dialog.getByRole('button', { name: /invit/i }).last().click();
   const link = await dialog.getByLabel('Invitation link').inputValue();
   expect(link).toContain('/invite#');
+  await expect(dialog.getByText('We emailed')).toBeVisible();
+  expect(await emailedLink(email, '/invite#')).toBe(link);
 
   const member = await (await browser.newContext({ baseURL: 'http://localhost:3001' })).newPage();
   await member.goto(link);
@@ -288,3 +290,30 @@ for (const [part, urls] of [
     );
     for (const url of urls) await checkPage(page, url);
   });
+
+test('the sign-in address changes only after both mailboxes confirm it', async ({ page }) => {
+  const [before, after] = [newEmail('before'), newEmail('after')];
+  await signUp(page, before);
+  await setUp(page, 'Address Workspace', 'Address Company');
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Change email' }).click();
+  const form = page.locator('form').filter({ hasText: 'New email' });
+  await form.getByLabel('New email').fill(after);
+  await form.getByLabel('Current password').fill('not-my-password');
+  await form.getByRole('button', { name: 'Send the links' }).click();
+  await expect(form.getByText('Your current password is not correct.')).toBeVisible();
+  await form.getByLabel('Current password').fill(PASSWORD);
+  await form.getByRole('button', { name: 'Send the links' }).click();
+  await expect(page.getByText('Confirm it from both mailboxes')).toBeVisible();
+
+  await page.goto(await emailedLink(before, 'email_change'));
+  await page.getByRole('button', { name: 'Confirm email' }).click();
+  await expect(page.getByRole('heading', { name: 'One more to go' })).toBeVisible();
+  await page.goto('/settings');
+  await expect(page.getByText(before)).toBeVisible();
+  await page.goto(await emailedLink(after, 'email_change'));
+  await page.getByRole('button', { name: 'Confirm email' }).click();
+  await expect(page.getByRole('navigation', { name: 'Main' }).first()).toBeAttached();
+  await page.goto('/settings');
+  await expect(page.getByText(after)).toBeVisible();
+});

@@ -116,12 +116,19 @@ const api = z
     WORKSPACE_STORAGE_MB: z.coerce.number().int().min(1).default(1024),
     SUPPORT_ACCESS_ENABLED: z.stringbool().default(false),
     BILLING_WEBHOOK_SECRET: secret.optional(),
+    SMTP_URL: z
+      .string()
+      .regex(/^smtps?:\/\//, 'must start with smtp:// or smtps://')
+      .optional(),
+    EMAIL_FROM: z.string().min(3).optional(),
+    EMAIL_REPLY_TO: z.email().optional(),
     ...storage,
   })
   .refine((v) => Boolean(v.AUTH_JWT_SECRET) !== Boolean(v.AUTH_JWKS_URL), {
     path: ['AUTH_JWT_SECRET'],
     message: 'set exactly one of AUTH_JWT_SECRET and AUTH_JWKS_URL',
   })
+  .refine((v) => !v.SMTP_URL || v.EMAIL_FROM, { path: ['EMAIL_FROM'], message: 'is needed with SMTP_URL' })
   .refine(wholeStorage, WHOLE_STORAGE);
 export type ApiConfig = z.output<typeof api>;
 export const loadApiConfig = (env = process.env): ApiConfig => parse('API', api, env);

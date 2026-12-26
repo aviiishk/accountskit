@@ -99,6 +99,10 @@ export async function renameWorkspace(db: Db, ws: string, name: string) {
   });
 }
 
+export async function leaveWorkspace(db: Db, ws: string) {
+  await db.query('select ak.leave_workspace($1)', [ws]);
+}
+
 export async function createCompanyIn(
   db: Db,
   actor: Actor,
@@ -223,13 +227,15 @@ export async function listInvitations(db: Db, ws: string): Promise<Invitation[]>
     [ws],
   );
 }
-/** The token is returned once, to the person who invites. No email provider is configured, so they share the link themselves. */
+/** Enough for any real team. More in one day looks like somebody sending advertisements through us. */
+const INVITATIONS_PER_DAY = 100;
+/** The token is returned once: for the email, and for the inviter to share if the email does not arrive. */
 export async function invite(
   db: Db,
   actor: Actor,
   ws: string,
   input: z.output<typeof createInvitation>,
-): Promise<{ id: string; token: string }> {
+): Promise<{ id: string; token: string; workspace: string; inviter: string }> {
   await requireWorkspace(db, ws, 'workspace.members.invite');
   const member = await one(
     db,
@@ -237,6 +243,18 @@ export async function invite(
     [ws, input.email],
   );
   if (member) throw new AppError(409, 'ALREADY_MEMBER', 'This person is already a member.');
+  const context = (await one<{ today: number; workspace: string; inviter: string }>(
+    db,
+    `select (select count(*) from ak.invitations where workspace_id = $1 and created_at > now() - interval '1 day') as today,
+       w.name as workspace, coalesce(p.full_name, p.email) as inviter from ak.workspaces w, ak.profiles p where w.id = $1 and p.id = $2`,
+    [ws, actor.id],
+  ))!;
+  if (context.today >= INVITATIONS_PER_DAY)
+    throw new AppError(
+      429,
+      'INVITATION_LIMIT',
+      'This workspace has sent many invitations today. Try again tomorrow.',
+    );
   const token = randomBytes(32).toString('base64url');
   await db.query(
     'update ak.invitations set revoked_at = now() where workspace_id = $1 and lower(email) = $2 and accepted_at is null and revoked_at is null',
@@ -254,7 +272,7 @@ export async function invite(
     workspaceId: ws,
     metadata: { role: input.role, companies: input.companyIds ?? 'all' },
   });
-  return { id: r.id, token };
+  return { id: r.id, token, workspace: context.workspace, inviter: context.inviter };
 }
 export async function withdrawInvitation(db: Db, ws: string, invitationId: string) {
   await requireWorkspace(db, ws, 'workspace.members.invite');

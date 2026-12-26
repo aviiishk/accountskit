@@ -34,6 +34,8 @@ export default defineConfig({
   webServer: [
     server(`${node} apps/api/src/main.ts`, 'http://127.0.0.1:4000/api/v1/health/ready', {
       SUPPORT_ACCESS_ENABLED: 'true', // off by default; the integration tests check that it then refuses
+      SMTP_URL: 'smtp://127.0.0.1:11025', // the local mailbox
+      EMAIL_FROM: 'AccountsKit (local) <no-reply@accountskit.localhost>',
     }),
     server('npm start -w @accountskit/app', 'http://localhost:3001/sign-in'),
     server('npm start -w @accountskit/admin', 'http://localhost:3002/sign-in'),

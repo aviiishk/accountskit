@@ -26,6 +26,8 @@ export default function Settings() {
   const [everywhere, setEverywhere] = useState(false);
   const [mfa, setMfa] = useState(false);
   const [turnOff, setTurnOff] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const [asked, setAsked] = useState('');
   const factors = useSWR('factors', () => authAction<{ level: string; factorId: string | null }>('factors'));
   const prefs = useApi<Record<string, boolean>>('/notifications/preferences');
   const profile = useForm(async (d) => {
@@ -36,6 +38,11 @@ export default function Settings() {
   const password = useForm(async (d) => {
     await authAction('password', { current: d.get('current'), password: d.get('password') });
     toast('Password changed. Other devices were signed out.');
+  });
+  const address = useForm(async (d) => {
+    await authAction('email', { email: d.get('email'), current: d.get('current') });
+    setAsked(String(d.get('email')));
+    setChanging(false);
   });
   return (
     <>
@@ -57,17 +64,60 @@ export default function Settings() {
               defaultValue={me.user.fullName ?? ''}
               error={profile.fields.fullName}
             />
-            <Input
-              label="Email"
-              value={me.user.email}
-              readOnly
-              disabled
-              hint="Your sign-in address cannot be changed here yet."
-            />
             <Button type="submit" size="sm" busy={profile.busy}>
               Save
             </Button>
           </form>
+        </Card>
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-md font-semibold">Sign-in email</h2>
+              <p className="mt-1 text-sm break-words text-muted">{me.user.email}</p>
+            </div>
+            {!changing && (
+              <Button size="sm" variant="secondary" onClick={() => setChanging(true)}>
+                Change email
+              </Button>
+            )}
+          </div>
+          {asked && !changing && (
+            <div className="mt-4">
+              <Alert title="Confirm it from both mailboxes">
+                We sent a link to {me.user.email} and another to {asked}. Open both. Until then you sign in
+                with the old address.
+              </Alert>
+            </div>
+          )}
+          {changing && (
+            <form method="post" onSubmit={address.onSubmit} className="mt-5 space-y-5">
+              {address.message && <Alert tone="danger">{address.message}</Alert>}
+              <Input
+                label="New email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                maxLength={254}
+                error={address.fields.email}
+              />
+              <PasswordInput
+                label="Current password"
+                name="current"
+                autoComplete="current-password"
+                required
+                error={address.fields.current}
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" size="sm" busy={address.busy}>
+                  Send the links
+                </Button>
+                <Button size="sm" variant="tertiary" onClick={() => setChanging(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          )}
         </Card>
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">

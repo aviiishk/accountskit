@@ -2,12 +2,13 @@
 import { useState } from 'react';
 import { CUSTOMER_ROLES } from '@accountskit/contracts';
 import { api, useForm } from '@accountskit/auth/client';
-import { Alert, Button, Card, Dialog, Input, PageHeader, Status, useToast } from '@accountskit/ui';
+import { Alert, Button, Card, Confirm, Dialog, Input, PageHeader, Status, useToast } from '@accountskit/ui';
 import { useWorkspace } from '@/components/workspace';
 
 export default function Workspaces() {
   const { me, ws, can, selectWorkspace, refresh } = useWorkspace();
   const [dialog, setDialog] = useState<'create' | 'rename' | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const toast = useToast();
   const f = useForm(async (d) => {
     const name = d.get('name');
@@ -50,6 +51,9 @@ export default function Workspaces() {
                         Rename
                       </Button>
                     )}
+                    <Button size="sm" variant="tertiary" onClick={() => setLeaving(true)}>
+                      Leave
+                    </Button>
                   </>
                 ) : (
                   <Button size="sm" variant="secondary" onClick={() => selectWorkspace(w.id)}>
@@ -84,6 +88,19 @@ export default function Workspaces() {
           </div>
         </form>
       </Dialog>
+      <Confirm
+        open={leaving}
+        onClose={() => setLeaving(false)}
+        danger
+        title={`Leave ${ws.name}?`}
+        body="You lose access at once. What you added stays there, and only a new invitation lets you back in."
+        action="Leave workspace"
+        onConfirm={async () => {
+          await api('POST', `/workspaces/${ws.id}/leave`);
+          await refresh();
+          toast('You left the workspace');
+        }}
+      />
     </>
   );
 }

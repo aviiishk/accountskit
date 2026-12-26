@@ -1,6 +1,6 @@
 'use client';
 import { FileText, Upload } from 'lucide-react';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FileItem } from '@accountskit/contracts';
 import { api, usePages } from '@accountskit/auth/client';
 import {
@@ -13,7 +13,9 @@ import {
   Td,
   useToast,
   Loaded,
+  MiniSelect,
   More,
+  SearchBar,
   size,
   when,
 } from '@accountskit/ui';
@@ -22,7 +24,13 @@ import { useWorkspace } from '@/components/workspace';
 export default function Documents() {
   const { ws, company, can } = useWorkspace();
   const base = `/workspaces/${ws.id}/files`;
-  const files = usePages<FileItem>(base);
+  const [q, setQ] = useState('');
+  const [of, setOf] = useState('');
+  const search = useDeferredValue(q.trim());
+  const filtered = Boolean(search || of);
+  const files = usePages<FileItem>(
+    `${base}?${new URLSearchParams({ ...(search && { q: search }), ...(of && { companyId: of }) })}`,
+  );
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
@@ -126,9 +134,32 @@ export default function Documents() {
           <Alert tone="danger">{error}</Alert>
         </div>
       )}
+      <div className="mb-5 flex flex-wrap gap-3">
+        <SearchBar label="Search by file name" value={q} onChange={setQ} />
+        {ws.companies.length > 0 && (
+          <MiniSelect
+            label="Show documents of"
+            value={of}
+            onChange={(e) => setOf(e.target.value)}
+            className="h-12!"
+          >
+            <option value="">All companies</option>
+            <option value="none">Whole workspace</option>
+            {ws.companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </MiniSelect>
+        )}
+      </div>
       <Loaded data={files.items} error={files.error} retry={files.refresh}>
         {(list) =>
-          list.length === 0 ? (
+          list.length === 0 && filtered ? (
+            <Empty icon={FileText} title="No document matches">
+              Try another name or company.
+            </Empty>
+          ) : list.length === 0 ? (
             <Empty icon={FileText} title="No documents yet">
               Statements you open in Statement to Tally are not stored here. Only files you upload on this
               page are.

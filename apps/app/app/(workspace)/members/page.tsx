@@ -28,7 +28,7 @@ export default function Members() {
   const members = useApi<Member[]>(`${base}/members`);
   const invites = useApi<Invitation[]>(`${base}/invitations`);
   const [inviting, setInviting] = useState(false);
-  const [link, setLink] = useState<{ email: string; url: string } | null>(null);
+  const [link, setLink] = useState<{ email: string; url: string; emailed: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
   const [edit, setEdit] = useState<Member | null>(null);
   const [remove, setRemove] = useState<Member | null>(null);
@@ -46,12 +46,12 @@ export default function Members() {
   const [role, setRole] = useState<CustomerRole>('accountant');
   const [companies, setCompanies] = useState<string[] | null>(null);
   const invite = useForm(async (d) => {
-    const r = await api<{ url: string }>('POST', `${base}/invitations`, {
+    const r = await api<{ url: string; emailed: boolean }>('POST', `${base}/invitations`, {
       email: d.get('email'),
       role: d.get('role'),
       companyIds: WHOLE.includes(role) ? null : companies,
     });
-    setLink({ email: String(d.get('email')), url: r.url });
+    setLink({ email: String(d.get('email')), url: r.url, emailed: r.emailed });
     setCopied(false);
     await invites.mutate();
   });
@@ -158,14 +158,19 @@ export default function Members() {
       <Dialog
         open={inviting}
         onClose={() => setInviting(false)}
-        title={link ? 'Share this link' : 'Invite someone'}
+        title={link ? (link.emailed ? 'Invitation sent' : 'Share this link') : 'Invite someone'}
         description={
-          link ? (
+          !link ? undefined : link.emailed ? (
             <>
-              AccountsKit does not email invitations yet. Send this link to{' '}
-              <b className="text-ink">{link.email}</b>. It works once, for that address, for 7 days.
+              We emailed <b className="text-ink">{link.email}</b>. If it does not arrive, share this link. It
+              works once, for that address, for 7 days.
             </>
-          ) : undefined
+          ) : (
+            <>
+              No email was sent. Send this link to <b className="text-ink">{link.email}</b> yourself. It works
+              once, for that address, for 7 days.
+            </>
+          )
         }
       >
         {link ? (

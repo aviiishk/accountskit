@@ -1,8 +1,15 @@
 /** Checks the environment, then runs the API, the worker and the three sites together. Ctrl C stops them all. */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createInterface } from 'node:readline';
+import { isLocal } from '../packages/config/src/index.ts';
 
 if (spawnSync(process.execPath, ['scripts/env-check.ts'], { stdio: 'inherit' }).status) process.exit(1);
+
+// Invitations go to the local mailbox too, unless .env names another server. An .env from before this setting still works.
+if (isLocal(process.env['AUTH_URL'] ?? '')) {
+  process.env['SMTP_URL'] ||= 'smtp://127.0.0.1:11025';
+  process.env['EMAIL_FROM'] ||= 'AccountsKit (local) <no-reply@accountskit.localhost>';
+}
 
 const npm = process.env['npm_execpath'];
 if (!npm) throw new Error('Start this with: npm run dev');

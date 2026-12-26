@@ -108,6 +108,7 @@ export type Action =
   | 'confirm'
   | 'recover'
   | 'password'
+  | 'email'
   | 'factors'
   | 'enroll'
   | 'verify'
@@ -219,6 +220,9 @@ export function createSession(options: { name: string; actions: Action[] }) {
         const r = await authApi('POST', '/verify', { type: b.type, token_hash: b.token });
         if (r.status === 429) return busy();
         if (r.status >= 500) throw new Error('auth unavailable');
+        // A change of address is confirmed from both mailboxes. After the first one there is no new session yet.
+        if (r.ok && b.type === 'email_change' && !r.body?.access_token)
+          return done(h, { ok: true, other: true });
         if (!r.ok || !r.body?.access_token)
           return reply(400, 'LINK_INVALID', 'This link has expired or was already used.');
         store(h, r.body);
@@ -270,6 +274,28 @@ export function createSession(options: { name: string; actions: Action[] }) {
               : 'Choose a stronger password.',
           );
         await authApi('POST', '/logout?scope=others', undefined, token);
+        return done(h);
+      }
+      case 'email': {
+        const b = z.object({ email, current: z.string().min(1).max(200) }).parse(input);
+        if (b.email === me.email?.toLowerCase())
+          return reply(400, 'SAME_EMAIL', 'This is already your sign-in address.');
+        if (tooMany(`pw:${me.email}`))
+          return reply(429, 'RATE_LIMITED', 'Too many attempts. Wait five minutes and try again.');
+        const known = await authApi('POST', '/token?grant_type=password', {
+          email: me.email,
+          password: b.current,
+        });
+        if (known.status === 429) return busy();
+        if (!known.ok) return reply(400, 'BAD_CREDENTIALS', 'Your current password is not correct.');
+        const r = await authApi('PUT', '/user', { email: b.email }, token);
+        if (r.status === 429) return busy();
+        if (r.body?.error_code === 'insufficient_aal')
+          return reply(403, 'MFA_REQUIRED', 'Enter the code from your authenticator app first.');
+        // The person is signed in and gave their password, so the answer may say that the address is taken.
+        if (r.body?.error_code === 'email_exists')
+          return reply(409, 'EMAIL_IN_USE', 'This address already has an AccountsKit account.');
+        if (!r.ok) return reply(400, 'EMAIL_REFUSED', 'This address cannot be used. Check it and try again.');
         return done(h);
       }
       case 'factors': {
