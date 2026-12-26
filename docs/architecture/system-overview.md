@@ -10,7 +10,7 @@ Browser ── website (static)
    │                                         └► file storage   worker (role ak_worker) ── jobs
    ├── Tool 01, in a frame of the customer app: reads statements in the browser only
    ├── document reader, in a frame: reads and shows invoices for Tool 02, which stores them through the API
-   └── sheet reader, in a frame: reads Excel files for Tool 03
+   └── sheet reader, in a frame: reads Excel files for Tools 03 and 04
 ```
 
 ## A request, step by step
@@ -43,6 +43,10 @@ Losing access stops new launches at once. A tool that is already open keeps work
 1. The browser reads GSTR-2B (JSON or Excel) and the purchase register (Excel or CSV), or asks the API for the approved invoices of those days. An Excel file is opened only in the sheet reader, on the tools' origin.
 2. `packages/accounting` turns both into the same kind of document and compares them. The app saves the documents, the decisions and the notes as one working paper. The comparison itself is not saved: it is calculated again from them, in the browser and for the export on the server.
 3. A save names the version it started from. A finished paper is locked in the database until somebody opens it again.
+
+## Bank Reconciliation
+
+It works the same way, with a bank statement and a bank ledger. Two entries are matched only when their amounts are equal, so every match leaves the difference between the two balances as it was. That is why the reconciliation statement always closes, except for what was already different before the first day. The next month takes the open entries of the last one along.
 
 ## Background work
 

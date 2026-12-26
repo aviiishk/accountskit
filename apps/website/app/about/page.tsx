@@ -13,7 +13,7 @@ const BELIEFS: [string, string][] = [
   ],
   [
     'Data should travel as little as possible',
-    'If work can be done in your browser, it is. That is why statements are not uploaded. Invoices are, because a team reviews them together.',
+    'If work can be done in your browser, it is. That is why Statement to Tally does not upload your statements. What a team reviews together, such as invoices and reconciliations, is stored in your workspace.',
   ],
   [
     'Say what is true today',

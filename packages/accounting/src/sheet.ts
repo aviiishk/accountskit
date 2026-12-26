@@ -2,6 +2,8 @@ import { roundMinor } from './money.ts';
 
 /** A table as people export it: rows of text, with titles above it and totals below. */
 export type Rows = string[][];
+/** What is wrong with a file, in words for the person who chose it. */
+export class FileProblem extends Error {}
 
 /** Reads CSV with commas, semicolons or tabs, whichever separates the most cells in the first lines. */
 export function parseCsv(input: string): Rows {

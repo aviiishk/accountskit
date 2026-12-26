@@ -108,3 +108,10 @@ Nothing was applied to the hosted project. [Audit](../production/SUPABASE-PRODUC
 - Its saved results are "working papers", a table with row-level security that the next assistant tools share.
 - [35 checks in a browser](../testing/TOOL-03-MANUAL-TEST-REPORT.md) with synthetic files. No file from the real GST portal was available. It files nothing and does not decide about a credit.
 - The overview offers "Choose a tool" when a workspace has several.
+
+### Tool 04: Bank Reconciliation
+
+- Compares a bank statement with the bank ledger, both as Excel or CSV. Finds matches by amount, reference number, name and days, suggests sums of several entries, and points at entries on the wrong side or booked twice. New migration 0008 with the registry entry, on local databases only.
+- People accept or refuse suggestions, match by hand when both sums are equal, and take matches apart. Open entries go along into the next month.
+- Exports the reconciliation statement, all entries, and the entries that the books lack in a form that Statement to Tally reads.
+- [36 checks in a browser](../testing/TOOL-04-MANUAL-TEST-REPORT.md) with synthetic files.

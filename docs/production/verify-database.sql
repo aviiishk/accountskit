@@ -7,7 +7,7 @@ with t as (
 ), outsiders as ( -- roles that a browser or a leaked API key could act as
   select rolname from pg_roles where rolname in ('anon', 'authenticated', 'service_role', 'authenticator')
 ), checks (what, expected, found) as (
-  select 'migrations applied', 7, (select count(*) from public.ak_migrations)
+  select 'migrations applied', 8, (select count(*) from public.ak_migrations)
   union all select 'tables', 33, (select count(*) from t)
   union all select 'tables without row-level security', 0, (select count(*) from t where not relrowsecurity)
   union all select 'policies', 73, (select count(*) from pg_policies where schemaname = 'ak')

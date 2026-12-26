@@ -2,7 +2,7 @@
 
 Updated 2026-12-26.
 
-**Current phase:** accounting tools, on the branch `feature/accounting-tools`. Tools 02 and 03 are finished; Tools 04 to 06 follow one at a time. The database of `accountskit-production` has the migrations 0001 to 0004 only. **Nothing is deployed, and it is not ready for production.**
+**Current phase:** accounting tools, on the branch `feature/accounting-tools`. Tools 02 to 04 are finished; Tools 05 and 06 follow one at a time. The database of `accountskit-production` has the migrations 0001 to 0004 only. **Nothing is deployed, and it is not ready for production.**
 
 | Phase | Status |
 |---|---|
@@ -15,6 +15,7 @@ Updated 2026-12-26.
 | 6 Tool 01 integration | Implemented and tested. Accounting engine unchanged |
 | Tool 02, Invoice to Accounting | Implemented and tested locally: [report](../testing/TOOL-02-MANUAL-TEST-REPORT.md). Needs migration 0006 in production, which needs the owner's approval. Import into a real Tally Prime untested |
 | Tool 03, GST Reconciliation Assistant | Implemented and tested locally: [report](../testing/TOOL-03-MANUAL-TEST-REPORT.md). Needs migration 0007 in production, which needs the owner's approval. Not tried with a GSTR-2B file from the real portal |
+| Tool 04, Bank Reconciliation | Implemented and tested locally: [report](../testing/TOOL-04-MANUAL-TEST-REPORT.md). Needs migrations 0007 and 0008 in production, which need the owner's approval. Not tried with exports of a real bank or a real Tally Prime |
 | 7 Public website | Implemented and tested. Legal pages and contact address require owner approval |
 | 8 Billing | Partially implemented: plans, entitlements and signed webhooks. No prices, provider or checkout |
 | 8 Accounting integrations | Partially implemented: sync engine only. No real adapter |
@@ -27,11 +28,12 @@ Updated 2026-12-26.
 
 | Suite | Result on 2026-12-26 |
 |---|---|
-| Unit, API, database, isolation (`npm test`) | 237 passed |
-| Browser (`npm run test:e2e`) | 47 passed, 10 of them with the demo accounts. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
+| Unit, API, database, isolation (`npm test`) | 260 passed |
+| Browser (`npm run test:e2e`) | 48 passed, 10 of them with the demo accounts. Every page is checked for WCAG 2.2 AA at 320 and 1440 px, and for sideways scrolling at 320, 390, 768, 1024, 1280 and 1440 px, also with wide letters |
 | Tool 01 | All 21 suites passed on 2026-12-25, including the owner's private statements. [233 checks in a browser](../testing/TOOL-01-MANUAL-TEST-REPORT.md) |
 | Tool 02 | [58 checks in a browser](../testing/TOOL-02-MANUAL-TEST-REPORT.md) |
 | Tool 03 | [35 checks in a browser](../testing/TOOL-03-MANUAL-TEST-REPORT.md) |
+| Tool 04 | [36 checks in a browser](../testing/TOOL-04-MANUAL-TEST-REPORT.md) |
 | Types, lint, format, builds | Clean |
 | `npm audit` | 0 known vulnerabilities (does not cover the libraries bundled in Tool 01) |
 | New copy from GitHub, set up with the README | Works from an empty database. Browser and unit tests pass. The missing step, making the sample statements, was added to the README |
@@ -74,7 +76,7 @@ Payments and billing invoices, real accounting integrations, malware scanning, a
 
 ## Next task
 
-Tool 04, Bank Reconciliation, then Tools 05 and 06. Before customers rely on Tool 03, somebody has to compare its totals with a few real GSTR-2B files.
+Tool 05, TDS Assistant, then Tool 06. Before customers rely on Tool 03, somebody has to compare its totals with a few real GSTR-2B files.
 
 Tool 01 reads a stray mark on scans into a ledger name (`'SHARMA TRADERS`). Removing it changes ledger names in exports, so it waits for the owner's yes.
 

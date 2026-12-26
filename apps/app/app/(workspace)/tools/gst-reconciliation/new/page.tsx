@@ -18,6 +18,7 @@ import {
   bestSheet,
   ColumnChoice,
   FilePick,
+  Problems,
   useSheets,
   type Chosen,
 } from '@/components/assistant/table-source';
@@ -300,20 +301,7 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
               .
             </Below>
           )}
-          {problems.length > 0 && (
-            <div className="mt-3">
-              <Alert tone="warning" title={count(problems.length, 'row needs a look', 'rows need a look')}>
-                <ul className="mt-1 space-y-0.5">
-                  {problems.slice(0, 8).map((p, i) => (
-                    <li key={i}>
-                      Row {p.row}: {p.message}
-                    </li>
-                  ))}
-                  {problems.length > 8 && <li>and {problems.length - 8} more</li>}
-                </ul>
-              </Alert>
-            </div>
-          )}
+          <Problems list={problems} />
         </Panel>
 
         <Panel title="3. How exact">

@@ -115,15 +115,18 @@ export function ColumnChoice<K extends string>({
   chosen,
   wanted,
   onChange,
+  open: needed = false,
 }: {
   chosen: Chosen<K>;
   wanted: Wanted<K>[];
   onChange: (c: Chosen<K>) => void;
+  /** Something else is wrong with the columns, so they have to be seen. */
+  open?: boolean;
 }) {
   const { rows, layout } = chosen;
   const missing = missingColumns(layout, wanted);
   const [open, setOpen] = useState(false);
-  const shown = open || missing.length > 0;
+  const shown = open || needed || missing.length > 0;
   const width = Math.max(...rows.slice(layout.header, layout.header + 20).map((r) => r.length), 0);
   const nameOf = (c: number) => {
     const head = rows[layout.header]?.[c] || (layout.header > 0 ? rows[layout.header - 1]?.[c] : '');
@@ -139,7 +142,7 @@ export function ColumnChoice<K extends string>({
           </Alert>
         </div>
       )}
-      {!missing.length && (
+      {!missing.length && !needed && (
         <Button size="sm" variant="tertiary" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? 'Hide columns' : 'Check columns'}
         </Button>
@@ -216,3 +219,25 @@ const Line = ({ label, children }: { label: string; children: React.ReactNode })
     {children}
   </div>
 );
+
+/** Rows of a file that could not be used, or only in part. */
+export function Problems({ list }: { list: { row: number; message: string }[] }) {
+  if (!list.length) return null;
+  return (
+    <div className="mt-3">
+      <Alert
+        tone="warning"
+        title={list.length === 1 ? '1 row needs a look' : `${list.length} rows need a look`}
+      >
+        <ul className="mt-1 space-y-0.5">
+          {list.slice(0, 8).map((p, i) => (
+            <li key={i}>
+              Row {p.row}: {p.message}
+            </li>
+          ))}
+          {list.length > 8 && <li>and {list.length - 8} more</li>}
+        </ul>
+      </Alert>
+    </div>
+  );
+}

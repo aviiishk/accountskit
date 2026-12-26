@@ -43,15 +43,63 @@ export const gstReconciliation = z.strictObject({
   ),
 });
 
+/** 400 crore rupees for one entry. The sum of all entries that fit in one paper stays exact in an ordinary number. */
+const BANK_LIMIT = 400_000_000_000;
+const bankSide = z.strictObject({
+  source: text(200),
+  opening: z.int().min(-LIMIT).max(LIMIT),
+  entries: z
+    .array(
+      z.strictObject({
+        date: z.iso.date(),
+        text: text(300),
+        ref: text(60),
+        /** Above zero: money came in. */
+        amount: z
+          .int()
+          .min(-BANK_LIMIT)
+          .max(BANK_LIMIT)
+          .refine((n) => n !== 0),
+        earlier: z.boolean().optional(),
+      }),
+    )
+    .max(10_000),
+});
+export const bankReconciliation = z
+  .strictObject({
+    account: text(80).min(1),
+    from: z.iso.date(),
+    to: z.iso.date(),
+    days: z.int().min(0).max(31),
+    bank: bankSide,
+    books: bankSide,
+    groups: z
+      .array(z.strictObject({ bank: z.array(key).max(200), books: z.array(key).max(200) }))
+      .max(10_000),
+    rejected: pairs,
+    notes: z.record(
+      key,
+      z.strictObject({
+        action: z.enum(['enter', 'wait', 'correct', 'ask_bank', 'settled']).nullable(),
+        text: text(500),
+      }),
+    ),
+  })
+  .refine((d) => d.from <= d.to, 'The first day comes after the last day.');
+
 const title = text(120).min(1);
 /** What each tool keeps in a working paper. A new assistant tool is one more line. */
-export const WORKPAPER_DATA = { 'gst-reconciliation': gstReconciliation } as const;
+export const WORKPAPER_DATA = {
+  'gst-reconciliation': gstReconciliation,
+  'bank-reconciliation': bankReconciliation,
+} as const;
 export type WorkpaperTool = keyof typeof WORKPAPER_DATA;
-export const WORKPAPER_TOOLS = Object.keys(WORKPAPER_DATA) as [WorkpaperTool];
+export const WORKPAPER_TOOLS = Object.keys(WORKPAPER_DATA) as [WorkpaperTool, ...WorkpaperTool[]];
 export type WorkpaperData = { [T in WorkpaperTool]: z.output<(typeof WORKPAPER_DATA)[T]> };
 
 export const createWorkpaper = z.discriminatedUnion('tool', [
   z.strictObject({ tool: z.literal('gst-reconciliation'), title, data: gstReconciliation }),
+  z.strictObject({ tool: z.literal('bank-reconciliation'), title, data: bankReconciliation }),
 ]);
 export const updateWorkpaper = z.strictObject({
   version: z.int(),
@@ -61,7 +109,10 @@ export const updateWorkpaper = z.strictObject({
 });
 export const workpaperVersion = z.strictObject({ version: z.int() });
 export const workpaperQuery = page.extend({ tool: z.enum(WORKPAPER_TOOLS) });
-export const registerQuery = z.strictObject({ from: z.iso.date(), to: z.iso.date() });
+export const registerQuery = z.strictObject({
+  from: z.iso.date(),
+  to: z.iso.date(),
+});
 
 export type WorkpaperStatus = 'open' | 'done';
 export interface WorkpaperItem {

@@ -205,7 +205,7 @@ export default function Home() {
       <Section tone="dark">
         <Heading dark title="Careful with other people’s money">
           Accounts are private. These are things the product does now, not promises. This is what happens to a
-          bank statement:
+          bank statement in Statement to Tally:
         </Heading>
         <div className="mt-14 grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr]" data-reveal>
           {(

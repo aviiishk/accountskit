@@ -1,4 +1,15 @@
-import { gstCsv, gstSuppliersCsv, gstTotals, reconcileGst, type GstDoc } from '@accountskit/accounting';
+import {
+  bankCsv,
+  bankStatement,
+  bankStatementCsv,
+  gstCsv,
+  gstSuppliersCsv,
+  gstTotals,
+  missingInBooksCsv,
+  reconcileBank,
+  reconcileGst,
+  type GstDoc,
+} from '@accountskit/accounting';
 import { WORKPAPER_DATA } from '@accountskit/contracts';
 import type {
   createWorkpaper,
@@ -43,6 +54,34 @@ const KINDS: { [T in WorkpaperTool]: Kind<T> } = {
       return [
         { name: `gst-reconciliation-${d.period}-${day}.csv`, type: CSV, content: gstCsv(pairs, d.notes) },
         { name: `gst-suppliers-${d.period}-${day}.csv`, type: CSV, content: gstSuppliersCsv(pairs) },
+      ];
+    },
+  },
+  'bank-reconciliation': {
+    summary: (d) => {
+      const list = reconcileBank(d);
+      const matched = list.filter((r) => r.status === 'match').length;
+      return {
+        account: d.account,
+        from: d.from,
+        to: d.to,
+        matched,
+        open: list.length - matched,
+        difference: bankStatement(d, list).difference,
+      };
+    },
+    files: (d, day) => {
+      const list = reconcileBank(d);
+      const missing = missingInBooksCsv(list);
+      const file = (name: string, content: string) => ({
+        name: `${name}-${d.to}-${day}.csv`,
+        type: CSV,
+        content,
+      });
+      return [
+        file('bank-reconciliation', bankStatementCsv(d, list, d.account, d.to)),
+        file('bank-entries', bankCsv(list, d.notes)),
+        ...(missing ? [file('bank-not-in-books', missing)] : []),
       ];
     },
   },

@@ -7,3 +7,4 @@ export * from './invoice.ts';
 export * from './invoice-reader.ts';
 export * from './sheet.ts';
 export * from './gst-reconcile.ts';
+export * from './bank-reconcile.ts';

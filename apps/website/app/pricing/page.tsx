@@ -24,6 +24,7 @@ export default function Pricing() {
                   'Statement to Tally',
                   'Invoice to Accounting',
                   'GST Reconciliation Assistant',
+                  'Bank Reconciliation',
                   'Several companies in one workspace',
                   'Team members with six roles',
                   'Document storage',

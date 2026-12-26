@@ -172,6 +172,58 @@ export const TOOLS: ToolPage[] = [
       'The documents in both files are stored in your workspace, for members with access to that company. The files are not.',
     ],
   },
+  {
+    slug: 'bank-reconciliation',
+    name: 'Bank Reconciliation',
+    icon: 'landmark',
+    category: 'Accounting',
+    line: 'Bank statement and books, down to a difference of zero.',
+    summary:
+      'Compares a bank statement with the bank ledger in your books, finds what is missing on either side, and writes the reconciliation statement.',
+    facts: [
+      [
+        'Amounts match to the paisa',
+        'Two entries are matched only when their amounts are the same. The cheque or transfer number, the name and the days between them decide which ones belong together.',
+      ],
+      [
+        'It asks when it is not sure',
+        'If two entries have the same amount, or the dates are far apart, it suggests the match and you decide.',
+      ],
+      [
+        'Several entries for one',
+        'Three cheques paid in together are found by their sum. You can also select entries and match them yourself, when both sides are equal.',
+      ],
+      [
+        'Last month comes along',
+        'Cheques and deposits that were still open are brought along, and are matched when the bank catches up.',
+      ],
+      [
+        'Common mistakes are pointed out',
+        'An amount booked on the wrong side, or the same entry booked twice.',
+      ],
+      [
+        'A statement that has to close',
+        'From the balance in the books to the balance at the bank, line by line. What cannot be explained is shown as an amount.',
+      ],
+    ],
+    steps: [
+      [
+        'Add both files',
+        'The bank statement and the ledger of that account, as Excel or CSV. A PDF statement goes through Statement to Tally first.',
+      ],
+      ['Go through what is open', 'Accept or refuse suggestions, match by hand, and note the next step.'],
+      [
+        'Export',
+        'The reconciliation statement, all entries, and a file with the entries your books lack, ready for Statement to Tally.',
+      ],
+    ],
+    limits: [
+      'It does not connect to your bank or to Tally. You download the files and choose them here.',
+      'It changes nothing in your books. Missing entries have to be entered or imported there.',
+      'It has been tested with made-up files, not yet with exports of every bank. If a column is not recognised, you choose it.',
+      'The entries of both files are stored in your workspace, for members with access to that company. Statement to Tally works differently: it keeps the statement on your computer.',
+    ],
+  },
 ];
 
 export const FEATURES: { title: string; body: string; points: string[] }[] = [
@@ -216,11 +268,11 @@ export const FEATURES: { title: string; body: string; points: string[] }[] = [
 export const FAQ: [string, string][] = [
   [
     'Is my bank statement uploaded?',
-    'No. Statement to Tally reads the file inside your browser. AccountsKit records that the tool was opened, by whom and for which company, but not what the statement says.',
+    'Not by Statement to Tally: it reads the file inside your browser. AccountsKit records that the tool was opened, by whom and for which company, but not what the statement says. Bank Reconciliation saves the entries of the statement you compare, so that a colleague can continue and next month can build on it.',
   ],
   [
     'And my invoices?',
-    'Yes, those are. Invoice to Accounting stores the document and its figures in your workspace, so that a colleague can check them later. Only members with access to that company can open them. The documents of a GST reconciliation are stored in the same way.',
+    'Yes, those are. Invoice to Accounting stores the document and its figures in your workspace, so that a colleague can check them later. Only members with access to that company can open them. The entries that you compare in GST Reconciliation Assistant and Bank Reconciliation are stored in the same way.',
   ],
   [
     'Which banks work?',

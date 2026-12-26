@@ -10,6 +10,7 @@ import {
   type Layout,
   type Rows,
   type Wanted,
+  FileProblem,
 } from './sheet.ts';
 
 export type GstKind = 'invoice' | 'credit' | 'debit';
@@ -43,7 +44,6 @@ export interface Gstr2b {
   leftOut: { what: string; count: number }[];
 }
 /** A file that cannot be used. The message is for the person who chose it. */
-export class FileProblem extends Error {}
 
 export const taxOf = (d: Pick<GstDoc, 'igst' | 'cgst' | 'sgst' | 'cess'>) =>
   d.igst + d.cgst + d.sgst + d.cess;

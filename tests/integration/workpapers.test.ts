@@ -233,3 +233,75 @@ describe('approved invoices as a register', () => {
     expect(r.body).toEqual({ docs: [doc('R1')], unregistered: 1, waiting: 1 });
   });
 });
+
+describe('a bank reconciliation', () => {
+  const entry = (date: string, amount: number, text = 'x', more: object = {}) => ({
+    date,
+    amount,
+    text,
+    ref: '',
+    ...more,
+  });
+  const paper = (data: object = {}) => ({
+    tool: 'bank-reconciliation',
+    title: 'Example Bank, November 2026',
+    data: {
+      account: 'Example Bank',
+      from: '2026-11-01',
+      to: '2026-11-30',
+      days: 5,
+      bank: {
+        source: 'statement.csv',
+        opening: 100000,
+        entries: [entry('2026-11-03', 5000, 'Rao'), entry('2026-11-30', -590, 'Charges')],
+      },
+      books: { source: 'ledger.csv', opening: 90000, entries: [entry('2026-11-02', 5000, 'Rao')] },
+      groups: [],
+      rejected: [],
+      notes: {},
+      ...data,
+    },
+  });
+  it('keeps its own summary and never mixes with another tool', async () => {
+    const id = await add(paper());
+    const of = async (tool: string) =>
+      (await p.call(viewer, 'GET', at(`?tool=${tool}`))).body.items as { id: string; summary: object }[];
+    expect((await of('bank-reconciliation')).find((i) => i.id === id)!.summary).toEqual({
+      account: 'Example Bank',
+      from: '2026-11-01',
+      to: '2026-11-30',
+      matched: 1,
+      open: 1,
+      difference: 10000,
+    });
+    expect((await of('gst-reconciliation')).some((i) => i.id === id)).toBe(false);
+    const r = await p.call(accountant, 'PATCH', at(`/${id}`), { version: 1, data: { confirmed: [] } });
+    expect(r.status).toBe(400); // a part that only the other tool has
+  });
+  it('exports the statement, all entries and what the books lack', async () => {
+    const id = await add(paper());
+    const { files } = (await p.call(accountant, 'POST', at(`/${id}/export`))).body;
+    expect(files.map((f: { name: string }) => f.name.replace(/-2026.*/, ''))).toEqual([
+      'bank-reconciliation',
+      'bank-entries',
+      'bank-not-in-books',
+    ]);
+    expect(files[0].content).toContain('Difference without an explanation,,,,100.00');
+    expect(files[2].content).toContain('30/11/2026,Charges,,5.90,');
+  });
+  it('refuses days in the wrong order, empty amounts and sums that a number cannot hold', async () => {
+    const side = (amount: number) => ({ source: 'x', opening: 0, entries: [entry('2026-11-02', amount)] });
+    for (const data of [
+      { from: '2026-12-01' },
+      { books: side(0) },
+      { books: side(1e15) },
+      { books: side(0.5) },
+      { account: ' ' },
+    ])
+      expect((await p.call(accountant, 'POST', at(), paper(data))).status, JSON.stringify(data)).toBe(400);
+    const id = await add(paper());
+    expect(
+      (await p.call(accountant, 'PATCH', at(`/${id}`), { version: 1, data: { to: '2026-10-01' } })).status,
+    ).toBe(400);
+  });
+});

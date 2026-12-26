@@ -19,7 +19,7 @@ export const hostedTools = new Map([
 ]);
 
 /** Assistant tools have pages in the app, and read spreadsheets in a frame. */
-for (const slug of ['gst-reconciliation'])
+for (const slug of ['gst-reconciliation', 'bank-reconciliation'])
   hostedTools.set(slug, [
     { root: folder('tools/sheet-reader'), allow: /^(index\.html|reader\.js)$/ },
     { root: TOOL_01, allow: /^lib\/xlsx\.full\.min\.js$/ },

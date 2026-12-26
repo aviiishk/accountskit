@@ -18,12 +18,20 @@ const TOPICS: [string, string][] = [
     'Download GSTR-2B from the GST portal as JSON or Excel. Open My Tools, choose GST Reconciliation Assistant and add that file. Then choose your purchase register, or use the invoices approved here. Go through the documents to check, write down the next step and export the result. AccountsKit files nothing and does not decide which credit you may claim.',
   ],
   [
+    'How do I reconcile a bank account?',
+    'Export the statement from your bank and the ledger of that account from your books, both as Excel or CSV and for the same days. A PDF statement goes through Statement to Tally first: download its Excel file. Open Bank Reconciliation, add both files and compare. Go through the entries to check, until each one is matched or has a next step. In the next month, bring along what is still open.',
+  ],
+  [
+    'The bank reconciliation shows an unexplained amount',
+    'Then the two balances were already different before the first day. Usually a cheque or deposit of an earlier month is missing: choose the last reconciliation under Still open from before. If there is none, check the two opening balances.',
+  ],
+  [
     'Does AccountsKit check a GSTIN with the government?',
     'No. It checks the form and the last character, and whether the state fits the tax charged. It does not know whether the number is active or whose it is.',
   ],
   [
     'Are my bank statements uploaded?',
-    'No. Statement to Tally reads them inside your browser. AccountsKit records that the tool was opened, by whom and for which company, but not what was in the statement. Invoices are different: Invoice to Accounting stores the file and its figures in your workspace, for members with access to that company.',
+    'Statement to Tally does not upload them: it reads them inside your browser. AccountsKit records that the tool was opened, by whom and for which company, but not what was in the statement. Bank Reconciliation stores the entries that you compare. Invoices are stored as well: Invoice to Accounting stores the file and its figures in your workspace, for members with access to that company.',
   ],
   [
     'Where are my mapping rules kept?',

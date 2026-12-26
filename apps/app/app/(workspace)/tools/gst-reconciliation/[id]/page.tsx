@@ -11,7 +11,6 @@ import {
   reconcileGst,
   signed,
   taxOf,
-  type GstAction,
   type GstDoc,
   type GstField,
   type GstPair,
@@ -26,15 +25,14 @@ import {
   MiniSelect,
   More,
   SearchBar,
-  Select,
   StatCell,
   StatStrip,
   Table,
   Td,
-  Textarea,
   useToast,
   type Tone,
 } from '@accountskit/ui';
+import { NoteForm } from '@/components/assistant/note';
 import { PaperPage, type PaperActions } from '@/components/assistant/papers';
 import { useAssistant } from '@/components/assistant/tool';
 import { day, month } from '@/components/save-files';
@@ -249,9 +247,6 @@ function Detail({
   const { data } = paper;
   const { company } = useAssistant();
   const toast = useToast();
-  const old = data.notes[pair.key];
-  const [action, setAction] = useState<GstAction | ''>(old?.action ?? '');
-  const [text, setText] = useState(old?.text ?? '');
   const [failed, setFailed] = useState(false);
   const { books, portal } = pair;
   const show = (d: GstDoc | null, f: (typeof ROWS)[number]) => {
@@ -343,30 +338,17 @@ function Detail({
           These are not the same document
         </Button>
       )}
-      <Select
-        label="Next step"
-        value={action}
-        disabled={locked}
-        onChange={(e) => setAction(e.target.value as GstAction | '')}
-        className="h-11!"
+      <NoteForm
+        actions={GST_ACTIONS}
+        old={data.notes[pair.key]}
+        locked={locked}
+        saving={saving}
+        failed={failed}
+        save={async (note) => {
+          const { [pair.key]: _old, ...rest } = data.notes;
+          done(await save({ notes: note ? { ...rest, [pair.key]: note } : rest }));
+        }}
       >
-        <option value="">None</option>
-        {Object.entries(GST_ACTIONS).map(([k, name]) => (
-          <option key={k} value={k}>
-            {name}
-          </option>
-        ))}
-      </Select>
-      <Textarea
-        label="Note"
-        rows={2}
-        maxLength={500}
-        value={text}
-        disabled={locked}
-        onChange={(e) => setText(e.target.value)}
-      />
-      {failed && <Alert tone="danger">This was not saved. Close this window to see why.</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
         {message && (
           <Button
             size="sm"
@@ -385,22 +367,7 @@ function Detail({
             Copy a message for the supplier
           </Button>
         )}
-        {!locked && (
-          <Button
-            size="sm"
-            busy={saving}
-            disabled={saving || (action === (old?.action ?? '') && text === (old?.text ?? ''))}
-            onClick={async () => {
-              const notes = { ...data.notes };
-              if (action || text.trim()) notes[pair.key] = { action: action || null, text: text.trim() };
-              else delete notes[pair.key];
-              done(await save({ notes }));
-            }}
-          >
-            Save
-          </Button>
-        )}
-      </div>
+      </NoteForm>
     </div>
   );
 }

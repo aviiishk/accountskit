@@ -20,7 +20,7 @@ All run against a real PostgreSQL database with the real roles. `npm test` creat
 | 15. Hosted sessions (ES256) are checked as strictly as local ones | `jwks.test.ts`: accepts the current and the previous key; refuses other keys, issuers and audiences, and every shared-secret token |
 | 16. Every role sees and changes only its own tenant, in every table | `role-matrix.test.ts`: super admin, support, owner, admin, accountant and viewer against all tenant tables, which it finds by itself |
 | Invoices belong to one company, and only a role that may use tools can change them | `invoices.test.ts`, and the invoice routes in `tenancy.test.ts`. `invoices.spec.ts` tries it in a browser as a viewer and as a stranger |
-| Working papers belong to one company; a role that only reads cannot change them, and a finished one cannot be changed | `workpapers.test.ts`, and their routes in `tenancy.test.ts`. `gst.spec.ts` tries it in a browser as a viewer and as a stranger |
+| Working papers belong to one company; a role that only reads cannot change them, and a finished one cannot be changed | `workpapers.test.ts`, and their routes in `tenancy.test.ts`. `gst.spec.ts` and `bank.spec.ts` try it in a browser as a viewer and as a stranger |
 | 17. Nothing is recorded that did not happen | `roles.test.ts`: reports and records nothing when access is lost between the check and the change |
 | 18. The database is what the owner's check expects | `hardening.test.ts` runs `docs/production/verify-database.sql` |
 
