@@ -233,8 +233,8 @@ export default function Home() {
         description={TODAY.format(new Date())}
         actions={
           usable[0] && (
-            <ButtonLink href={`/tools/${usable[0].slug}`} size="sm">
-              Open {usable[0].name} <ArrowRight size={16} aria-hidden />
+            <ButtonLink href={usable.length > 1 ? '/tools' : `/tools/${usable[0].slug}`} size="sm">
+              {usable.length > 1 ? 'Choose a tool' : 'Open your tool'} <ArrowRight size={16} aria-hidden />
             </ButtonLink>
           )
         }

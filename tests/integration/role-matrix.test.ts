@@ -89,6 +89,20 @@ beforeAll(async () => {
     await p.call(w.owner, 'POST', `${books}/invoices`, { fileId: null, data, reading: {} });
     const names = (await p.call(w.owner, 'GET', `${books}/invoice-settings`)).body;
     await p.call(w.owner, 'PUT', `${books}/invoice-settings`, names);
+    const empty = { source: 'test', docs: [] };
+    await p.call(w.owner, 'POST', `${books}/workpapers`, {
+      tool: 'gst-reconciliation',
+      title: 'November',
+      data: {
+        period: '2026-11',
+        tolerance: 100,
+        books: empty,
+        portal: empty,
+        confirmed: [],
+        rejected: [],
+        notes: {},
+      },
+    });
     const limited = await p.join(w, 'accountant'); // also leaves a notification for the owner
     await p.call(w.owner, 'PATCH', `/workspaces/${w.id}/members/${await p.memberId(w, limited)}`, {
       companyIds: [w.company],
@@ -151,6 +165,8 @@ const EVERY_MEMBER = [
   'sync_runs',
   'tool_installations',
   'tool_usage_events',
+  'workpaper_events',
+  'workpapers',
   'workspaces',
 ];
 
@@ -196,8 +212,8 @@ describe('roles and tables', () => {
       'workspaces',
     ];
     const expected: Record<string, string[]> = {
-      // Ledger names can only be saved under one's own name, and here the owner saved them last.
-      owner: [...manager, 'notifications', 'invoice_settings'].sort(),
+      // Ledger names and working papers can only be saved under one's own name, and here the owner saved them last.
+      owner: [...manager, 'notifications', 'invoice_settings', 'workpapers'].sort(),
       admin: manager,
       accountant: ['invoices'],
       viewer: [],
@@ -218,11 +234,20 @@ describe('roles and tables', () => {
       'invoice_lines',
       'invoice_events',
       'invoice_settings',
+      'workpapers',
+      'workpaper_events',
     ])
       expect(seen).not.toContain(t);
     expect(seen).toContain('workspaces'); // the test does look with real platform permissions
     const support = await visible(people['support']!, B.id);
-    for (const t of ['files', 'invoices', 'invoice_lines', 'invoice_events', 'invoice_settings'])
+    for (const t of [
+      'files',
+      'invoices',
+      'invoice_lines',
+      'invoice_events',
+      'invoice_settings',
+      'workpapers',
+    ])
       expect(support).not.toContain(t);
     // The one table is the switch that turns a tool on or off for a workspace, which is an audited admin action.
     expect(await changeable(people['superAdmin']!, B.id)).toEqual(['tool_installations']);

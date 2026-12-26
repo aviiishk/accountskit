@@ -7,6 +7,8 @@ const PROBLEMS: Record<string, string> = {
   DAMAGED: 'This file is damaged or is not the type its name says.',
   TOO_MANY_PAGES: 'This PDF has more than 20 pages. Add each invoice as a file of its own.',
   OCR_FAILED: 'The text recognition did not start. Reload the page and try again.',
+  LOCKED_SHEET: 'This spreadsheet has a password. Save a copy without the password and choose that one.',
+  TOO_MANY_ROWS: 'This spreadsheet has more than 25,000 rows. Export fewer days and try again.',
   TIMEOUT: 'Reading took too long. Try a smaller or clearer file.',
 };
 /** Something about the document that its owner can act on. */
@@ -16,7 +18,13 @@ export class ReadProblem extends Error {
     this.name = 'ReadProblem';
   }
 }
+export interface Sheet {
+  name: string;
+  rows: string[][];
+}
 export interface DocumentReader {
+  /** Only the frame of `tools/sheet-reader` answers this one, and the others only that of `tools/document-reader`. */
+  sheets(bytes: Uint8Array): Promise<Sheet[]>;
   read(bytes: Uint8Array, onProgress: (text: string) => void): Promise<PageText[]>;
   show(bytes: Uint8Array): Promise<void>;
   highlight(field: FieldReading | null): void;
@@ -41,7 +49,22 @@ function safePages(v: unknown): PageText[] {
   });
 }
 
-/** Opens the one message channel to a frame of `tools/document-reader`. */
+function safeSheets(v: unknown): Sheet[] {
+  if (!Array.isArray(v)) throw new ReadProblem('FAILED');
+  return v.slice(0, 40).map((s: Sheet) => {
+    if (typeof s?.name !== 'string' || !Array.isArray(s.rows)) throw new ReadProblem('FAILED');
+    return {
+      name: s.name.slice(0, 100),
+      rows: s.rows
+        .slice(0, 25_000)
+        .map((r) =>
+          Array.isArray(r) ? r.slice(0, 80).map((c) => (typeof c === 'string' ? c.slice(0, 500) : '')) : [],
+        ),
+    };
+  });
+}
+
+/** Opens the one message channel to a frame of `tools/document-reader` or `tools/sheet-reader`. */
 function connect(frame: HTMLIFrameElement, onReady: (r: DocumentReader) => void): () => void {
   const { port1, port2 } = new MessageChannel();
   const waiting = new Map<
@@ -70,6 +93,7 @@ function connect(frame: HTMLIFrameElement, onReady: (r: DocumentReader) => void)
     if (data?.ready)
       return onReady({
         read: async (bytes, onProgress) => safePages(await ask({ type: 'read', bytes }, onProgress)),
+        sheets: async (bytes) => safeSheets(await ask({ type: 'sheets', bytes })),
         show: async (bytes) => void (await ask({ type: 'show', bytes })),
         highlight: (field) => void ask({ type: 'highlight', field }).catch(() => {}),
         zoom: (factor) => void ask({ type: 'zoom', factor }).catch(() => {}),

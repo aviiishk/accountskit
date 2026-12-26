@@ -4,3 +4,4 @@ export * from './notifications.ts';
 export * from './schemas.ts';
 export * from './responses.ts';
 export * from './invoices.ts';
+export * from './workpapers.ts';

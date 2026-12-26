@@ -6,6 +6,7 @@ const PAGES = [
   '/tools',
   '/tools/statement-to-tally',
   '/tools/invoice-to-accounting',
+  '/tools/gst-reconciliation',
   '/features',
   '/pricing',
   '/about',

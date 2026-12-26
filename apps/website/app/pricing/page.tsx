@@ -23,6 +23,7 @@ export default function Pricing() {
                 items={[
                   'Statement to Tally',
                   'Invoice to Accounting',
+                  'GST Reconciliation Assistant',
                   'Several companies in one workspace',
                   'Team members with six roles',
                   'Document storage',

@@ -2,7 +2,7 @@
 
 An internal review made while building. It is not an independent security audit.
 
-**Worth protecting:** bank statements, invoices, uploaded documents, accounts, the separation between firms, Tally output, the audit log.
+**Worth protecting:** bank statements, invoices, tax comparisons, uploaded documents, accounts, the separation between firms, Tally output, the audit log.
 
 | Threat | What stops it | What remains |
 |---|---|---|
@@ -11,6 +11,7 @@ An internal review made while building. It is not an independent security audit.
 | Session theft by an injected script | httpOnly, `Secure`, `SameSite` cookies; page policy with a fresh nonce | A script could still act while the page is open |
 | Requests forged from another site | Origin and `Sec-Fetch-Site` checks on every change | - |
 | A hostile statement attacks the page | Tools run on an origin of their own (`TOOL_ORIGIN`), in a sandboxed frame. That origin holds no session, and the browser keeps it away from the app's page, storage and API. The tool's policy allows no inline script and no contact with other sites. A browser test attacks it from inside the frame | A script could still read or change the statement that is open at that moment |
+| A hostile spreadsheet attacks the person who opens it | SheetJS runs only in the sheet reader, in the same kind of sandboxed frame. The app takes plain text cells from it, with limits on rows, columns and size, and shows them as text. Exports escape cells that a spreadsheet would run as a formula | The copy of SheetJS is old (A-013) |
 | A hostile invoice attacks the colleague who opens it | It is opened only in the document reader, in the same kind of sandboxed frame on the tools' origin. The app checks every value that the reader sends, and shows it as text | A misleading document can still show wrong figures. A person compares and approves |
 | Spreadsheet formulas hidden in a supplier's name | Text that begins like a formula is written as text in the CSV | - |
 | A stolen customer password | With two-step verification on, the API and the database refuse password-only sessions. Password reset needs the code too | It is optional for customers |

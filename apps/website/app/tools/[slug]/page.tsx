@@ -30,7 +30,7 @@ export default async function Tool(p: Props) {
       <Intro title={t.line}>
         {t.summary}
         <div className="mt-7">
-          <SignUp>Try {t.name}</SignUp>
+          <SignUp />
         </div>
       </Intro>
       {shot && (

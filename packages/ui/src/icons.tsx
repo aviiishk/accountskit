@@ -5,6 +5,7 @@ import {
   FileText,
   Landmark,
   Receipt,
+  Scale,
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
@@ -14,6 +15,7 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
   'file-spreadsheet': FileSpreadsheet,
   'file-text': FileText,
   receipt: Receipt,
+  scale: Scale,
   calculator: Calculator,
   landmark: Landmark,
   wrench: Wrench,

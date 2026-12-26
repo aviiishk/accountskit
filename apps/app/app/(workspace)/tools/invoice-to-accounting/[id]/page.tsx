@@ -24,7 +24,8 @@ import {
 import type { DocumentReader } from '@/components/document-reader';
 import { fromDraft, toDraft, type Draft } from '@/components/invoice/draft';
 import { Checked, COMPACT, DocumentView, History, Lines, Voucher } from '@/components/invoice/parts';
-import { day, HOME, saveFiles, useInvoiceTool } from '@/components/invoice/tool';
+import { HOME, useInvoiceTool } from '@/components/invoice/tool';
+import { day, saveFiles } from '@/components/save-files';
 import { useWorkspace } from '@/components/workspace';
 
 export default function InvoicePage() {

@@ -50,6 +50,8 @@ describe('workspace isolation through the API', () => {
       ['DELETE', `/files/${fileB}`],
       ['GET', `/companies/${B.company}/invoices`],
       ['GET', `/companies/${B.company}/invoice-settings`],
+      ['GET', `/companies/${B.company}/invoices/register?from=2026-11-01&to=2026-11-30`],
+      ['GET', `/companies/${B.company}/workpapers?tool=gst-reconciliation`],
       ['POST', `/companies/${B.company}/invoices/export`, { ids: 'approved', format: 'csv' }],
     ];
     for (const [method, path, json] of calls) {

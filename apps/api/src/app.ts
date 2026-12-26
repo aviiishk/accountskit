@@ -106,8 +106,16 @@ export function createApp({ config, pool, storage, logger, billing, mailer = nul
     const upload = c.req.method === 'POST' && /^\/api\/v1\/workspaces\/[^/]+\/files$/.test(c.req.path);
     // 200 lines with long descriptions are more than any other request holds.
     const invoice = /^\/api\/v1\/workspaces\/[^/]+\/companies\/[^/]+\/invoices/.test(c.req.path);
+    // Thousands of documents from two files, compared as one.
+    const paper = /^\/api\/v1\/workspaces\/[^/]+\/companies\/[^/]+\/workpapers/.test(c.req.path);
     return bodyLimit({
-      maxSize: upload ? MAX_FILE_BYTES + 64 * 1024 : invoice ? 512 * 1024 : 64 * 1024,
+      maxSize: upload
+        ? MAX_FILE_BYTES + 64 * 1024
+        : paper
+          ? 8 * 1024 * 1024
+          : invoice
+            ? 512 * 1024
+            : 64 * 1024,
       onError: (ctx) => fail(ctx as C, 413, 'TOO_LARGE', 'This is too large.'),
     })(c, next);
   });
@@ -465,6 +473,10 @@ export function createApp({ config, pool, storage, logger, billing, mailer = nul
       b = await body(c, s.exportInvoices);
     return c.json(await run(c, (db, a) => core.exportInvoiceFiles(db, a, ...at, b)));
   });
+  app.get(`${I}/invoices/register`, async (c) => {
+    const q = query(c, s.registerQuery);
+    return c.json(await run(c, (db) => core.invoiceRegister(db, ...place(c), q)));
+  });
   app.get(`${I}/invoices/:invoice`, async (c) =>
     c.json(await run(c, (db) => core.getInvoice(db, ...place(c), uuid(c, 'invoice')))),
   );
@@ -491,6 +503,44 @@ export function createApp({ config, pool, storage, logger, billing, mailer = nul
     const at = place(c),
       invoice = uuid(c, 'invoice');
     await run(c, (db, a) => core.removeInvoice(db, a, ...at, invoice));
+    return c.body(null, 204);
+  });
+
+  // ---- working papers of the assistant tools
+  const W = `${I}/workpapers`;
+  const paper = (c: C) => [...place(c), uuid(c, 'paper')] as const;
+  app.get(W, async (c) => {
+    const q = query(c, s.workpaperQuery);
+    return c.json(await run(c, (db) => core.listWorkpapers(db, ...place(c), q)));
+  });
+  app.post(W, async (c) => {
+    const at = place(c),
+      b = await body(c, s.createWorkpaper);
+    return c.json(await run(c, (db, a) => core.addWorkpaper(db, a, ...at, b)), 201);
+  });
+  app.get(`${W}/:paper`, async (c) => c.json(await run(c, (db) => core.getWorkpaper(db, ...paper(c)))));
+  app.patch(`${W}/:paper`, async (c) => {
+    const at = paper(c),
+      b = await body(c, s.updateWorkpaper);
+    return c.json(await run(c, (db, a) => core.saveWorkpaper(db, a, ...at, b)));
+  });
+  for (const [path, to] of [
+    ['finish', 'done'],
+    ['reopen', 'open'],
+  ] as const)
+    app.post(`${W}/:paper/${path}`, async (c) => {
+      const at = paper(c),
+        b = await body(c, s.workpaperVersion);
+      await run(c, (db, a) => core.moveWorkpaper(db, a, ...at, to, b.version));
+      return c.body(null, 204);
+    });
+  app.post(`${W}/:paper/export`, async (c) => {
+    const at = paper(c);
+    return c.json(await run(c, (db, a) => core.exportWorkpaper(db, a, ...at)));
+  });
+  app.delete(`${W}/:paper`, async (c) => {
+    const at = paper(c);
+    await run(c, (db, a) => core.moveWorkpaper(db, a, ...at, 'deleted', null));
     return c.body(null, 204);
   });
 

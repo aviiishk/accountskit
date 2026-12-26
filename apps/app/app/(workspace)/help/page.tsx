@@ -14,6 +14,10 @@ const TOPICS: [string, string][] = [
     'Open it, choose Correct it, make the change, approve it and export it again. It keeps its voucher ID. Check in Tally that the earlier voucher was replaced and not added twice.',
   ],
   [
+    'How do I compare my purchases with GSTR-2B?',
+    'Download GSTR-2B from the GST portal as JSON or Excel. Open My Tools, choose GST Reconciliation Assistant and add that file. Then choose your purchase register, or use the invoices approved here. Go through the documents to check, write down the next step and export the result. AccountsKit files nothing and does not decide which credit you may claim.',
+  ],
+  [
     'Does AccountsKit check a GSTIN with the government?',
     'No. It checks the form and the last character, and whether the state fits the tax charged. It does not know whether the number is active or whose it is.',
   ],

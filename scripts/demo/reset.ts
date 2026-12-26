@@ -37,6 +37,8 @@ try {
     await db.query('delete from ak.invoice_lines where workspace_id = any($1)', [spaces]);
     await db.query('alter table ak.invoice_lines enable trigger guard');
     for (const table of [
+      'workpaper_events',
+      'workpapers',
       'invoice_events',
       'invoices',
       'invoice_settings',

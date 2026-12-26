@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type FrameLocator, type Page } from '@playwright/test';
+import { expect, type Browser, type FrameLocator, type Page } from '@playwright/test';
 import { totp } from '../../scripts/demo/totp.ts';
 
 export { totp };
@@ -46,6 +46,28 @@ export async function setUp(page: Page, workspace: string, company: string): Pro
   await page.getByLabel('Company name').fill(company);
   await page.getByRole('button', { name: 'Finish setup' }).click();
   await expect(page.getByRole('navigation', { name: 'Main' }).first()).toBeAttached();
+}
+
+/** Invites somebody who may only read, and returns their own browser after they joined. */
+export async function asViewer(page: Page, browser: Browser): Promise<Page> {
+  const email = newEmail('viewer');
+  await page.goto('/members');
+  await page
+    .getByRole('button', { name: /invite/i })
+    .first()
+    .click();
+  const dialog = page.getByRole('dialog').filter({ visible: true });
+  await dialog.getByLabel('Email').fill(email);
+  await dialog.getByLabel('Role').selectOption('viewer');
+  await dialog.getByRole('button', { name: /invit/i }).last().click();
+  const link = await dialog.getByLabel('Invitation link').inputValue();
+  const viewer = await (await browser.newContext({ baseURL: 'http://localhost:3001' })).newPage();
+  await viewer.goto(link);
+  await expect(viewer.getByRole('button', { name: 'Accept invitation' })).toBeVisible();
+  await signUp(viewer, email);
+  await viewer.getByRole('button', { name: /accept|join/i }).click();
+  await expect(viewer.getByRole('navigation', { name: 'Main' }).first()).toBeAttached();
+  return viewer;
 }
 
 export async function openTool(page: Page): Promise<FrameLocator> {

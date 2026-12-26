@@ -294,6 +294,8 @@ const STATUS: Record<string, [string, Tone]> = {
   beta: ['Beta', 'info'],
   internal: ['Internal', 'info'],
   review: ['To review', 'warning'],
+  open: ['Open', 'warning'],
+  done: ['Finished', 'success'],
   approved: ['Approved', 'success'],
   exported: ['Exported', 'info'],
   draft: ['Draft', 'neutral'],

@@ -9,7 +9,8 @@ Browser ── website (static)
    │                                         │           ▲
    │                                         └► file storage   worker (role ak_worker) ── jobs
    ├── Tool 01, in a frame of the customer app: reads statements in the browser only
-   └── document reader, in a frame: reads and shows invoices for Tool 02, which stores them through the API
+   ├── document reader, in a frame: reads and shows invoices for Tool 02, which stores them through the API
+   └── sheet reader, in a frame: reads Excel files for Tool 03
 ```
 
 ## A request, step by step
@@ -37,6 +38,12 @@ Losing access stops new launches at once. A tool that is already open keeps work
 4. Approval repeats all checks on the server. The database refuses an approved invoice whose sums do not match, and refuses changes to its figures.
 5. The server writes Tally XML or CSV from approved invoices only. An invoice keeps its voucher ID when it is corrected and exported again.
 
+## GST Reconciliation Assistant
+
+1. The browser reads GSTR-2B (JSON or Excel) and the purchase register (Excel or CSV), or asks the API for the approved invoices of those days. An Excel file is opened only in the sheet reader, on the tools' origin.
+2. `packages/accounting` turns both into the same kind of document and compares them. The app saves the documents, the decisions and the notes as one working paper. The comparison itself is not saved: it is calculated again from them, in the browser and for the export on the server.
+3. A save names the version it started from. A finished paper is locked in the database until somebody opens it again.
+
 ## Background work
 
 The worker takes jobs with `for update skip locked`. Each job has a unique key, a lease, retries with growing delays, and ends as `dead` where admins can see and retry it. Three job types exist: `files.purge` (hourly), `billing.webhook` and `integration.sync`.
@@ -47,7 +54,7 @@ The worker takes jobs with `for update skip locked`. Each job has a unique key, 
 |---|---|
 | `/health/live`, `/health/ready` | Probes |
 | `/me`, `/notifications`, `/invitations/accept` | The signed-in person |
-| `/workspaces/:id/...` | Overview, companies, members, invitations, tools, files, invoices, integrations, billing, audit |
+| `/workspaces/:id/...` | Overview, companies, members, invitations, tools, files, invoices, working papers, integrations, billing, audit |
 | `/admin/...` | Overview, users, workspaces, tools, access, audit, jobs, support |
 | `/webhooks/billing` | Signed provider events. Answers 404 until a secret is set |
 

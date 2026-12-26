@@ -1,6 +1,6 @@
 # AccountsKit
 
-A workspace for accounting tools. **Statement to Tally** reads a bank statement in the browser, checks every balance and writes Tally Prime XML. **Invoice to Accounting** reads purchase invoices, has a person approve them, and writes Tally Prime XML or CSV.
+A workspace for accounting tools. **Statement to Tally** reads a bank statement in the browser, checks every balance and writes Tally Prime XML. **Invoice to Accounting** reads purchase invoices, has a person approve them, and writes Tally Prime XML or CSV. **GST Reconciliation Assistant** compares purchases with a GSTR-2B file and keeps track of what is open.
 
 | Part | Where | What it is |
 |---|---|---|
@@ -12,6 +12,7 @@ A workspace for accounting tools. **Statement to Tally** reads a bank statement 
 | Database | `supabase/migrations` | PostgreSQL, schema `ak`, row-level security on every table |
 | Tool 01 | `statement-to-tally` | Statement to Tally. Its accounting engine is unmodified |
 | Tool 02 | `apps/app/app/(workspace)/tools/invoice-to-accounting`, `packages/accounting`, `tools/document-reader` | Invoice to Accounting |
+| Tool 03 | `apps/app/app/(workspace)/tools/gst-reconciliation`, `packages/accounting`, `tools/sheet-reader` | GST Reconciliation Assistant |
 
 ## Run it on your computer
 

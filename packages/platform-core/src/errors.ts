@@ -35,6 +35,7 @@ const RULES: Record<string, [number, string]> = {
     'This email address belongs to another AccountsKit account. Contact support so we can sort it out.',
   ],
   AK_INVOICE_LOCKED: [409, 'This invoice is approved. Open it for correction before you change it.'],
+  AK_WORKPAPER_DONE: [409, 'This is marked as finished. Open it again before you change it.'],
   AK_NOT_FOUND: [404, 'Not found, or it has already changed.'],
 };
 

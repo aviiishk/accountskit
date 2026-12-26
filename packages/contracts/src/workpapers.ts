@@ -1,0 +1,97 @@
+import { z } from 'zod';
+import { page } from './schemas.ts';
+
+const LIMIT = 100_000_000_000_000; // paise: the same as MAX_MINOR in @accountskit/accounting
+const amount = z.int().min(0).max(LIMIT);
+const day = z.iso.date().nullable();
+const text = (max: number) => z.string().trim().max(max);
+const key = z.string().min(1).max(200);
+
+const gstDoc = z.strictObject({
+  gstin: z.string().length(15),
+  name: text(200),
+  kind: z.enum(['invoice', 'credit', 'debit']),
+  number: text(60).min(1),
+  date: day,
+  taxable: amount,
+  igst: amount,
+  cgst: amount,
+  sgst: amount,
+  cess: amount,
+  total: amount,
+  itc: z.boolean().nullable().optional(),
+  reason: text(200).nullable().optional(),
+  reverse: z.boolean().optional(),
+  filed: day.optional(),
+  amended: z.boolean().optional(),
+});
+const pairs = z.array(z.tuple([key, key])).max(10_000);
+export const gstReconciliation = z.strictObject({
+  period: z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/),
+  /** Differences up to this many paise count as equal. */
+  tolerance: z.int().min(0).max(100_00),
+  books: z.strictObject({ source: text(200), docs: z.array(gstDoc).max(10_000) }),
+  portal: z.strictObject({ source: text(200), docs: z.array(gstDoc).max(10_000) }),
+  confirmed: pairs,
+  rejected: pairs,
+  notes: z.record(
+    key,
+    z.strictObject({
+      action: z.enum(['ask_supplier', 'correct_books', 'later', 'no_credit', 'settled']).nullable(),
+      text: text(500),
+    }),
+  ),
+});
+
+const title = text(120).min(1);
+/** What each tool keeps in a working paper. A new assistant tool is one more line. */
+export const WORKPAPER_DATA = { 'gst-reconciliation': gstReconciliation } as const;
+export type WorkpaperTool = keyof typeof WORKPAPER_DATA;
+export const WORKPAPER_TOOLS = Object.keys(WORKPAPER_DATA) as [WorkpaperTool];
+export type WorkpaperData = { [T in WorkpaperTool]: z.output<(typeof WORKPAPER_DATA)[T]> };
+
+export const createWorkpaper = z.discriminatedUnion('tool', [
+  z.strictObject({ tool: z.literal('gst-reconciliation'), title, data: gstReconciliation }),
+]);
+export const updateWorkpaper = z.strictObject({
+  version: z.int(),
+  title: title.optional(),
+  /** Only the parts that change, for example the notes without the thousands of documents beside them. */
+  data: z.record(z.string().max(40), z.unknown()).default({}),
+});
+export const workpaperVersion = z.strictObject({ version: z.int() });
+export const workpaperQuery = page.extend({ tool: z.enum(WORKPAPER_TOOLS) });
+export const registerQuery = z.strictObject({ from: z.iso.date(), to: z.iso.date() });
+
+export type WorkpaperStatus = 'open' | 'done';
+export interface WorkpaperItem {
+  id: string;
+  title: string;
+  status: WorkpaperStatus;
+  summary: Record<string, number | string>;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+export interface WorkpaperDetail<T extends WorkpaperTool = WorkpaperTool> {
+  id: string;
+  tool: T;
+  title: string;
+  status: WorkpaperStatus;
+  version: number;
+  data: WorkpaperData[T];
+  events: {
+    id: string;
+    action: 'created' | 'changed' | 'finished' | 'reopened' | 'exported' | 'deleted';
+    actor: string;
+    at: string;
+  }[];
+}
+/** Approved invoices as a purchase register. */
+export interface InvoiceRegister {
+  docs: z.output<typeof gstDoc>[];
+  /** Approved invoices of the same days without a supplier GSTIN. */
+  unregistered: number;
+  /** Invoices of the same days that nobody has approved yet. */
+  waiting: number;
+}

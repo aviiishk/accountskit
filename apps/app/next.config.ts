@@ -32,6 +32,7 @@ const config: NextConfig = {
       `${TOOL}/data/**`,
       `${TOOL}/lib/**`,
       '../../tools/document-reader/**',
+      '../../tools/sheet-reader/**',
     ],
   },
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],

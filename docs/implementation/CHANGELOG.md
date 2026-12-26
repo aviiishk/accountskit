@@ -100,3 +100,11 @@ Nothing was applied to the hosted project. [Audit](../production/SUPABASE-PRODUC
 - Duplicates, corrections with a history, ledger names for each company, entry by hand, Tally XML and CSV.
 - [58 checks in a browser](../testing/TOOL-02-MANUAL-TEST-REPORT.md). It makes no claim about GST law, and the import into a real Tally Prime is untested.
 - Fixed: lists could show their old state when a person came back to them.
+
+### Tool 03: GST Reconciliation Assistant
+
+- Compares a purchase register (Excel or CSV) or the approved invoices with a GSTR-2B file (JSON or Excel). It names what matches, what differs and what is missing on either side. New migration 0007, on local databases only.
+- People confirm or refuse suggested pairs, write down the next step, copy a message for the supplier, finish a month and export it. Notes stay when the files are replaced.
+- Its saved results are "working papers", a table with row-level security that the next assistant tools share.
+- [35 checks in a browser](../testing/TOOL-03-MANUAL-TEST-REPORT.md) with synthetic files. No file from the real GST portal was available. It files nothing and does not decide about a credit.
+- The overview offers "Choose a tool" when a workspace has several.

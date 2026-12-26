@@ -122,6 +122,56 @@ export const TOOLS: ToolPage[] = [
       'A file can have up to 20 pages and 10 MB. A PDF with a password has to be unlocked first.',
     ],
   },
+  {
+    slug: 'gst-reconciliation',
+    name: 'GST Reconciliation Assistant',
+    icon: 'scale',
+    category: 'Tax',
+    line: 'Your purchases beside GSTR-2B, with every difference named.',
+    summary:
+      'Compares a purchase register, or the invoices you approved, with the GSTR-2B file from the GST portal. It shows what matches, what differs and what is missing, and keeps your notes.',
+    facts: [
+      [
+        'Finds the same bill, written differently',
+        'INV/26-27/007 and inv 26 27 007 are one number. When a zero is missing, or only the amounts agree, it suggests the pair and you decide.',
+      ],
+      [
+        'Says what is different',
+        'Number, date, taxable amount, IGST, CGST, SGST or cess. Both sides stand next to each other.',
+      ],
+      [
+        'Small differences, your choice',
+        'Ignore rounding up to 1, 5 or 10 rupees for each amount, or nothing at all.',
+      ],
+      [
+        'A next step for each document',
+        'Ask the supplier, correct the books or wait for next month, with a note. A message to the supplier is written for you to copy.',
+      ],
+      [
+        'Notes stay when files change',
+        'Download GSTR-2B again, or correct your register, and compare once more. Your notes and decisions are kept.',
+      ],
+      [
+        'For a colleague, and for later',
+        'Results are saved for the company. Mark one as finished and it cannot be changed by accident.',
+      ],
+    ],
+    steps: [
+      ['Add GSTR-2B', 'The JSON or Excel file that you download from the GST portal.'],
+      [
+        'Add your purchases',
+        'An Excel or CSV register, also from Tally, or the invoices approved in Invoice to Accounting.',
+      ],
+      ['Decide and export', 'Go through what is open, write down the next step and download CSV files.'],
+    ],
+    limits: [
+      'It compares what is written in two files. It does not decide whether you may claim a credit, and it files nothing.',
+      'It does not sign in to the GST portal. You download the file there and choose it here.',
+      'It has been tested with made-up files in the portal’s format, not yet with files of many real companies. Compare the totals with the portal.',
+      'Imports, credit from an input service distributor and supplies through e-commerce operators are counted, but not compared.',
+      'The documents in both files are stored in your workspace, for members with access to that company. The files are not.',
+    ],
+  },
 ];
 
 export const FEATURES: { title: string; body: string; points: string[] }[] = [
@@ -170,7 +220,7 @@ export const FAQ: [string, string][] = [
   ],
   [
     'And my invoices?',
-    'Yes, those are. Invoice to Accounting stores the document and its figures in your workspace, so that a colleague can check them later. Only members with access to that company can open them.',
+    'Yes, those are. Invoice to Accounting stores the document and its figures in your workspace, so that a colleague can check them later. Only members with access to that company can open them. The documents of a GST reconciliation are stored in the same way.',
   ],
   [
     'Which banks work?',

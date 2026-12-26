@@ -5,3 +5,5 @@ export * from './csv.ts';
 export * from './tally.ts';
 export * from './invoice.ts';
 export * from './invoice-reader.ts';
+export * from './sheet.ts';
+export * from './gst-reconcile.ts';

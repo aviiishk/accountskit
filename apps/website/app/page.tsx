@@ -171,7 +171,7 @@ export default function Home() {
       <Section tone="surface">
         <div className="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
           <div>
-            <Heading title="Two tools today, one set-up for all of them">
+            <Heading title="One set-up for all of your tools">
               Accounts, roles and companies belong to the platform, not to a single tool. When a new tool
               arrives, your team and clients are already there.
             </Heading>

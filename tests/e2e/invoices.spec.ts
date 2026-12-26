@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { formatMinor } from '@accountskit/accounting';
 import { draw, INVOICES, WRONG_TOTAL } from './invoice-documents.ts';
-import { checkPage, newEmail, scriptSize, setUp, signUp } from './support.ts';
+import { asViewer, checkPage, newEmail, scriptSize, setUp, signUp } from './support.ts';
 
 const HOME = '/tools/invoice-to-accounting';
 const status = (page: Page, name: string) =>
@@ -90,23 +90,7 @@ test('an invoice is read, compared, approved and exported, and a viewer can only
 
   // ---- somebody with a role that only reads
   await page.setViewportSize({ width: 1360, height: 860 });
-  const email = newEmail('viewer');
-  await page.goto('/members');
-  await page
-    .getByRole('button', { name: /invite/i })
-    .first()
-    .click();
-  const dialog = page.getByRole('dialog').filter({ visible: true });
-  await dialog.getByLabel('Email').fill(email);
-  await dialog.getByLabel('Role').selectOption('viewer');
-  await dialog.getByRole('button', { name: /invit/i }).last().click();
-  const link = await dialog.getByLabel('Invitation link').inputValue();
-  const viewer = await (await browser.newContext({ baseURL: 'http://localhost:3001' })).newPage();
-  await viewer.goto(link);
-  await expect(viewer.getByRole('button', { name: 'Accept invitation' })).toBeVisible();
-  await signUp(viewer, email);
-  await viewer.getByRole('button', { name: /accept|join/i }).click();
-  await expect(viewer.getByRole('navigation', { name: 'Main' }).first()).toBeAttached();
+  const viewer = await asViewer(page, browser);
   await viewer.goto(HOME);
   await expect(viewer.getByRole('link', { name: e.supplierName }).first()).toBeVisible();
   await expect(viewer.getByLabel('Choose invoices to read')).toHaveCount(0);
