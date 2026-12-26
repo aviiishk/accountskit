@@ -10,7 +10,7 @@ Browser ── website (static)
    │                                         └► file storage   worker (role ak_worker) ── jobs
    ├── Tool 01, in a frame of the customer app: reads statements in the browser only
    ├── document reader, in a frame: reads and shows invoices for Tool 02, which stores them through the API
-   └── sheet reader, in a frame: reads Excel files for Tools 03 and 04
+   └── sheet reader, in a frame: reads Excel files for Tools 03 to 05
 ```
 
 ## A request, step by step
@@ -47,6 +47,10 @@ Losing access stops new launches at once. A tool that is already open keeps work
 ## Bank Reconciliation
 
 It works the same way, with a bank statement and a bank ledger. Two entries are matched only when their amounts are equal, so every match leaves the difference between the two balances as it was. That is why the reconciliation statement always closes, except for what was already different before the first day. The next month takes the open entries of the last one along.
+
+## TDS Assistant
+
+It works the same way, with one list: the payments of a tax year. The rates and limits are copied into each check, so a later change of the defaults never changes an old result, and a person confirms them there. The tax is calculated again from the payments whenever it is shown or exported.
 
 ## Background work
 

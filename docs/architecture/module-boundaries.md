@@ -3,7 +3,7 @@
 | Package | Owns | May use |
 |---|---|---|
 | `contracts` | Permissions, roles, input schemas, response types | nothing |
-| `accounting` | Money in whole paise, GSTIN form, reading invoice text and tables, checks, comparing with GSTR-2B and bank statements, Tally XML and CSV. No screen, network or database | nothing |
+| `accounting` | Money in whole paise, GSTIN form, reading invoice text and tables, checks, comparing with GSTR-2B and bank statements, TDS rules, Tally XML and CSV. No screen, network or database | nothing |
 | `design-tokens`, `ui` | Visual values and shared components | `design-tokens` |
 | `auth` | Session cookies, sign-in actions, API forwarding | `zod` only |
 | `config`, `observability` | Validated settings; redacted logs | nothing |

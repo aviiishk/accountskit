@@ -115,3 +115,10 @@ Nothing was applied to the hosted project. [Audit](../production/SUPABASE-PRODUC
 - People accept or refuse suggestions, match by hand when both sums are equal, and take matches apart. Open entries go along into the next month.
 - Exports the reconciliation statement, all entries, and the entries that the books lack in a form that Statement to Tally reads.
 - [36 checks in a browser](../testing/TOOL-04-MANUAL-TEST-REPORT.md) with synthetic files.
+
+### Tool 05: TDS Assistant
+
+- Calculates the tax to deduct at source for each payee of a tax year under section 393 of the Income-tax Act 2025, and compares it with what was deducted. Follows the limits for a bill, a month and a year, a missing PAN, and rates from certificates. New migration 0009 with the registry entry, on local databases only.
+- Suggests what a payment is for from the expense ledger; a person decides. Rates and limits can be changed and have to be confirmed in each check.
+- Shows what is due for each month, late payments and an estimate of the interest. Takes a list as Excel or CSV, or the invoices approved in Tool 02.
+- [36 checks in a browser](../testing/TOOL-05-MANUAL-TEST-REPORT.md) with a synthetic list. The report names the sources of the rates.

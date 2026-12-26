@@ -87,11 +87,71 @@ export const bankReconciliation = z
   })
   .refine((d) => d.from <= d.to, 'The first day comes after the last day.');
 
+const rate = z.string().regex(/^\d{1,2}(\.\d{1,3})?$/, 'Enter a rate such as 10 or 0.1.');
+const limit = z.int().min(0).max(LIMIT).nullable();
+const tdsRule = z.strictObject({
+  person: rate,
+  other: rate,
+  noPan: rate,
+  single: limit,
+  month: limit,
+  year: limit,
+  excess: z.boolean(),
+  codePerson: text(10),
+  codeOther: text(10),
+});
+const tdsKind = z.enum([
+  'contract',
+  'professional',
+  'technical',
+  'director',
+  'rent_land',
+  'rent_machine',
+  'commission',
+  'interest',
+  'goods',
+  'partner',
+]);
+const tdsPayment = z.strictObject({
+  date: z.iso.date(),
+  name: text(200).min(1),
+  pan: z.string().regex(/^([A-Z]{5}\d{4}[A-Z])?$/),
+  nature: text(120),
+  number: text(60),
+  amount: z.int().min(-BANK_LIMIT).max(BANK_LIMIT),
+  tds: z.int().min(-BANK_LIMIT).max(BANK_LIMIT),
+  deducted: day.optional(),
+  deposited: day.optional(),
+});
+export const tdsAssistant = z
+  .strictObject({
+    /** The first year of a tax year: 2026 for 2026-27. The rules of the Income-tax Act 2025 begin there. */
+    year: z.int().min(2026).max(2098),
+    source: text(200),
+    payments: z.array(tdsPayment).max(10_000),
+    rules: z.record(tdsKind, tdsRule),
+    /** Somebody compared the rates and limits with the law. */
+    checked: z.boolean(),
+    choices: z.record(key, z.strictObject({ kind: tdsKind.or(z.literal('none')), rate: rate.nullable() })),
+    notes: z.record(
+      key,
+      z.strictObject({
+        action: z.enum(['deduct', 'pay', 'ask_pan', 'correct', 'certificate', 'settled']).nullable(),
+        text: text(500),
+      }),
+    ),
+  })
+  .refine(
+    (d) => d.payments.every((p) => p.date >= `${d.year}-04-01` && p.date <= `${d.year + 1}-03-31`),
+    'A payment lies outside the tax year.',
+  );
+
 const title = text(120).min(1);
 /** What each tool keeps in a working paper. A new assistant tool is one more line. */
 export const WORKPAPER_DATA = {
   'gst-reconciliation': gstReconciliation,
   'bank-reconciliation': bankReconciliation,
+  'tds-assistant': tdsAssistant,
 } as const;
 export type WorkpaperTool = keyof typeof WORKPAPER_DATA;
 export const WORKPAPER_TOOLS = Object.keys(WORKPAPER_DATA) as [WorkpaperTool, ...WorkpaperTool[]];
@@ -100,6 +160,7 @@ export type WorkpaperData = { [T in WorkpaperTool]: z.output<(typeof WORKPAPER_D
 export const createWorkpaper = z.discriminatedUnion('tool', [
   z.strictObject({ tool: z.literal('gst-reconciliation'), title, data: gstReconciliation }),
   z.strictObject({ tool: z.literal('bank-reconciliation'), title, data: bankReconciliation }),
+  z.strictObject({ tool: z.literal('tds-assistant'), title, data: tdsAssistant }),
 ]);
 export const updateWorkpaper = z.strictObject({
   version: z.int(),
@@ -112,6 +173,8 @@ export const workpaperQuery = page.extend({ tool: z.enum(WORKPAPER_TOOLS) });
 export const registerQuery = z.strictObject({
   from: z.iso.date(),
   to: z.iso.date(),
+  /** Also invoices of suppliers without a GSTIN. */
+  all: z.literal('1').optional(),
 });
 
 export type WorkpaperStatus = 'open' | 'done';

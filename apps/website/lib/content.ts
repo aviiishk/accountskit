@@ -224,6 +224,55 @@ export const TOOLS: ToolPage[] = [
       'The entries of both files are stored in your workspace, for members with access to that company. Statement to Tally works differently: it keeps the statement on your computer.',
     ],
   },
+  {
+    slug: 'tds-assistant',
+    name: 'TDS Assistant',
+    icon: 'calculator',
+    category: 'Tax',
+    line: 'Which payments need TDS, and was enough deducted?',
+    summary:
+      'Goes through the payments of a tax year, calculates the tax to deduct at source for each payee, and compares it with what was deducted.',
+    facts: [
+      [
+        'The limits are watched for you',
+        'For each payee it adds up the bills since April. When a bill passes the limit, it shows the tax on that bill and on the earlier ones.',
+      ],
+      [
+        'You say what each payment is for',
+        'It suggests a kind, such as contract work or professional fees, from the expense ledger. Nothing counts until you accept it.',
+      ],
+      [
+        'Rates you can see and change',
+        'They follow section 393 of the Income-tax Act 2025. The tool asks you to compare them with the law, and you can change each one.',
+      ],
+      [
+        'A missing PAN stands out',
+        'The higher rate applies, and the payee is marked so that you can ask for it.',
+      ],
+      [
+        'Certificates for a lower rate',
+        'Enter the rate from the certificate for one payee, and the tax follows.',
+      ],
+      [
+        'Month by month',
+        'What was deducted, until when it has to be paid, what was paid late, and an estimate of the interest.',
+      ],
+    ],
+    steps: [
+      [
+        'Add the payments',
+        'A list from your books as Excel or CSV, from April on, or the invoices approved in Invoice to Accounting.',
+      ],
+      ['Confirm kinds and rates', 'Accept or change the suggestions, and compare the rates with the law.'],
+      ['Export', 'Payees, payments with their tax, and months, as CSV files.'],
+    ],
+    limits: [
+      'It does not file returns or pay tax, and it is not tax advice. Ask your tax adviser about unusual cases.',
+      'It covers common payments to residents from April 2026. Salaries, payments abroad and TCS are not included.',
+      'It has been tested with made-up lists. A person has to confirm the rates in every check.',
+      'The payments and PANs in your list are stored in your workspace, for members with access to that company.',
+    ],
+  },
 ];
 
 export const FEATURES: { title: string; body: string; points: string[] }[] = [
@@ -272,7 +321,7 @@ export const FAQ: [string, string][] = [
   ],
   [
     'And my invoices?',
-    'Yes, those are. Invoice to Accounting stores the document and its figures in your workspace, so that a colleague can check them later. Only members with access to that company can open them. The entries that you compare in GST Reconciliation Assistant and Bank Reconciliation are stored in the same way.',
+    'Yes, those are. Invoice to Accounting stores the document and its figures in your workspace, so that a colleague can check them later. Only members with access to that company can open them. The entries that you compare in GST Reconciliation Assistant and Bank Reconciliation, and the payments you check in TDS Assistant, are stored in the same way.',
   ],
   [
     'Which banks work?',

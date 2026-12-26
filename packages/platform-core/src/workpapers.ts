@@ -2,12 +2,18 @@ import {
   bankCsv,
   bankStatement,
   bankStatementCsv,
+  checkTds,
   gstCsv,
   gstSuppliersCsv,
   gstTotals,
   missingInBooksCsv,
   reconcileBank,
   reconcileGst,
+  tdsMonthsCsv,
+  tdsPayeesCsv,
+  tdsPaymentsCsv,
+  tdsTotals,
+  taxYearName,
   type GstDoc,
 } from '@accountskit/accounting';
 import { WORKPAPER_DATA } from '@accountskit/contracts';
@@ -82,6 +88,25 @@ const KINDS: { [T in WorkpaperTool]: Kind<T> } = {
         file('bank-reconciliation', bankStatementCsv(d, list, d.account, d.to)),
         file('bank-entries', bankCsv(list, d.notes)),
         ...(missing ? [file('bank-not-in-books', missing)] : []),
+      ];
+    },
+  },
+  'tds-assistant': {
+    summary: (d) => {
+      const { expected, deducted, open } = tdsTotals(checkTds(d));
+      return { year: d.year, expected, deducted, open, payments: d.payments.length };
+    },
+    files: (d, day) => {
+      const list = checkTds(d);
+      const file = (name: string, content: string) => ({
+        name: `${name}-${taxYearName(d.year)}-${day}.csv`,
+        type: CSV,
+        content,
+      });
+      return [
+        file('tds-payees', tdsPayeesCsv(list, d.notes)),
+        file('tds-payments', tdsPaymentsCsv(list)),
+        file('tds-months', tdsMonthsCsv(d.payments)),
       ];
     },
   },
@@ -292,7 +317,7 @@ export async function invoiceRegister(
     throw new AppError(422, 'TOO_MANY', 'These are more than 10,000 invoices. Choose fewer days.');
   const approved = found.filter((f) => f.approved);
   return {
-    docs: approved.filter((f) => f.gstin.length === 15).map(({ approved: _a, ...d }) => d),
+    docs: approved.filter((f) => q.all || f.gstin.length === 15).map(({ approved: _a, ...d }) => d),
     unregistered: approved.filter((f) => f.gstin.length !== 15).length,
     waiting: found.length - approved.length,
   };

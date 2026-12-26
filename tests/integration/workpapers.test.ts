@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { gstinCheckDigit } from '@accountskit/accounting';
+import { gstinCheckDigit, TDS_RULES, tdsGroup } from '@accountskit/accounting';
 import { startPlatform, type Platform, type TestUser } from './harness.ts';
 
 let p: Platform;
@@ -231,6 +231,8 @@ describe('approved invoices as a register', () => {
     }
     const r = await p.call(viewer, 'GET', `${books}/register?from=2026-11-01&to=2026-11-30`);
     expect(r.body).toEqual({ docs: [doc('R1')], unregistered: 1, waiting: 1 });
+    const all = await p.call(viewer, 'GET', `${books}/register?from=2026-11-01&to=2026-11-30&all=1`);
+    expect(all.body.docs.map((d: { number: string }) => d.number).sort()).toEqual(['R1', 'R3']);
   });
 });
 
@@ -303,5 +305,67 @@ describe('a bank reconciliation', () => {
     expect(
       (await p.call(accountant, 'PATCH', at(`/${id}`), { version: 1, data: { to: '2026-10-01' } })).status,
     ).toBe(400);
+  });
+});
+
+describe('a TDS check', () => {
+  const payment = (date: string, amount: number, tds = 0, more: object = {}) => ({
+    date,
+    name: 'Rao Audit LLP',
+    pan: 'AAFFR1234C',
+    nature: 'Audit Fees',
+    number: '1',
+    amount,
+    tds,
+    ...more,
+  });
+  const paper = (data: object = {}) => ({
+    tool: 'tds-assistant',
+    title: 'TDS 2026-27',
+    data: {
+      year: 2026,
+      source: 'payments.csv',
+      payments: [payment('2026-04-30', 40_000_00), payment('2026-07-15', 30_000_00, 5_000_00)],
+      rules: TDS_RULES,
+      checked: false,
+      choices: { [tdsGroup(payment('2026-04-30', 0))]: { kind: 'professional', rate: null } },
+      notes: {},
+      ...data,
+    },
+  });
+  it('calculates the tax itself and exports payees, payments and months', async () => {
+    const id = await add(paper());
+    const { items } = (await p.call(viewer, 'GET', at('?tool=tds-assistant'))).body;
+    expect(items.find((i: { id: string }) => i.id === id).summary).toEqual({
+      year: 2026,
+      expected: 7_000_00,
+      deducted: 5_000_00,
+      open: 1,
+      payments: 2,
+    });
+    expect((await p.call(viewer, 'POST', at(`/${id}/export`))).status).toBe(403);
+    const { files } = (await p.call(accountant, 'POST', at(`/${id}/export`))).body;
+    expect(files.map((f: { name: string }) => f.name.replace(/-20\d\d-\d\d-\d\d\.csv$/, ''))).toEqual([
+      'tds-payees-2026-27',
+      'tds-payments-2026-27',
+      'tds-months-2026-27',
+    ]);
+    expect(files[0].content).toContain('Too little deducted,Rao Audit LLP,AAFFR1234C,Professional fees');
+    expect(files[2].content).toContain('2026-07,5000.00,2026-08-07');
+  });
+  it('refuses other years, unknown kinds, wrong rates and PANs, and missing rules', async () => {
+    const { goods: _goods, ...fewer } = TDS_RULES;
+    for (const data of [
+      { payments: [payment('2026-03-31', 100)] },
+      { payments: [payment('2027-04-01', 100)] },
+      { payments: [payment('2026-05-01', 100, 0, { pan: 'ABC' })] },
+      { payments: [payment('2026-05-01', 0.5)] },
+      { year: 2025, payments: [] },
+      { choices: { x: { kind: 'salary', rate: null } } },
+      { choices: { x: { kind: 'goods', rate: '-1' } } },
+      { rules: { ...TDS_RULES, goods: { ...TDS_RULES.goods, other: 'ten' } } },
+      { rules: fewer },
+    ])
+      expect((await p.call(accountant, 'POST', at(), paper(data))).status, JSON.stringify(data)).toBe(400);
   });
 });

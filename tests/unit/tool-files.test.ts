@@ -108,7 +108,7 @@ it('gives the invoice tool its reader and the shared libraries, and nothing else
     expect(await get(name, token), name).toBeNull();
 });
 
-it.each(['gst-reconciliation', 'bank-reconciliation'])(
+it.each(['gst-reconciliation', 'bank-reconciliation', 'tds-assistant'])(
   'gives %s the spreadsheet reader and nothing of the others',
   async (slug) => {
     const token = await ticket({}, '1h', `tool:${slug}`);

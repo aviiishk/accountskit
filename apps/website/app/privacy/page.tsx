@@ -17,7 +17,7 @@ export default function Privacy() {
         ],
         [
           'What the service stores',
-          'Your name, email address and a protected form of your password. Your workspaces, companies, roles and invitations. Documents that you choose to upload. Invoices that you add in Invoice to Accounting: the file, its figures, the supplier’s name and GSTIN, and the history of changes. What you compare in the GST Reconciliation Assistant: suppliers, GSTINs, numbers, dates and amounts from both files, and your notes. What you compare in Bank Reconciliation: the dates, texts, reference numbers and amounts of the statement and of your ledger, both balances, and your notes. A log of actions, with the time and the person.',
+          'Your name, email address and a protected form of your password. Your workspaces, companies, roles and invitations. Documents that you choose to upload. Invoices that you add in Invoice to Accounting: the file, its figures, the supplier’s name and GSTIN, and the history of changes. What you compare in the GST Reconciliation Assistant: suppliers, GSTINs, numbers, dates and amounts from both files, and your notes. What you compare in Bank Reconciliation: the dates, texts, reference numbers and amounts of the statement and of your ledger, both balances, and your notes. What you check in TDS Assistant: payees, PANs, bills, amounts and tax from your list, the rates you use, and your notes. A log of actions, with the time and the person.',
         ],
         [
           'What it does not store',

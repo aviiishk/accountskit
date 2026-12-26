@@ -26,6 +26,14 @@ const TOPICS: [string, string][] = [
     'Then the two balances were already different before the first day. Usually a cheque or deposit of an earlier month is missing: choose the last reconciliation under Still open from before. If there is none, check the two opening balances.',
   ],
   [
+    'How do I check TDS?',
+    'Export the bills or payments of the year from your books as Excel or CSV, from 1 April on, with date, party, amount without GST and, if you have them, PAN, expense ledger and the tax deducted. Open TDS Assistant and add the list. Say for each payee what is paid for, compare the rates with the law, and go through the payees where too little or too much was deducted.',
+  ],
+  [
+    'TDS Assistant asks for tax on bills that were below the limit',
+    'When the bills of a payee together pass the limit for the year, tax is due on all of them. It is shown with the bill that passes the limit. For purchase of goods only the part above the limit counts.',
+  ],
+  [
     'Does AccountsKit check a GSTIN with the government?',
     'No. It checks the form and the last character, and whether the state fits the tax charged. It does not know whether the number is active or whose it is.',
   ],

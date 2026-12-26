@@ -8,6 +8,7 @@ const PAGES = [
   '/tools/invoice-to-accounting',
   '/tools/gst-reconciliation',
   '/tools/bank-reconciliation',
+  '/tools/tds-assistant',
   '/features',
   '/pricing',
   '/about',
