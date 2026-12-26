@@ -6,7 +6,7 @@ import { checksum, FILES, LEFT_BEHIND, safeError } from '../../scripts/pg-tools.
 import { readBackup, restoreRefusal } from '../../scripts/restore.ts';
 
 const at = (ref: string) =>
-  `postgres://postgres.${ref}:hidden-value@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=verify-full&sslrootcert=ca.crt`;
+  `postgres://postgres.${ref}@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=verify-full&sslrootcert=ca.crt`;
 const passwords = { ak_api: 'a'.repeat(32), ak_worker: 'b'.repeat(32) };
 
 describe('a restore', () => {
