@@ -34,6 +34,7 @@ const config: NextConfig = {
       `${TOOL}/lib/**`,
       '../../tools/document-reader/**',
       '../../tools/sheet-reader/**',
+      '../../packages/design-tokens/fonts/**',
     ],
   },
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],

@@ -7,7 +7,14 @@ const folder = (path: string) => resolve(/* turbopackIgnore: true */ process.cwd
 const TOOL_01 = folder('statement-to-tally');
 /** Where each hosted tool's files are, and which of them may be served. A new static tool is one more entry. */
 export const hostedTools = new Map([
-  ['statement-to-tally', [{ root: TOOL_01, allow: /^(index\.html|(css|js|data|lib)\/[\w./-]+)$/ }]],
+  [
+    'statement-to-tally',
+    [
+      { root: TOOL_01, allow: /^(index\.html|(css|js|data|lib)\/[\w./-]+)$/ },
+      // The typeface of the page around it, which tool-bridge.js asks for.
+      { root: folder('packages/design-tokens/fonts'), allow: /^anek-latin\.woff2$/ },
+    ],
+  ],
   [
     // The page of this tool belongs to the app. The frame only reads and shows the documents.
     'invoice-to-accounting',
