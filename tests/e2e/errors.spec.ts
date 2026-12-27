@@ -43,12 +43,12 @@ test('an address without a page says so, answers 404, and leads somewhere', asyn
   await expect(page).toHaveURL('/');
   // Records and tools that are not there: the page around them stays, with a way back to the list.
   await page.goto('/tools/bank-reconciliation/00000000-0000-4000-8000-000000000000');
-  await expect(notice(page)).toContainText('This is not here');
+  await expect(notice(page)).toContainText('This was not found');
   await page.getByRole('link', { name: 'All reconciliations' }).click();
   await expect(heading(page, 'Bank Reconciliation')).toBeVisible();
   await page.goto('/tools/payroll');
   await expect(heading(page, 'This tool cannot be opened')).toBeVisible();
-  await expect(notice(page)).toContainText('This is not here');
+  await expect(notice(page)).toContainText('This was not found');
   await checkPage(page, '/nothing-here');
 });
 

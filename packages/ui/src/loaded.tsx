@@ -13,6 +13,8 @@ const DATE_ONLY = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' });
 /** The day, where the time of day would only be noise. */
 export const onDay = (iso: string) => DATE_ONLY.format(new Date(iso));
 export const when = (iso: string) => DATE.format(new Date(iso));
+export const timeOf = (iso: string) => TIME.format(new Date(iso));
+export const longDay = (iso: string) => DAY.format(new Date(iso));
 export const size = (b: number) =>
   b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1048576).toFixed(1)} MB`;
 
@@ -94,7 +96,7 @@ export function Timeline({
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="min-w-0 break-words text-ink">{title}</p>
                     <time dateTime={at} className="tnum shrink-0 text-caption text-muted">
-                      {TIME.format(new Date(at))}
+                      {timeOf(at)}
                     </time>
                   </div>
                   {detail && <p className="text-caption break-words text-muted">{detail}</p>}

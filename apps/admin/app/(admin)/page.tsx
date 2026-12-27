@@ -14,9 +14,11 @@ import {
   Panel,
   say,
   Segmented,
+  Skeleton,
   Status,
   Timeline,
   ToolIcon,
+  WhenNear,
 } from '@accountskit/ui';
 import { BarTrend, dayBars } from '@accountskit/ui/charts';
 import { SignalMark, useSignals, Verdict, type Ops } from '@/components/signals';
@@ -37,6 +39,8 @@ const PERIODS = [
   ['91', '13 weeks'],
 ] as const;
 type Period = (typeof PERIODS)[number][0];
+const trends = (days: Period) =>
+  `/admin/trends?days=${days}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`;
 const n = (v: number) => v.toLocaleString('en-IN');
 
 function Health({ ops }: { ops: Ops }) {
@@ -134,11 +138,16 @@ const SERIES = [
   ['workspaces', 'New workspaces', ['workspace', 'workspaces']],
 ] as const;
 /** One chart, and the figures beside it choose what it draws. */
-function Growth() {
-  const [period, setPeriod] = useState<Period>('30');
+function Growth({
+  growth: { data, error, mutate },
+  period,
+  setPeriod,
+}: {
+  growth: ReturnType<typeof useApi<Trends>>;
+  period: Period;
+  setPeriod: (p: Period) => void;
+}) {
   const [wanted, setWanted] = useState<(typeof SERIES)[number][0]>('launches');
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const { data, error, mutate } = useApi<Trends>(`/admin/trends?days=${period}&tz=${encodeURIComponent(tz)}`);
   const mine = SERIES.filter(([k]) => !data || data[k] !== null);
   const [key, name, unit] = mine.find(([k]) => k === wanted) ?? mine[0] ?? SERIES[0];
   const points = data?.[key];
@@ -201,50 +210,58 @@ interface Tool {
   installations: number;
   launches7d: number;
 }
+/** The counting is slow with many workspaces, so it is asked for only by those who scroll to it. */
 function Adoption() {
-  const { data, error, mutate } = useApi<Tool[]>('/admin/tools');
   return (
     <Panel
       title="Tools in use"
       note="Opened in the last 7 days"
       actions={<More href="/tools">Tool registry</More>}
     >
-      <Loaded {...{ data, error }} retry={mutate}>
-        {(all) => {
-          const tools = all
-            .filter((t) => t.visibility === 'customer')
-            .sort((a, b) => b.launches7d - a.launches7d);
-          const top = Math.max(1, ...tools.map((t) => t.launches7d));
-          return (
-            <ul>
-              {tools.map((t) => (
-                <li
-                  key={t.slug}
-                  className="grid grid-cols-[20px_minmax(0,1fr)_64px_44px] items-center gap-x-3 border-b border-hairline-soft py-2 text-sm last:border-0"
-                >
-                  <span className="text-muted">
-                    <ToolIcon name={t.iconKey} size={18} />
-                  </span>
-                  <span className="min-w-0 truncate text-ink" title={t.name}>
-                    {t.name}
-                    {t.lifecycle !== 'active' && (
-                      <span className="ml-1.5 text-caption text-muted">{t.lifecycle}</span>
-                    )}
-                  </span>
-                  <span className="h-1.5 rounded-full bg-surface-sunken" aria-hidden>
-                    <span
-                      className="block h-full rounded-full bg-primary"
-                      style={{ width: `${(t.launches7d / top) * 100}%` }}
-                    />
-                  </span>
-                  <b className="tnum text-right font-semibold text-ink">{n(t.launches7d)}</b>
-                </li>
-              ))}
-            </ul>
-          );
-        }}
-      </Loaded>
+      <WhenNear waiting={<Skeleton className="h-96 w-full" />}>
+        <Launches />
+      </WhenNear>
     </Panel>
+  );
+}
+function Launches() {
+  const { data, error, mutate } = useApi<Tool[]>('/admin/tools');
+  return (
+    <Loaded {...{ data, error }} retry={mutate}>
+      {(all) => {
+        const tools = all
+          .filter((t) => t.visibility === 'customer')
+          .sort((a, b) => b.launches7d - a.launches7d);
+        const top = Math.max(1, ...tools.map((t) => t.launches7d));
+        return (
+          <ul>
+            {tools.map((t) => (
+              <li
+                key={t.slug}
+                className="grid grid-cols-[20px_minmax(0,1fr)_64px_44px] items-center gap-x-3 border-b border-hairline-soft py-2 text-sm last:border-0"
+              >
+                <span className="text-muted">
+                  <ToolIcon name={t.iconKey} size={18} />
+                </span>
+                <span className="min-w-0 truncate text-ink" title={t.name}>
+                  {t.name}
+                  {t.lifecycle !== 'active' && (
+                    <span className="ml-1.5 text-caption text-muted">{t.lifecycle}</span>
+                  )}
+                </span>
+                <span className="h-1.5 rounded-full bg-surface-sunken" aria-hidden>
+                  <span
+                    className="block h-full rounded-full bg-primary"
+                    style={{ width: `${(t.launches7d / top) * 100}%` }}
+                  />
+                </span>
+                <b className="tnum text-right font-semibold text-ink">{n(t.launches7d)}</b>
+              </li>
+            ))}
+          </ul>
+        );
+      }}
+    </Loaded>
   );
 }
 function More({ href, children }: { href: string; children: ReactNode }) {
@@ -260,6 +277,9 @@ function More({ href, children }: { href: string; children: ReactNode }) {
 
 export default function Overview() {
   const { data, error, mutate, isValidating } = useApi<OverviewData>('/admin/overview');
+  // Both are asked for at once. Inside the chart, the second question would wait for the first answer.
+  const [period, setPeriod] = useState<Period>('30');
+  const growth = useApi<Trends>(trends(period));
   return (
     <>
       <PageHeader
@@ -287,7 +307,7 @@ export default function Overview() {
                   <Register d={d} />
                 </div>
               )}
-              {counted && <Growth />}
+              {counted && <Growth {...{ growth, period, setPeriod }} />}
               <div className="grid items-start gap-5 lg:grid-cols-2">
                 {d.activity && (
                   <Panel

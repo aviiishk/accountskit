@@ -291,8 +291,8 @@ test('the website loads scroll animation only on the home page of a wide screen'
   expect(await scriptSize(page), 'the home page on a phone').toBeLessThan(185);
   await page.setViewportSize({ width: 1360, height: 860 });
   await page.waitForLoadState('networkidle');
-  const rail = page.locator('[data-rail]');
-  await expect(rail, 'it starts when the window becomes wide').toHaveCSS('transform', /matrix\(1, 0, 0, 0,/);
+  const picture = page.locator('[data-settle]').first();
+  await expect(picture, 'it starts when the window becomes wide').toHaveCSS('transform', /^matrix3d\(/);
 });
 
 test('a form that is sent before the page is ready keeps what was typed', async ({ page }) => {

@@ -14,6 +14,7 @@ export type Stage = {
 export function ToolStage({ groups }: { groups: Stage[] }) {
   const all = groups.flatMap((g) => g.tools);
   const [on, setOn] = useState(all.find((t) => t.slug === 'party-reconciliation')?.slug ?? all[0]!.slug);
+  const shown = all.find((t) => t.slug === on)!;
   return (
     <div className="grid gap-10 lg:grid-cols-[23rem_minmax(0,1fr)] lg:gap-14 xl:grid-cols-[26rem_minmax(0,1fr)]">
       <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-1">
@@ -56,12 +57,10 @@ export function ToolStage({ groups }: { groups: Stage[] }) {
         ))}
       </div>
       <div className="hidden self-start lg:sticky lg:top-24 lg:block">
-        {all.map((t) => (
-          <div key={t.slug} hidden={t.slug !== on} className="ak-fade">
-            <p className="mb-4 max-w-2xl text-lg font-semibold text-ink">{t.line}</p>
-            {t.demo}
-          </div>
-        ))}
+        <div key={on} className="ak-fade">
+          <p className="mb-4 max-w-2xl text-lg font-semibold text-ink">{shown.line}</p>
+          {shown.demo}
+        </div>
       </div>
     </div>
   );

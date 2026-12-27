@@ -140,3 +140,22 @@ Nothing was applied to the hosted project. [Audit](../production/SUPABASE-PRODUC
 - New: errors can go to a chat channel, and the worker can call a watching service every minute.
 - Migrations 0005 to 0010 were rehearsed on a restored copy of the production backup. They are not applied.
 - Fixed: the mail library had published weaknesses (`nodemailer` 8, now 10.6).
+
+## 2026-12-28
+
+### Tools 07 to 10
+
+- Party Ledger Reconciliation, Duplicate Invoice Detector, Trial Balance Analyzer and Sales & Purchase Register Analyzer. Each has its own calculation with unit tests, its own review screen and its own exports. Migration 0011 adds their lines to the tool list; it is applied locally only.
+
+### The whole product, designed again
+
+- New character for all three sites: the ruled working paper, one typeface, the answer before the entries. `DESIGN.md` describes it.
+- Website: new home page, a page with its own demonstration and a picture of the real screen for each of the ten tools, a page about where data goes.
+- Customer app: the Overview begins with the work that waits. Tools stand in the order of the work. Each tool shows its result in the form its question needs. The activity log is written in words and joins repeated events. Billing shows what is in use.
+- Admin app: its own menu in ink, what needs attention first, an audit log that can be read, a table of what each role may do, and new pages for plans and system health. No new right and no access to customer files.
+- Error pages, 404 pages and recovery in all three apps, from one set of words and parts.
+- The pages of a tool share its code. Starting a check and opening its result loads up to 16 KB less.
+- Fixed: unknown addresses answered 200 instead of 404.
+- Fixed: a damaged spreadsheet was reported as protected by a password.
+- Fixed: an expired confirmation link did not say how to get a new one.
+- Fixed: on a phone, the bar about an ended session covered the buttons of an open dialog.

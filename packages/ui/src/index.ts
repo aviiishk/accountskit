@@ -8,7 +8,7 @@ export * from './auth.tsx';
 export * from './client-only.tsx';
 export * from './loaded.tsx';
 export { Segmented } from './marker.tsx';
-export { Late } from './late.tsx';
+export { Late, WhenNear } from './late.tsx';
 export * from './events.ts';
 export * from './failures.ts';
 export * from './problem.tsx';

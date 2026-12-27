@@ -6,6 +6,8 @@ import { bytesOf, inTime, ReaderFrame, type DocumentReader, type Sheet } from '@
 import { useLaunch } from '@/components/launch';
 import { NoCompany, ToolProblem } from '@/components/tool-problem';
 import { useWorkspace } from '@/components/workspace';
+// Every page of a tool uses these. Loaded with the frame around them, they are not loaded once more by each page.
+import './papers';
 
 interface Tool {
   slug: WorkpaperTool;
@@ -23,7 +25,15 @@ const ToolContext = createContext<Tool | null>(null);
 export const useAssistant = () => useContext(ToolContext)!;
 
 /** What all assistant tools share: the launch, the company, and a hidden frame that reads spreadsheets. */
-export function AssistantTool({ slug, children }: { slug: WorkpaperTool; children: ReactNode }) {
+export function AssistantTool({
+  slug,
+  children,
+}: {
+  slug: WorkpaperTool;
+  /** The calculation of this tool. Named here only so that its pages load it once, not once each. */
+  engine?: unknown;
+  children: ReactNode;
+}) {
   const { ws, company, can } = useWorkspace();
   const { works, src, error, again } = useLaunch(slug);
   const reader = useRef<PromiseWithResolvers<DocumentReader>>(null);

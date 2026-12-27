@@ -77,7 +77,7 @@ export default function Security() {
                   <th className="py-4 pr-6 font-semibold max-md:col-span-2 max-md:py-0 md:pl-3">
                     <Link
                       href={`/tools/${t.slug}`}
-                      className="inline-flex min-h-6 items-center text-ink hover:text-primary hover:underline"
+                      className="inline-flex min-h-6 items-center text-ink max-md:min-h-9 hover:text-primary hover:underline"
                     >
                       {t.name}
                     </Link>

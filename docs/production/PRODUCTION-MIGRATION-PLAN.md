@@ -132,6 +132,8 @@ Use the version that the dashboard shows for your project, if Supabase publishes
 
 Together: 6 tables, 16 policies, 4 functions and 3 triggers. No table, column, rule or right is removed or changed. No file deletes, empties or rewrites a row.
 
+`0011_review_tools.sql` (`fb7ee090c20c`) came later, with Tools 07 to 10: four lines in the tool list and four in the plan, no table and no rule. **It is not applied, and it is not part of the rehearsal below.** Rehearse it together with the others before asking for approval. The number of pending files in the steps is then seven.
+
 ### Rehearsal
 
 On a throwaway project from Supabase's own images (Postgres `17.12.0.013`, Auth `2.200.0`, the versions of production), into which **the real backup of `accountskit-production` was restored** first:

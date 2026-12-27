@@ -11,7 +11,7 @@ import { ToolStage } from '@/components/tool-stage';
 import { Clients, Files, Log, Roles } from '@/components/vignettes';
 import { VoucherXml } from '@/components/voucher-xml';
 import { FAQ, FEATURES, MOMENTS, TOOLS } from '@/lib/content';
-import review from '@/public/shots/statement-review.png';
+import review from '@/public/shots/statement-to-tally.webp';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 const VIGNETTES = [Clients, Roles, Files, Log];

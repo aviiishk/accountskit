@@ -16,6 +16,15 @@ A careful accountant's desk: quiet, exact, white, with one blue. People come to 
 - Show the product and its working. No stock pictures, invented customers, invented figures or badges.
 - An example with figures in it says that it is made up.
 
+### The working paper
+
+What makes a screen look like AccountsKit is taken from the desk of an accountant, not from other software:
+
+- **The ruled sheet.** `ak-paper` draws the faint blue lines of a ledger page. It carries the opening of a website page, a sign-in page, and the page for something that does not exist. Text and amounts on it stand on its lines.
+- **The total.** A figure that closes a calculation has one line above and two below: `ak-total`. Use it for the answer of a page, and for nothing else.
+- **Two sides.** Whatever is compared stands left and right with the difference between them, as in a reconciliation.
+- **The answer first.** Each tool opens its result with the question it answers, for example why two balances differ, and then shows the entries behind it. No row of number cards.
+
 ## Colour
 
 | Token | Value | Use |
@@ -31,8 +40,8 @@ A careful accountant's desk: quiet, exact, white, with one blue. People come to 
 
 ## Type, shape, depth
 
-- System fonts, so nothing loads and Windows, Mac and Android each look native. Sizes run from `caption` 12 to `hero` 72 px; the website uses `section` and `hero`, the apps stop at `xl`.
-- Corners on the website: `sm` 12 for fields and rows, `md` 16 for cards, `lg` 24 for dialogs and large panels, `full` for buttons. The apps use the smaller ones in `product.css`, also for buttons.
+- One typeface, **Anek Latin**, from `packages/design-tokens/fonts` (open licence beside it, one file of 48 KB, served by us). It is by the Indian foundry Ek Type, has figures of one width, and is narrow enough for tables. Statement to Tally uses it inside the app too. Sizes run from `caption` 12 px to `hero`, which grows with the screen up to 118 px. The website uses `section` and `hero`, the apps stop at `xl`.
+- Corners: `sm` 8 for buttons, fields and rows, `md` 12 for panels, `lg` 16 for dialogs. `full` is for dots and faces of people, not for buttons or labels.
 - Depth: `shadow-card` for cards, `shadow-pop` for things that open, `shadow-modal` for dialogs and product pictures. Nothing else casts a shadow.
 - Icons are Lucide, 1.75 stroke.
 
@@ -71,6 +80,7 @@ A page downloads what it shows, when it shows it.
 - A chart loads when it comes near the screen and has something to draw. Its number and its table are there before.
 - What opens on a click starts loading when it is pointed at or reached with the keyboard.
 - Anything a page takes from `@accountskit/contracts` must not pull in the schemas.
+- Code that all pages of a tool need, such as its calculation, is loaded by the layout around them. Otherwise each page brings its own copy.
 - The browser tests hold the limits: under 200 KB of script for an app page before its chart, under 185 KB for a website page.
 
 ## Charts
@@ -86,7 +96,7 @@ A page downloads what it shows, when it shows it.
 
 ## Layout
 
-- **Apps:** menu at the left with the workspace and the company on top, a 56 px bar with the path to this page, search (Ctrl K or ⌘K), notifications and the account. Content uses the width of the window up to 1680 px. The menu folds to icons, and under 1024 px it becomes a drawer.
+- **Apps:** menu at the left with the open company as its title, because it decides whose books are changed, and the workspace above it, a 56 px bar with the path to this page, search (Ctrl K or ⌘K), notifications and the account. Content uses the width of the window up to 1680 px. The menu folds to icons, and under 1024 px it becomes a drawer.
 - **A page:** title and one line of help, main action at the right, then content. One blue button for each view. Do not cap a page again inside the frame. Give a text its own `max-w` instead.
 - **One thing scrolls.** A page scrolls as a whole, and the head of a long table stays under the bar. A workbench such as Statement to Tally fills the window (`data-fill` on its outer element) and scrolls its table. Never put a scrolling box inside a scrolling page. A table that draws only the rows in view needs `overflow-anchor: none`, or the browser moves the page after each redraw.
 - **Settings** are `Rows` and `Row`: what it is at the left, the control at the right. **Starting a piece of work** is `StartPage`: the form, with what you need and what you get beside it.
@@ -94,7 +104,9 @@ A page downloads what it shows, when it shows it.
 - **Tables** become labelled cards under 768 px. Nothing scrolls sideways at 320 px. Long text, such as a reason, goes under the item it explains and not in a column of its own. Nor does a date or a currency that belongs to another column: at 768 px a table has room for about five.
 - **Forms** are sent with a `Button` of type submit. It waits until the page is ready, so nothing typed is lost.
 - **Files** can be dropped anywhere on a page that takes them. On every other page a dropped file does nothing.
-- **Website:** 1088 px of content, one idea for each section, white and `surface` in turn. The blue band appears once, at the end.
+- **Overview** begins with the work that waits, by company and tool. Counts come after it.
+- **Admin** is built from the same parts on a menu in ink, so nobody confuses it with the customer app. It says first whether anything needs attention. Records are written in words, with the code in the details. It shows what the platform records about itself, never the contents of customer files.
+- **Website:** 1360 px of content, so that a demonstration can be as large as the thing it shows. Each tool page has its own demonstration, drawn from the tool, and a picture of the real screen.
 - Things to press are at least 44 px high on a phone.
 
 ## Signing in
@@ -107,6 +119,16 @@ Every page before the app uses `AuthLayout` from `packages/ui/src/auth.tsx`. Do 
 - A result replaces the form and takes the focus: `<AuthHeader arrives>`. It says what happened, then what to do.
 - A page may say "your session has ended" only when the server refused the session. It never says whether an address has an account.
 - `CodeInput` is one real field under six drawn boxes. Keep it one field: pasting, filling in by the phone and screen readers depend on it.
+
+## When something goes wrong
+
+All three apps take their words from `packages/ui/src/failures.ts` and their parts from `problem.tsx`. Do not write another error page.
+
+- It says what happened, whether anything was lost, and what to do. There is always a way on: try again, go back, or sign in.
+- An unknown address answers 404 and says so. It is never redirected in silence.
+- Only reading is repeated by itself. Something that saves is repeated by the person, after looking whether it arrived.
+- A field that is wrong says so below itself, and stops saying so when it is put right. What was typed stays.
+- People see a request ID, never a stack, a database message or somebody else's data.
 
 ## Words
 

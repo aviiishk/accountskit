@@ -278,6 +278,7 @@ function Facing({
   const first = (r.ours[0] ?? r.theirs[0])!;
   const name = `${first.ref || first.text || 'Entry'} of ${day(first.date)}`;
   const short = r.status === 'ours' || r.status === 'theirs' ? '' : r.hint && PARTY_HINTS[r.hint];
+  const doing = note ? 'Change note' : r.status === 'match' ? 'Details' : 'Decide';
   return (
     <li className={cx('border-b border-hairline-soft last:border-0', pick?.on && 'bg-primary-light')}>
       <div className="grid grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)]">
@@ -318,11 +319,11 @@ function Facing({
         )}
         <button
           type="button"
-          aria-label={`Open ${name}`}
+          aria-label={`${doing}: ${name}`}
           onClick={open}
           className="min-h-11 font-semibold text-primary hover:underline md:min-h-8"
         >
-          {note ? 'Change note' : r.status === 'match' ? 'Details' : 'Decide'}
+          {doing}
         </button>
       </div>
     </li>

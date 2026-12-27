@@ -155,8 +155,11 @@ export function Crumbs({
               ) : (
                 <>
                   {href ? (
-                    <Link href={href} className="truncate rounded-[4px] hover:text-ink hover:underline">
-                      {label}
+                    <Link
+                      href={href}
+                      className="flex min-h-8 min-w-0 items-center rounded-[4px] hover:text-ink hover:underline"
+                    >
+                      <span className="truncate">{label}</span>
                     </Link>
                   ) : (
                     <span className="truncate">{label}</span>

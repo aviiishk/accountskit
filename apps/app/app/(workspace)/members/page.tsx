@@ -220,10 +220,11 @@ export default function Members() {
               name="role"
               value={role}
               onChange={(e) => setRole(e.target.value as CustomerRole)}
+              hint={CUSTOMER_ROLES[role].description}
             >
               {roles.map((r) => (
                 <option key={r} value={r}>
-                  {CUSTOMER_ROLES[r].name}: {CUSTOMER_ROLES[r].description}
+                  {CUSTOMER_ROLES[r].name}
                 </option>
               ))}
             </Select>

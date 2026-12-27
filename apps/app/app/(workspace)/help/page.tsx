@@ -50,6 +50,36 @@ const TOPICS: [group: string, question: string, answer: string][] = [
     'Export the list of ledgers from your books as Excel or CSV, with group, GSTIN and balances, or the list of accounts from Tally as XML. Open Ledger Cleanup Assistant and add it. Decide for each ledger that was found, export the plan, and carry it out in your books after a backup. Then choose Change files and add the new list: you see what is done and what is left.',
   ],
   [
+    'Parties',
+    'How do I compare my ledger with the one a party sent?',
+    'Export your ledger of the customer or supplier as Excel or CSV, and ask them for theirs in the same way, from about the same day on. Open Party Ledger Reconciliation and add both. It turns the sides of their ledger round by itself. Go through the differences, write down the next step for each, and export the short reconciliation to send to them.',
+  ],
+  [
+    'Registers',
+    'How do I find invoices that were booked twice?',
+    'Export the purchase or sales register as Excel or CSV, with party, invoice number and total. Open Duplicate Invoice Detector and add it. Each suspicious pair is shown side by side: say whether it is a duplicate. The export is your register without the duplicates. Nothing is deleted in your books.',
+  ],
+  [
+    'Registers',
+    'How do I check a sales or purchase register before a return?',
+    'Export the register as Excel or CSV, with date, party, number, taxable amount and taxes. Open Sales & Purchase Register Analyzer and add it. Correct the lines with a problem in the tool, or mark them as right, and export the corrected register with a list of every change. Then make the same changes in your books.',
+  ],
+  [
+    'Year end',
+    'How do I review a trial balance?',
+    'Export the trial balance with its ledgers and groups as Excel or CSV, or from Tally as XML. Open Trial Balance Analyzer and add it. It shows whether both sides agree and asks about balances that look unusual, such as a creditor in debit. Answer each question, and export the list for the file.',
+  ],
+  [
+    'When something fails',
+    'My file is refused',
+    'The message says why. An empty or damaged file has to be exported again. A spreadsheet with a password has to be saved without it. Files can be up to 10 MB: export a shorter period. If columns are not found, choose them in the list that opens under the file.',
+  ],
+  [
+    'When something fails',
+    'I was signed out or offline while I was working',
+    'What you typed stays on the page as long as the tab is open. When the connection is back, press the button again: nothing is sent twice by itself. If you were signed out, sign in in a second tab, then return to the first one.',
+  ],
+  [
     'GST',
     'Does AccountsKit check a GSTIN with the government?',
     'No. It checks the form and the last character, and whether the state fits the tax charged. It does not know whether the number is active or whose it is.',

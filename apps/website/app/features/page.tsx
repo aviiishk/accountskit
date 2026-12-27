@@ -3,7 +3,7 @@ import { cx } from '@accountskit/ui';
 import { ClosingCta, Heading, Intro, Points, Section, Shot, Wrap } from '@/components/site';
 import { Clients, Files, Log, Roles } from '@/components/vignettes';
 import { FEATURES } from '@/lib/content';
-import overview from '@/public/shots/overview.png';
+import overview from '@/public/shots/overview.webp';
 
 export const metadata: Metadata = {
   title: 'The workspace',
@@ -43,7 +43,7 @@ export default function Features() {
         const Picture = PICTURES[i]!;
         return (
           <Section key={f.title} tone={i % 2 ? 'surface' : undefined} className="py-14! md:py-20!">
-            <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-24">
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-24">
               <div className={cx(i % 2 === 1 && 'lg:order-2')}>
                 <Heading title={f.title}>{f.body}</Heading>
                 <div className="mt-7 max-w-xl">

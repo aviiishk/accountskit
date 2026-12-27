@@ -1,8 +1,8 @@
 'use client';
-import { ArrowRight, Plug } from 'lucide-react';
+import { Plug } from 'lucide-react';
 import Link from 'next/link';
 import { useApi } from '@accountskit/auth/client';
-import { PageHeader, Panel, Status, Table, Td, Loaded, when } from '@accountskit/ui';
+import { PageHeader, Status, Table, Td, Loaded, when } from '@accountskit/ui';
 import { useWorkspace } from '@/components/workspace';
 
 interface Integration {
@@ -13,49 +13,102 @@ interface Integration {
   lastSyncedAt: string | null;
   lastRun: { status: string; ok: number; failed: number; errorCode: string | null } | null;
 }
-/** Moving data by file, which works today. Each line is something a released tool does. */
-const BY_FILE: [string, string, string][] = [
-  ['Bank transactions into Tally Prime', 'Statement to Tally', '/tools/statement-to-tally'],
-  ['Purchase invoices into Tally Prime', 'Invoice to Accounting', '/tools/invoice-to-accounting'],
-  ['The bank ledger from your books, as Excel or CSV', 'Bank Reconciliation', '/tools/bank-reconciliation'],
-  ['The list of accounts from Tally, as XML', 'Ledger Cleanup Assistant', '/tools/ledger-cleanup'],
+/** Moving data by file, which works today: what each tool reads, and what it gives back. */
+const BY_FILE: [slug: string, name: string, reads: string, gives: string, tally?: true][] = [
+  [
+    'statement-to-tally',
+    'Statement to Tally',
+    'Bank statement: PDF, scan, Excel or CSV',
+    'Ledgers and vouchers as Tally XML, Excel or CSV',
+    true,
+  ],
+  [
+    'invoice-to-accounting',
+    'Invoice to Accounting',
+    'Purchase invoices: PDF, scan or photo',
+    'Ledgers and vouchers as Tally XML, or CSV',
+    true,
+  ],
+  [
+    'gst-reconciliation',
+    'GST Reconciliation Assistant',
+    'GSTR-2B from the portal: JSON or Excel. Purchase register: Excel or CSV',
+    'Every document with its result, and a list by supplier, as CSV',
+  ],
+  [
+    'bank-reconciliation',
+    'Bank Reconciliation',
+    'Bank statement and bank ledger: Excel or CSV',
+    'Reconciliation statement and all entries, as CSV',
+  ],
+  [
+    'tds-assistant',
+    'TDS Assistant',
+    'Payments or bills: Excel or CSV',
+    'Payees, payments and due dates, as CSV',
+  ],
+  [
+    'ledger-cleanup',
+    'Ledger Cleanup Assistant',
+    'List of ledgers: Excel, CSV, or Tally XML',
+    'The plan, step by step, as CSV',
+  ],
+  [
+    'party-reconciliation',
+    'Party Ledger Reconciliation',
+    'Your ledger and theirs: Excel or CSV',
+    'Reconciliation between both balances, as CSV',
+  ],
+  [
+    'duplicate-invoices',
+    'Duplicate Invoice Detector',
+    'Purchase or sales register: Excel or CSV',
+    'The register without duplicates, as CSV',
+  ],
+  [
+    'trial-balance',
+    'Trial Balance Analyzer',
+    'Trial balance: Excel, CSV, or Tally XML',
+    'Questions with your answers, as CSV',
+  ],
+  [
+    'register-analyzer',
+    'Sales & Purchase Register Analyzer',
+    'Sales or purchase register: Excel or CSV',
+    'The corrected register and the findings, as CSV',
+  ],
 ];
 function NoneYet() {
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-      <section className="rounded-md border border-dashed border-hairline bg-canvas p-6 md:p-8">
-        <span className="grid size-11 place-items-center rounded-sm bg-surface-sunken text-muted">
-          <Plug size={22} strokeWidth={1.75} aria-hidden />
-        </span>
-        <h2 className="mt-4 text-md font-semibold">No integrations available yet</h2>
-        <p className="mt-1.5 text-sm text-pretty text-muted">
-          Direct connections to accounting systems are not released. When one is, it is set up here and shows
-          its status and its last sync.
-        </p>
-      </section>
-      <Panel title="What works today" note="Data moves by file">
-        <ul className="-mx-2">
-          {BY_FILE.map(([what, tool, href]) => (
-            <li key={href} className="border-b border-hairline-soft last:border-0">
-              <Link
-                href={href}
-                className="group flex min-h-14 items-center gap-4 rounded-sm px-2 py-2 transition-colors duration-150 hover:bg-surface"
-              >
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="block font-semibold text-ink">{what}</span>
-                  <span className="text-muted">{tool}</span>
-                </span>
-                <ArrowRight
-                  size={16}
-                  className="shrink-0 text-muted-soft transition-[translate,color] duration-200 ease-ak group-hover:translate-x-0.5 group-hover:text-primary"
-                  aria-hidden
-                />
+    <>
+      <div className="mb-6 flex gap-4 rounded-md border border-hairline bg-canvas p-5">
+        <Plug size={20} strokeWidth={1.75} className="mt-0.5 shrink-0 text-muted" aria-hidden />
+        <div className="max-w-2xl text-sm">
+          <h2 className="font-semibold text-ink">No direct connection is available yet</h2>
+          <p className="mt-1 text-pretty text-muted">
+            AccountsKit does not read from or write to Tally or a bank by itself. When a connection is
+            released, you set it up here and see its last sync. Until then, data moves as files.
+          </p>
+        </div>
+      </div>
+      <h2 className="mb-2.5 text-[15px] font-semibold">What goes in and what comes out</h2>
+      <Table label="Files that the tools read and give" head={['Tool', 'Reads', 'Gives back']}>
+        {BY_FILE.map(([slug, name, reads, gives, tally]) => (
+          <tr key={slug}>
+            <Td>
+              <Link href={`/tools/${slug}`} className="font-semibold text-primary hover:underline">
+                {name}
               </Link>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-    </div>
+            </Td>
+            <Td>{reads}</Td>
+            <Td>
+              {gives}
+              {tally && <span className="block text-caption text-muted">Tally Prime imports it</span>}
+            </Td>
+          </tr>
+        ))}
+      </Table>
+    </>
   );
 }
 export default function Integrations() {
@@ -63,7 +116,7 @@ export default function Integrations() {
   const { data, error, mutate } = useApi<Integration[]>(`/workspaces/${ws.id}/integrations`);
   return (
     <>
-      <PageHeader title="Integrations" description="Connections between this workspace and other systems." />
+      <PageHeader title="Integrations" description="How data gets into this workspace and out of it." />
       <Loaded {...{ data, error }} retry={mutate}>
         {(list) =>
           list.length === 0 ? (

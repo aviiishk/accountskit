@@ -41,7 +41,7 @@ export default function Tools() {
                   <th className="py-5 pr-6 font-semibold max-md:block max-md:py-0 md:w-[26%]">
                     <Link
                       href={`/tools/${t.slug}`}
-                      className="inline-flex min-h-6 items-baseline gap-3 text-md text-ink hover:text-primary hover:underline"
+                      className="inline-flex min-h-6 items-baseline gap-3 max-md:py-1.5 text-md text-ink hover:text-primary hover:underline"
                     >
                       <span className="tnum text-sm text-primary">{t.no}</span> {t.name}
                     </Link>

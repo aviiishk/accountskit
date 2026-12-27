@@ -112,7 +112,7 @@ function Result(a: Actions) {
       />
       <div className="mt-4">
         <Shares
-          label="Documents by result"
+          label="Documents by outcome"
           value={show}
           onChange={(k) => {
             setShow(show === k ? 'all' : k);

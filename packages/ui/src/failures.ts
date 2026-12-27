@@ -34,7 +34,7 @@ export const FAILURES: Record<number, Words> = {
     text: 'Your role does not include this. The people who manage roles can change that.',
   },
   404: {
-    title: 'This is not here',
+    title: 'This was not found',
     text: 'It may have been deleted, or it belongs to another company or workspace than the one that is open.',
   },
   408: {

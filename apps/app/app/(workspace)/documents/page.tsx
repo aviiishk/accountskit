@@ -107,8 +107,8 @@ export default function Documents() {
         description={
           <>
             Private to this workspace. New files are filed under{' '}
-            {company ? <b className="text-ink">{company.name}</b> : 'the whole workspace'}. PDF, XLSX, CSV,
-            TXT, XML, PNG or JPG, up to 10 MB.
+            {company ? <b className="text-ink">{company.name}</b> : 'the whole workspace'}. PDF, Excel, CSV,
+            text, XML or picture, up to 10 MB.
           </>
         }
         actions={button}

@@ -272,7 +272,7 @@ function Compare({
                     {label}
                   </th>
                   <td className={slip}>
-                    <span className="block text-caption text-muted sm:hidden">{label}</span>
+                    <span className="block text-caption text-body sm:hidden">{label}</span>
                     {of(x)}
                   </td>
                   <td className="text-center align-middle">
@@ -290,7 +290,7 @@ function Compare({
                     </span>
                   </td>
                   <td className={slip}>
-                    <span className="block text-caption text-muted sm:hidden">{label}</span>
+                    <span className="block text-caption text-body sm:hidden">{label}</span>
                     {of(y)}
                   </td>
                 </tr>

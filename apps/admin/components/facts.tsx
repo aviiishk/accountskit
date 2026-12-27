@@ -33,7 +33,7 @@ export function Id({ value, name }: { value: string; name: string }) {
           () => toast('The browser did not allow copying. Select the text instead.'),
         )
       }
-      className="group inline-flex items-start gap-2 rounded-[4px] text-left font-mono text-[13px] break-all text-ink hover:text-primary"
+      className="group inline-flex min-h-6 items-start gap-2 pt-0.5 rounded-[4px] text-left font-mono text-[13px] break-all text-ink hover:text-primary"
     >
       {value}
       <Copy

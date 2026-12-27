@@ -181,7 +181,7 @@ function Result(a: Actions) {
       </div>
       <div className="mt-4">
         <Shares
-          label="Entries by result"
+          label="Entries by outcome"
           value={show}
           onChange={(k) => {
             setShow(show === k ? 'all' : k);
