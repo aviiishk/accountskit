@@ -21,7 +21,7 @@ export default function ForgotPassword() {
       <AuthLayout footer={back}>
         <AuthHeader arrives icon={MailCheck} title="Check your email">
           If this address has an account, a reset link is on its way to{' '}
-          <b className="font-semibold break-all text-ink">{sent}</b>.
+          <b className="font-semibold wrap-anywhere text-ink">{sent}</b>.
         </AuthHeader>
         <p className="mt-6 border-t border-hairline pt-5 text-sm text-muted">
           Nothing after a few minutes? Look in the spam or junk folder, or{' '}

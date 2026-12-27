@@ -2,9 +2,9 @@
 import { createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
 import type { Company, WorkpaperTool } from '@accountskit/contracts';
 import { Loading } from '@accountskit/ui';
-import { ReaderFrame, type DocumentReader, type Sheet } from '@/components/document-reader';
+import { bytesOf, inTime, ReaderFrame, type DocumentReader, type Sheet } from '@/components/document-reader';
 import { useLaunch } from '@/components/launch';
-import { ToolProblem } from '@/components/tool-problem';
+import { NoCompany, ToolProblem } from '@/components/tool-problem';
 import { useWorkspace } from '@/components/workspace';
 
 interface Tool {
@@ -24,8 +24,8 @@ export const useAssistant = () => useContext(ToolContext)!;
 
 /** What all assistant tools share: the launch, the company, and a hidden frame that reads spreadsheets. */
 export function AssistantTool({ slug, children }: { slug: WorkpaperTool; children: ReactNode }) {
-  const { ws, company } = useWorkspace();
-  const { works, src, error } = useLaunch(slug);
+  const { ws, company, can } = useWorkspace();
+  const { works, src, error, again } = useLaunch(slug);
   const reader = useRef<PromiseWithResolvers<DocumentReader>>(null);
   const tool = useMemo((): Tool | null => {
     if (!company) return null;
@@ -39,12 +39,13 @@ export function AssistantTool({ slug, children }: { slug: WorkpaperTool; childre
       works,
       readSheets: async (file) => {
         reader.current ??= Promise.withResolvers();
-        return (await reader.current.promise).sheets(new Uint8Array(await file.arrayBuffer()));
+        return (await inTime(reader.current.promise)).sheets(await bytesOf(file));
       },
     };
   }, [slug, ws.id, company, works]);
-  const problem = !tool ? 'Add a company first. This tool works on the books of one company.' : error;
-  if (problem) return <ToolProblem company={company}>{problem}</ToolProblem>;
+  if (!tool)
+    return <NoCompany may={can('company.create')}>This tool works on the books of one company.</NoCompany>;
+  if (error) return <ToolProblem error={error} again={again} />;
   if (works && !src) return <Loading />;
   return (
     <ToolContext value={tool}>
@@ -59,7 +60,7 @@ export function AssistantTool({ slug, children }: { slug: WorkpaperTool; childre
         />
       )}
       {/* Another company is another set of books: nothing of the last one may stay on the page. */}
-      <div key={tool!.company.id}>{children}</div>
+      <div key={tool.company.id}>{children}</div>
     </ToolContext>
   );
 }

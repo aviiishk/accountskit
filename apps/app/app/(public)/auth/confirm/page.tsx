@@ -45,9 +45,16 @@ export default function Confirm() {
               ? 'Ask for a new one below.'
               : change
                 ? 'Sign in, and start the change again in Settings.'
-                : 'If you confirmed your email before, just sign in.'}
+                : 'If you confirmed your email before, just sign in. If not, create the account again with the same address, and we send a new link.'}
           </AuthHeader>
-          {again}
+          <div className="space-y-3">
+            {again}
+            {type === 'signup' && (
+              <ButtonLink className="w-full" variant="secondary" href="/sign-up">
+                Create the account again
+              </ButtonLink>
+            )}
+          </div>
         </div>
       </AuthLayout>
     );

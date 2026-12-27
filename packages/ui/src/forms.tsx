@@ -1,14 +1,17 @@
 'use client';
-import { Eye, EyeOff, Search, X } from 'lucide-react';
+import { CircleAlert, Eye, EyeOff, Search, X } from 'lucide-react';
 import {
   useId,
   useState,
+  type FormEventHandler,
+  type InputEvent,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
 import { cx } from './basics.tsx';
+import { useFieldCheck } from './field-check.ts';
 
 const CONTROL =
   'w-full rounded-sm border bg-canvas px-(--field-pad) text-(length:--field-text) text-ink transition-colors duration-150 focus:border-primary disabled:bg-surface-sunken disabled:text-muted';
@@ -33,12 +36,30 @@ function Field({ id, label, hint, error, children }: Labelled & { id: string; ch
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="mt-1.5 text-sm text-[#b91c1c]">
+        <p id={`${id}-error`} className="mt-1.5 flex gap-1.5 text-sm text-[#b91c1c]">
+          <CircleAlert size={15} className="mt-[3px] shrink-0" aria-hidden />
           {error}
         </p>
       )}
     </div>
   );
+}
+/** The field's own check, joined with what the page itself listens to. */
+function useChecked<E extends HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+  error: string | undefined,
+  onInput: FormEventHandler<E> | undefined,
+) {
+  const check = useFieldCheck(error);
+  return {
+    error: check.error,
+    listen: {
+      onInvalid: check.onInvalid,
+      onInput: (e: InputEvent<E>) => {
+        check.onInput(e);
+        onInput?.(e);
+      },
+    },
+  };
 }
 const described = (id: string, hint: ReactNode, error?: string) => ({
   'aria-invalid': error ? true : undefined,
@@ -48,11 +69,13 @@ const described = (id: string, hint: ReactNode, error?: string) => ({
 export function Input({
   label,
   hint,
-  error,
+  error: given,
   className,
+  onInput,
   ...rest
 }: Labelled & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
+  const { error, listen } = useChecked<HTMLInputElement>(given, onInput);
   return (
     <Field {...{ id, label, hint, error }}>
       <input
@@ -60,6 +83,7 @@ export function Input({
         className={cx(CONTROL, edge(error), 'h-(--field)', className)}
         {...described(id, hint, error)}
         {...rest}
+        {...listen}
       />
     </Field>
   );
@@ -67,11 +91,13 @@ export function Input({
 export function PasswordInput({
   label,
   hint,
-  error,
+  error: given,
+  onInput,
   ...rest
 }: Labelled & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   const [shown, setShown] = useState(false);
+  const { error, listen } = useChecked<HTMLInputElement>(given, onInput);
   return (
     <Field {...{ id, label, hint, error }}>
       <div className="relative">
@@ -79,6 +105,7 @@ export function PasswordInput({
           id={id}
           {...described(id, hint, error)}
           {...rest}
+          {...listen}
           type={shown ? 'text' : 'password'}
           className={cx(CONTROL, edge(error), 'h-(--field) pr-14')}
         />
@@ -97,12 +124,14 @@ export function PasswordInput({
 export function Select({
   label,
   hint,
-  error,
+  error: given,
   children,
   className,
+  onInput,
   ...rest
 }: Labelled & SelectHTMLAttributes<HTMLSelectElement>) {
   const id = useId();
+  const { error, listen } = useChecked<HTMLSelectElement>(given, onInput);
   return (
     <Field {...{ id, label, hint, error }}>
       <select
@@ -110,6 +139,7 @@ export function Select({
         className={cx(CONTROL, edge(error), 'ak-select h-(--field) pr-10', className)}
         {...described(id, hint, error)}
         {...rest}
+        {...listen}
       >
         {children}
       </select>
@@ -119,10 +149,12 @@ export function Select({
 export function Textarea({
   label,
   hint,
-  error,
+  error: given,
+  onInput,
   ...rest
 }: Labelled & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const id = useId();
+  const { error, listen } = useChecked<HTMLTextAreaElement>(given, onInput);
   return (
     <Field {...{ id, label, hint, error }}>
       <textarea
@@ -131,6 +163,7 @@ export function Textarea({
         className={cx(CONTROL, edge(error), 'py-2.5')}
         {...described(id, hint, error)}
         {...rest}
+        {...listen}
       />
     </Field>
   );

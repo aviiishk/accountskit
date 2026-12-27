@@ -13,14 +13,13 @@ import type {
 } from '@accountskit/contracts';
 import { useApi } from '@accountskit/auth/client';
 import {
-  Alert,
-  Button,
   cx,
   Empty,
   Loaded,
   Meter,
   Num,
   PageHeader,
+  ProblemNote,
   Panel,
   Ranking,
   Segmented,
@@ -96,14 +95,7 @@ function ToolUse() {
       actions={<Segmented label="Period" value={period} options={PERIODS} onChange={setPeriod} />}
     >
       {error ? (
-        <div className="space-y-3">
-          <Alert tone="danger" title="This did not load">
-            {error.message}
-          </Alert>
-          <Button size="sm" variant="secondary" onClick={() => void mutate()}>
-            Try again
-          </Button>
-        </div>
+        <ProblemNote error={error} retry={() => mutate()} />
       ) : (
         <div className="grid gap-x-8 gap-y-6 xl:grid-cols-[minmax(0,1fr)_260px]">
           <div className="min-w-0">
@@ -439,7 +431,10 @@ function Setup({ overview, tool }: { overview: Overview; tool: Tool | undefined 
           {
             done: overview.recentLaunches.length > 0,
             title: `Open ${tool.name}`,
-            text: 'Try it with last month’s statement. The file stays on your computer.',
+            text:
+              tool.slug === 'statement-to-tally'
+                ? 'Try it with last month’s statement. The file stays on your computer.'
+                : 'Try it with last month’s files.',
             href: `/tools/${tool.slug}`,
           },
         ]

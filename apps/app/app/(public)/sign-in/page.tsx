@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { authAction, leave, safeNext, useForm } from '@accountskit/auth/client';
+import { authAction, leave, RequestError, safeNext, useForm } from '@accountskit/auth/client';
 import { Alert, AuthHeader, AuthLayout, Button, Input, PasswordInput } from '@accountskit/ui';
 import { AuthenticatorPanel, AuthLink, CodeStep } from '@accountskit/ui/auth';
 import { StatementPanel } from '@/components/auth/statement-panel';
@@ -11,7 +11,10 @@ export default function SignIn() {
   const params = useSearchParams();
   const next = safeNext(params.get('next'));
   const [step, setStep] = useState<{ factorId: string; email: string } | null>(null);
+  /** Too long between the password and the code: that session is gone, and only the password brings a new one. */
+  const [over, setOver] = useState(false);
   const f = useForm(async (d) => {
+    setOver(false);
     const email = String(d.get('email'));
     const r = await authAction<{ factorId: string | null }>('sign-in', {
       email,
@@ -32,12 +35,22 @@ export default function SignIn() {
       >
         <CodeStep
           email={step.email}
-          submit={(code) => authAction('verify', { factorId: step.factorId, code }).then(() => leave(next))}
+          submit={async (code) => {
+            try {
+              await authAction('verify', { factorId: step.factorId, code });
+            } catch (e) {
+              if (!(e instanceof RequestError && e.status === 401)) throw e;
+              setOver(true);
+              return setStep(null);
+            }
+            await leave(next);
+          }}
         >
           <AuthLink onClick={() => setStep(null)}>Use another account</AuthLink>
         </CodeStep>
       </AuthLayout>
     );
+  const signUp = `/sign-up${next === '/' ? '' : `?next=${encodeURIComponent(next)}`}`;
   const why = params.get('why');
   return (
     <AuthLayout
@@ -49,17 +62,22 @@ export default function SignIn() {
       }
       footer={
         <p>
-          New to AccountsKit?{' '}
-          <AuthLink href={`/sign-up${next === '/' ? '' : `?next=${encodeURIComponent(next)}`}`}>
-            Create an account
-          </AuthLink>
+          New to AccountsKit? <AuthLink href={signUp}>Create an account</AuthLink>
         </p>
       }
     >
       <form method="post" onSubmit={f.onSubmit} className="space-y-5">
         <AuthHeader title="Sign in">Use your AccountsKit email and password.</AuthHeader>
-        {f.message ? (
+        {f.code === 'EMAIL_NOT_CONFIRMED' ? (
+          <Alert tone="warning" title="Confirm your email first">
+            Open the link that we sent when you signed up. If it is lost or has expired,{' '}
+            <AuthLink href={signUp}>create the account again</AuthLink> with the same address, and we send a
+            new link.
+          </Alert>
+        ) : f.message ? (
           <Alert tone="danger">{f.message}</Alert>
+        ) : over ? (
+          <Alert title="That took too long">Sign in again, then enter a new code.</Alert>
         ) : params.get('reset') ? (
           <Alert tone="success">Your password was changed. Sign in with the new one.</Alert>
         ) : why === 'ended' ? (

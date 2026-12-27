@@ -7,6 +7,7 @@ import { cx, Loading, Skeleton } from './basics.tsx';
 import type { Command } from './command.tsx';
 import { Late } from './late.tsx';
 import { Marker, usePlace } from './marker.tsx';
+import { NetworkStatus } from './problem.tsx';
 
 export interface NavItem {
   href: string;
@@ -337,6 +338,7 @@ export function Shell({
         {trail && <div className="ak-trail mb-3 lg:hidden">{trail}</div>}
         {children}
       </main>
+      <NetworkStatus />
     </div>
   );
 }

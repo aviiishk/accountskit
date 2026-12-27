@@ -12,6 +12,7 @@
     "./charts": "./src/charts.tsx",
     "./command": "./src/command.tsx",
     "./date-range": "./src/date-range.tsx",
+    "./problem": "./src/problem.tsx",
     "./styles.css": "./src/styles.css"
   },
   "peerDependencies": {

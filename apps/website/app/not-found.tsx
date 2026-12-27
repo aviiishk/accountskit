@@ -4,6 +4,12 @@ import { buttonClass } from '@accountskit/ui';
 import { More, Wrap } from '@/components/site';
 
 export const metadata: Metadata = { title: 'Page not found' };
+const PLACES = [
+  ['/features', 'What the workspace does'],
+  ['/security', 'How files are handled'],
+  ['/help', 'Help and questions'],
+  ['/contact', 'Contact us'],
+] as const;
 export default function NotFound() {
   return (
     <div className="ak-paper">
@@ -19,6 +25,20 @@ export default function NotFound() {
             </Link>
             <More href="/tools">See all tools</More>
           </div>
+          <nav aria-label="Other places to go" className="mt-10 border-t border-[#d3e3fb] pt-3">
+            <ul className="grid gap-x-10 sm:grid-cols-2">
+              {PLACES.map(([href, label]) => (
+                <li key={href} className="border-b border-[#d3e3fb]">
+                  <Link
+                    href={href}
+                    className="flex min-h-11 items-center text-base font-medium text-ink hover:text-primary-pressed hover:underline"
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
         <div
           aria-hidden
@@ -31,8 +51,9 @@ export default function NotFound() {
             Pages found <span>0</span>
           </p>
           <p className="flex items-center justify-between pt-3 font-bold text-ink">
-            Difference <span className="ak-total py-1">404</span>
+            Difference <span className="ak-total py-1">1</span>
           </p>
+          <p className="mt-4 text-sm text-muted">Error 404: page not found</p>
         </div>
       </Wrap>
     </div>

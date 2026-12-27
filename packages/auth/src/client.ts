@@ -23,20 +23,52 @@ export class RequestError extends Error {
   }
 }
 
+/** Tells the frame of the page how the connection is. The name is `NET_EVENT` in `@accountskit/ui`. */
+const tell = (now: 'ok' | 'lost' | 'ended') =>
+  window.dispatchEvent(new CustomEvent('ak:net', { detail: now }));
+/** For answers without a body of ours, such as those of a proxy in between. */
+const PLAIN: Record<number, string> = {
+  408: 'This took too long. Try again.',
+  413: 'This is too large.',
+  429: 'Too many requests. Wait a minute and try again.',
+  502: 'AccountsKit cannot be reached right now. Try again in a minute.',
+  503: 'AccountsKit is not available right now. Try again in a few minutes.',
+  504: 'AccountsKit took too long to answer. Try again in a minute.',
+};
+
 async function send<T>(url: string, init: RequestInit): Promise<T> {
+  const read = init.method === 'GET';
+  // The server gives up after 30 seconds. An upload may need longer on a slow line.
+  const seconds = init.body instanceof FormData ? 300 : 40;
   let res: Response;
   try {
-    res = await fetch(url, { ...init, credentials: 'same-origin' });
-  } catch {
+    res = await fetch(url, {
+      ...init,
+      credentials: 'same-origin',
+      signal: AbortSignal.timeout(seconds * 1000),
+    });
+  } catch (e) {
+    if ((e as Error).name === 'TimeoutError')
+      throw new RequestError(
+        408,
+        'TIMEOUT',
+        read
+          ? 'There was no answer in time. Try again.'
+          : 'There was no answer in time. It may still have been saved, so look before you send it again.',
+      );
+    tell('lost');
     throw new RequestError(0, 'OFFLINE', 'No connection. Check your internet and try again.');
   }
+  tell(res.status >= 502 && res.status <= 504 ? 'lost' : 'ok');
   const body = res.status === 204 ? undefined : await res.json().catch(() => undefined);
   if (res.ok) return body as T;
   const e = body?.error;
+  // A page that is loading goes to the sign-in page by itself. One that was saving stays, with what was typed.
+  if (res.status === 401 && !read && url.startsWith('/api/v1')) tell('ended');
   throw new RequestError(
     res.status,
     e?.code ?? 'UNKNOWN',
-    e?.message ?? 'Something went wrong. Try again.',
+    e?.message ?? PLAIN[res.status] ?? 'Something went wrong. Try again.',
     Object.fromEntries((e?.details ?? []).map((d: { path: string; message: string }) => [d.path, d.message])),
     e?.requestId ?? '',
   );

@@ -10,11 +10,18 @@ const PROBLEMS: Record<string, string> = {
   LOCKED_SHEET: 'This spreadsheet has a password. Save a copy without the password and choose that one.',
   TOO_MANY_ROWS: 'This spreadsheet has more than 25,000 rows. Export fewer days and try again.',
   TIMEOUT: 'Reading took too long. Try a smaller or clearer file.',
+  NOT_STARTED:
+    'The part that reads files did not start. Check your connection, load the page again, and choose the file once more.',
+  UNREADABLE:
+    'The browser could not open this file. It may have been moved, renamed or left open in another program. Choose it again.',
 };
 /** Something about the document that its owner can act on. */
 export class ReadProblem extends Error {
   constructor(code: string) {
-    super(PROBLEMS[code] ?? 'This file could not be read.');
+    super(
+      PROBLEMS[code] ??
+        'This file could not be read. Open it on your computer, save it again as a new file, and choose that one.',
+    );
     this.name = 'ReadProblem';
   }
 }
@@ -30,6 +37,21 @@ export interface DocumentReader {
   highlight(field: FieldReading | null): void;
   zoom(factor: number): void;
 }
+
+/** The frame loads within seconds or not at all. Without a limit the page would wait for ever. */
+export const inTime = <T,>(ready: Promise<T>): Promise<T> =>
+  Promise.race([
+    ready,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new ReadProblem('NOT_STARTED')), 20_000)),
+  ]);
+/** The bytes of a chosen file. The browser's own error is in its own words, so it is replaced. */
+export const bytesOf = (file: File): Promise<Uint8Array> =>
+  file.arrayBuffer().then(
+    (b) => new Uint8Array(b),
+    () => {
+      throw new ReadProblem('UNREADABLE');
+    },
+  );
 
 const finite = (...n: unknown[]) => n.every((v) => typeof v === 'number' && Number.isFinite(v));
 /** The frame works on files from strangers, so its answer is checked like any other input. */

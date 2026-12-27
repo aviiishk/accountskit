@@ -10,7 +10,12 @@ const PAGES = [
   '/tools/bank-reconciliation',
   '/tools/tds-assistant',
   '/tools/ledger-cleanup',
+  '/tools/party-reconciliation',
+  '/tools/duplicate-invoices',
+  '/tools/trial-balance',
+  '/tools/register-analyzer',
   '/features',
+  '/security',
   '/pricing',
   '/about',
   '/contact',
@@ -18,7 +23,7 @@ const PAGES = [
   '/privacy',
   '/terms',
 ];
-for (const part of [PAGES.slice(0, 3), PAGES.slice(3, 6), PAGES.slice(6)])
+for (const part of [PAGES.slice(0, 3), PAGES.slice(3, 6), PAGES.slice(6, 12), PAGES.slice(12)])
   test(`website pages ${part.join(' ')} fit small screens and pass the accessibility check`, async ({
     page,
   }) => {
@@ -46,7 +51,8 @@ test('every link on the website leads somewhere, and nothing loads from another 
   for (const link of links) expect((await request.get(link)).status(), link).toBe(200);
   expect(outside).toEqual([]);
   expect(errors).toEqual([]);
-  expect((await request.get(`${SITE}/nothing-here`)).status()).toBe(404);
+  for (const missing of ['/nothing-here', '/tools/nothing-here'])
+    expect((await request.get(SITE + missing)).status()).toBe(404);
   expect(await (await request.get(`${SITE}/sitemap.xml`)).text()).toContain('/tools/statement-to-tally');
 });
 

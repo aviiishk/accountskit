@@ -30,6 +30,8 @@
   // After the tool's own stylesheet, so that the typeface wins.
   document.addEventListener('DOMContentLoaded', function () {
     document.head.appendChild(style);
+    // The page around it waits for this word. It says nothing about what is in the tool.
+    if (window.parent !== window) window.parent.postMessage('accountskit:tool-ready', '*');
   });
   // AccountsKit is a light interface, so the tool starts light too. Its theme button still works.
   if (localStorage.getItem('ak-first-run') === null) {

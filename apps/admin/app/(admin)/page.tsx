@@ -5,12 +5,12 @@ import { useState, type ReactNode } from 'react';
 import type { Point, Trends } from '@accountskit/contracts';
 import { useApi } from '@accountskit/auth/client';
 import {
-  Alert,
   Button,
   cx,
   Loaded,
   Num,
   PageHeader,
+  ProblemNote,
   Panel,
   say,
   Segmented,
@@ -149,14 +149,7 @@ function Growth() {
       actions={<Segmented label="Period" value={period} options={PERIODS} onChange={setPeriod} />}
     >
       {error ? (
-        <div className="space-y-3">
-          <Alert tone="danger" title="This did not load">
-            {error.message}
-          </Alert>
-          <Button size="sm" variant="secondary" onClick={() => void mutate()}>
-            Try again
-          </Button>
-        </div>
+        <ProblemNote error={error} retry={() => mutate()} />
       ) : (
         <div className="grid gap-x-8 gap-y-5 lg:grid-cols-[220px_minmax(0,1fr)]">
           <div

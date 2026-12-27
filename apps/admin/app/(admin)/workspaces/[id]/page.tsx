@@ -44,7 +44,7 @@ export default function WorkspacePage() {
   const toast = useToast();
   const base = `/admin/workspaces/${id}`;
   return (
-    <Loaded {...{ data, error }} retry={mutate}>
+    <Loaded {...{ data, error }} retry={mutate} back={{ href: '/workspaces', label: 'All workspaces' }}>
       {({ workspace: w, members, companies, tools, subscription, overrides }) => {
         const suspend = w.status === 'active';
         const owner = members.find((m) => m.role === 'workspace_owner' && m.status === 'active');

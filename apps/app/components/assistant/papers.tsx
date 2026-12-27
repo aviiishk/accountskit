@@ -135,7 +135,12 @@ export function PaperForm<T extends WorkpaperTool>({
       {!works ? (
         <Alert tone="info">You can look at saved results, but your role cannot make new ones.</Alert>
       ) : paper ? (
-        <Loaded data={old.data} error={old.error} retry={reload}>
+        <Loaded
+          data={old.data}
+          error={old.error}
+          retry={reload}
+          back={{ href: home, label: 'Saved results' }}
+        >
           {(p) =>
             p.status === 'done' ? (
               <Alert tone="info">This is finished. Open it again before you change its files.</Alert>
@@ -193,7 +198,12 @@ export function PaperPage<T extends WorkpaperTool>({
     }
   };
   return (
-    <Loaded data={load.data} error={load.error} retry={() => load.mutate()}>
+    <Loaded
+      data={load.data}
+      error={load.error}
+      retry={() => load.mutate()}
+      back={{ href: home, label: back }}
+    >
       {(paper) => {
         const locked = !works || paper.status === 'done';
         const { version } = paper;

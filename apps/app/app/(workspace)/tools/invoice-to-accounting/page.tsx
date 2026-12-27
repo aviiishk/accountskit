@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDeferredValue, useRef, useState } from 'react';
 import { formatMinor, readInvoice } from '@accountskit/accounting';
-import { api, useApi, usePages } from '@accountskit/auth/client';
+import { api, RequestError, useApi, usePages } from '@accountskit/auth/client';
 import type { ExportFile, InvoiceCounts, InvoiceItem, InvoiceStatus } from '@accountskit/contracts';
 import {
   Alert,
@@ -21,7 +21,7 @@ import {
   Td,
   useToast,
 } from '@accountskit/ui';
-import { ReaderFrame, type DocumentReader } from '@/components/document-reader';
+import { bytesOf, inTime, ReaderFrame, type DocumentReader } from '@/components/document-reader';
 import { DropFiles } from '@/components/drop-files';
 import { LedgerDialog } from '@/components/invoice/ledger-dialog';
 import { HOME, useInvoiceTool } from '@/components/invoice/tool';
@@ -34,6 +34,10 @@ interface Job {
   state: 'waiting' | 'working' | 'done' | 'failed';
   note: string;
   invoice?: string;
+  /** The document is stored already: trying again must not store it twice. */
+  stored?: string;
+  /** The file is fine and the connection was not, so the same file can be tried again. */
+  again?: boolean;
 }
 const LIMIT = 10 * 1024 * 1024;
 const NOTHING = readInvoice([]).data;
@@ -63,20 +67,24 @@ export default function Invoices() {
   const next = useRef(0);
   const change = (key: number, to: Partial<Job>) =>
     setJobs((all) => all.map((j) => (j.key === key ? { ...j, ...to } : j)));
-  const work = async ({ key, file }: Job) => {
+  const work = async ({ key, file, stored: before }: Job) => {
     try {
-      if (file.size > LIMIT) throw new Error('Files can be up to 10 MB.');
-      if (!/\.(pdf|png|jpe?g)$/i.test(file.name)) throw new Error('Add a PDF, PNG or JPG file.');
+      if (file.size > LIMIT) throw new Error('Files can be up to 10 MB. Scan it at a lower quality.');
+      if (!/\.(pdf|png|jpe?g)$/i.test(file.name))
+        throw new Error('This kind of file cannot be read. Add a PDF, PNG or JPG.');
       change(key, { state: 'working', note: 'Reading' });
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const pages = await (await reader.current!.promise).read(bytes, (note) => change(key, { note }));
+      const bytes = await bytesOf(file);
+      const pages = await (
+        await inTime(reader.current!.promise)
+      ).read(bytes, (note) => change(key, { note }));
       const { data, fields } = readInvoice(pages, settings);
       change(key, { note: 'Saving' });
       const form = new FormData();
       form.set('file', file);
       form.set('companyId', company.id);
-      const stored = await api<{ id: string }>('POST', `/workspaces/${ws.id}/files`, form);
-      const { id } = await api<{ id: string }>('POST', base, { fileId: stored.id, data, reading: fields });
+      const stored = before ?? (await api<{ id: string }>('POST', `/workspaces/${ws.id}/files`, form)).id;
+      change(key, { stored });
+      const { id } = await api<{ id: string }>('POST', base, { fileId: stored, data, reading: fields });
       change(key, {
         state: 'done',
         note:
@@ -85,7 +93,9 @@ export default function Invoices() {
       });
       await refresh();
     } catch (e) {
-      change(key, { state: 'failed', note: (e as Error).message });
+      // After a timeout it is not known whether it was saved, so the person looks first.
+      const again = e instanceof RequestError && e.code !== 'TIMEOUT' && (e.status === 0 || e.status >= 500);
+      change(key, { state: 'failed', note: (e as Error).message, again });
     }
   };
   const add = (files: File[]) => {
@@ -97,6 +107,10 @@ export default function Invoices() {
     }));
     setJobs((all) => [...all.filter((j) => j.state !== 'done'), ...fresh]);
     for (const job of fresh) line.current = line.current.then(() => work(job));
+  };
+  const retry = (job: Job) => {
+    change(job.key, { state: 'waiting', note: 'Waiting' });
+    line.current = line.current.then(() => work(job));
   };
   const busy = jobs.some((j) => j.state === 'waiting' || j.state === 'working');
 
@@ -218,6 +232,16 @@ export default function Invoices() {
                 )}
                 <span className="min-w-0 flex-1 basis-40 break-words text-ink">{j.file.name}</span>
                 <span className={j.state === 'failed' ? 'text-[#b91c1c]' : 'text-muted'}>{j.note}</span>
+                {j.state === 'failed' && j.again && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    aria-label={`Try ${j.file.name} again`}
+                    onClick={() => retry(j)}
+                  >
+                    Try again
+                  </Button>
+                )}
                 {j.invoice && (
                   <Link
                     href={`${HOME}/${j.invoice}`}

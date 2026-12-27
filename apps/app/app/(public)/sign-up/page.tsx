@@ -22,8 +22,8 @@ export default function SignUp() {
         }
       >
         <AuthHeader arrives icon={MailCheck} title="Check your email">
-          If <b className="font-semibold break-all text-ink">{sent}</b> can be registered, a confirmation link
-          is on its way. Open it to finish.
+          If <b className="font-semibold wrap-anywhere text-ink">{sent}</b> can be registered, a confirmation
+          link is on its way. Open it to finish.
         </AuthHeader>
         <div className="mt-6 border-t border-hairline pt-5 text-sm text-muted">
           <p className="font-semibold text-ink">Nothing after a few minutes?</p>

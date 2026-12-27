@@ -9,14 +9,14 @@ import {
   type Rows,
   type Wanted,
 } from '@accountskit/accounting';
-import { Alert, Button, MiniSelect } from '@accountskit/ui';
-import type { Sheet } from '@/components/document-reader';
+import { Alert, Button, MiniSelect, size } from '@accountskit/ui';
+import { bytesOf, type Sheet } from '@/components/document-reader';
 import { useAssistant } from './tool';
 
 export const MAX_TABLE_BYTES = 10 * 1024 * 1024;
 /** Some programs, and Tally among them, write text with two bytes for each letter and say so at the beginning. */
 async function readText(file: File): Promise<string> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  const bytes = await bytesOf(file);
   const wide =
     bytes[0] === 0xff && bytes[1] === 0xfe
       ? 'utf-16le'
@@ -29,13 +29,21 @@ async function readText(file: File): Promise<string> {
 export function useSheets(readXml?: (text: string) => Rows) {
   const { readSheets } = useAssistant();
   return async (file: File): Promise<Sheet[]> => {
-    if (file.size > MAX_TABLE_BYTES) throw new Error('Files can be up to 10 MB.');
+    if (file.size > MAX_TABLE_BYTES)
+      throw new Error(
+        `This file has ${size(file.size)}, and files can be up to 10 MB. Export a shorter period, or delete sheets that are not needed.`,
+      );
+    if (!file.size) throw new Error('This file is empty. Export it again and choose the new one.');
     if (/\.(csv|txt|tsv)$/i.test(file.name))
       return [{ name: file.name, rows: parseCsv(await readText(file)) }];
     if (readXml && /\.xml$/i.test(file.name))
       return [{ name: file.name, rows: readXml(await readText(file)) }];
     if (/\.(xlsx|xls|xlsm|ods)$/i.test(file.name)) return readSheets(file);
-    throw new Error(readXml ? 'Choose an Excel, CSV or XML file.' : 'Choose an Excel or CSV file.');
+    throw new Error(
+      readXml
+        ? 'This kind of file cannot be read here. Choose an Excel, CSV or XML file.'
+        : 'This kind of file cannot be read here. Choose an Excel or CSV file.',
+    );
   };
 }
 
@@ -120,7 +128,8 @@ export function bestSheet<K extends string>(name: string, sheets: Sheet[], wante
   const found = (c: Chosen<K>) =>
     Object.keys(c.layout.columns).length - missingColumns(c.layout, wanted).length * 10;
   const best = all.sort((a, b) => found(b) - found(a))[0];
-  if (!best || !best.rows.length) throw new Error('This file is empty.');
+  if (!best || !best.rows.length)
+    throw new Error('There are no rows in this file. Export it again and choose the new one.');
   return best;
 }
 

@@ -2,7 +2,7 @@
 import { ShieldX } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { api, authAction, leave, safeNext, useForm } from '@accountskit/auth/client';
+import { api, authAction, leave, RequestError, safeNext, useForm } from '@accountskit/auth/client';
 import type { Me } from '@accountskit/contracts';
 import { Alert, AuthHeader, AuthLayout, Button, Input, PasswordInput } from '@accountskit/ui';
 import { AuthenticatorPanel, AuthLink, CodeStep } from '@accountskit/ui/auth';
@@ -19,7 +19,10 @@ function SignInSteps() {
     await authAction('sign-out');
     setStep({ at: 'refused', staff: me.platform.assigned });
   };
+  /** Too long between the password and the code: that session is gone, and only the password brings a new one. */
+  const [over, setOver] = useState(false);
   const f = useForm(async (d) => {
+    setOver(false);
     const email = String(d.get('email'));
     const { factorId } = await authAction<{ factorId: string | null }>('sign-in', {
       email,
@@ -58,7 +61,13 @@ function SignInSteps() {
         <CodeStep
           email={step.email}
           submit={async (code) => {
-            await authAction('verify', { factorId: step.factorId, code });
+            try {
+              await authAction('verify', { factorId: step.factorId, code });
+            } catch (e) {
+              if (!(e instanceof RequestError && e.status === 401)) throw e;
+              setOver(true);
+              return setStep({ at: 'password' });
+            }
             const me = await api<Me>('GET', '/me');
             if (me.platform.assigned) await leave(next);
             else await refuse();
@@ -79,6 +88,8 @@ function SignInSteps() {
         <AuthHeader title="Admin sign-in">Your password first, then the code from your phone.</AuthHeader>
         {f.message ? (
           <Alert tone="danger">{f.message}</Alert>
+        ) : over ? (
+          <Alert title="That took too long">Sign in again, then enter a new code.</Alert>
         ) : why === 'ended' ? (
           <Alert title="Your session has ended">Sign in again to go back to where you were.</Alert>
         ) : (

@@ -45,7 +45,7 @@ export default function UserPage() {
   const [ask, setAsk] = useState(false);
   const toast = useToast();
   return (
-    <Loaded {...{ data, error }} retry={mutate}>
+    <Loaded {...{ data, error }} retry={mutate} back={{ href: '/users', label: 'All users' }}>
       {({ user, memberships, history }) => {
         const suspend = user.status === 'active';
         return (

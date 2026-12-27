@@ -1,14 +1,10 @@
 'use client';
 import type { LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { Alert, Loading } from './basics.tsx';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Loading } from './basics.tsx';
 import { Button } from './button.tsx';
-
-interface RequestError {
-  status: number;
-  message: string;
-  requestId: string;
-}
+import type { Failure } from './failures.ts';
+import { ProblemNote } from './problem.tsx';
 
 const DATE = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 const DAY = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -20,34 +16,42 @@ export const when = (iso: string) => DATE.format(new Date(iso));
 export const size = (b: number) =>
   b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1048576).toFixed(1)} MB`;
 
+/** The grey lines, and a word after some seconds. A request ends by itself, so this never stands for ever. */
+function Waiting() {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLong(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <>
+      <Loading />
+      {long && (
+        <p role="status" className="ak-fade mt-4 text-sm text-muted">
+          This takes longer than usual. Your connection may be slow. If no answer comes, this page says so.
+        </p>
+      )}
+    </>
+  );
+}
 /** The loading, error and loaded states of one request. */
 export function Loaded<T>({
   data,
   error,
   retry,
+  back,
   children,
 }: {
   data: T | undefined;
-  error: RequestError | undefined;
+  error: Failure | undefined;
   retry: () => unknown;
+  /** Where to go if this one thing is missing or not allowed. */
+  back?: { href: string; label: string };
   children: (data: T) => ReactNode;
 }) {
   if (data !== undefined) return children(data);
-  if (error)
-    return (
-      <div className="space-y-3">
-        <Alert tone="danger" title={error.status === 403 ? 'You do not have access' : 'This did not load'}>
-          {error.message}
-          {error.requestId && <span className="mt-1 block text-caption">Request ID: {error.requestId}</span>}
-        </Alert>
-        {error.status !== 403 && (
-          <Button size="sm" variant="secondary" onClick={() => void retry()}>
-            Try again
-          </Button>
-        )}
-      </div>
-    );
-  return <Loading />;
+  if (error) return <ProblemNote error={error} retry={retry} back={back} />;
+  return <Waiting />;
 }
 export function More({ more, busy }: { more: (() => unknown) | null; busy: boolean }) {
   return (

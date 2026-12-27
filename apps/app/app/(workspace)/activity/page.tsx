@@ -17,7 +17,9 @@ export default function Activity() {
       <Loaded data={list.items} error={list.error} retry={list.refresh}>
         {(items) =>
           items.length === 0 ? (
-            <Empty icon={History} title="Nothing recorded yet" />
+            <Empty icon={History} title="Nothing recorded yet">
+              Changes to members, companies and files, and each tool opened, appear here as they happen.
+            </Empty>
           ) : (
             <>
               <Table label="Activity log" head={['Event', 'Who', 'When', 'Result']}>

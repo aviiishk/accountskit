@@ -2,7 +2,6 @@
 import {
   Activity,
   Blocks,
-  CloudOff,
   CreditCard,
   Gauge,
   HeartPulse,
@@ -12,6 +11,7 @@ import {
   LifeBuoy,
   LogOut,
   Users,
+  UserX,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
@@ -35,6 +35,7 @@ import {
   Logo,
   Shell,
   ShellWaiting,
+  UnavailablePage,
   type NavGroup,
   type NavItem,
 } from '@accountskit/ui';
@@ -55,25 +56,30 @@ export function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (unfinished) void signOut();
   }, [unfinished]);
+  if (error && !me && error.code !== 'ACCOUNT_SUSPENDED')
+    return (
+      <UnavailablePage
+        brand={<Logo suffix="Admin" />}
+        status={error.status}
+        requestId={error.requestId || undefined}
+        retry={() => mutate()}
+        second={
+          <Button variant="secondary" onClick={signOut}>
+            Sign out
+          </Button>
+        }
+      />
+    );
   if (error && !me)
     return (
       <AuthLayout suffix="Admin">
         <div className="space-y-6" role="alert">
-          <AuthHeader
-            icon={CloudOff}
-            tone="danger"
-            title={error.code === 'ACCOUNT_SUSPENDED' ? 'Account suspended' : 'Admin did not load'}
-          >
+          <AuthHeader icon={UserX} tone="danger" title="Account suspended">
             {error.message}
           </AuthHeader>
-          <div className="space-y-3">
-            <Button className="w-full" onClick={() => void mutate()}>
-              Try again
-            </Button>
-            <Button className="w-full" variant="secondary" onClick={signOut}>
-              Sign out
-            </Button>
-          </div>
+          <Button className="w-full" onClick={signOut}>
+            Sign out
+          </Button>
         </div>
       </AuthLayout>
     );

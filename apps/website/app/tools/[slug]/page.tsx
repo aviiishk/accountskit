@@ -136,7 +136,10 @@ export default async function Tool(p: Props) {
           {t.facts.map(([h, b], i) => (
             <div
               key={h}
-              className={cx('border-b border-hairline py-6 md:pr-8 lg:py-8', i % 3 !== 0 && 'lg:border-l lg:pl-8')}
+              className={cx(
+                'border-b border-hairline py-6 md:pr-8 lg:py-8',
+                i % 3 !== 0 && 'lg:border-l lg:pl-8',
+              )}
             >
               <dt className="text-md font-bold text-ink">{h}</dt>
               <dd className="mt-2 leading-relaxed">{b}</dd>

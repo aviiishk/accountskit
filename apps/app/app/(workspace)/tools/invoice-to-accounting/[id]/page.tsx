@@ -33,7 +33,7 @@ export default function InvoicePage() {
   const { base } = useInvoiceTool();
   const one = useApi<InvoiceDetail>(`${base}/${id}`);
   return (
-    <Loaded data={one.data} error={one.error} retry={one.mutate}>
+    <Loaded data={one.data} error={one.error} retry={one.mutate} back={{ href: HOME, label: 'All invoices' }}>
       {(invoice) => <Editor key={invoice.id} invoice={invoice} reload={one.mutate} />}
     </Loaded>
   );

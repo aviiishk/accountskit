@@ -27,7 +27,9 @@
     try {
       book = X.read(bytes, { type: 'array', cellNF: true, cellHTML: false, sheetRows: MAX_ROWS + 1 });
     } catch (e) {
-      throw /password|encrypt/i.test(String(e && e.message)) ? 'LOCKED_SHEET' : 'DAMAGED';
+      // With a password Excel saves an OLE container (D0 CF …). A ZIP that speaks of encryption is a broken ZIP.
+      const locked = bytes[0] === 0xd0 && /password|encrypt/i.test(String((e && e.message) || e));
+      throw locked ? 'LOCKED_SHEET' : 'DAMAGED';
     }
     return book.SheetNames.slice(0, 40).map((name) => {
       const sheet = book.Sheets[name];
