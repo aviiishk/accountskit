@@ -25,7 +25,8 @@
   var style = document.createElement('style');
   style.textContent =
     '.top .badge{display:none}' +
-    ':root{--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}';
+    '@font-face{font-family:"Anek Latin";src:url("/fonts/anek-latin.woff2") format("woff2");font-weight:100 800;font-display:swap}' +
+    ':root{--font:"Anek Latin",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}';
   // After the tool's own stylesheet, so that the typeface wins.
   document.addEventListener('DOMContentLoaded', function () {
     document.head.appendChild(style);
