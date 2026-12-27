@@ -3,7 +3,15 @@
  * created by Supabase Auth, and everything they do goes through the real API with their own session.
  */
 import { execFileSync } from 'node:child_process';
-import type { Invitation, Me, Member, Page, FileItem, Usage } from '../../packages/contracts/src/index.ts';
+import type {
+  Invitation,
+  Me,
+  Member,
+  Page,
+  FileItem,
+  Tool,
+  Usage,
+} from '../../packages/contracts/src/index.ts';
 import { createPool, one } from '../../packages/database/src/index.ts';
 import {
   DEMO_DOMAIN,
@@ -146,6 +154,10 @@ async function workspace(name: string, companies: [name: string, legalName: stri
     });
     await call(session[p.key]!, 'POST', '/invitations/accept', { token: url.split('#')[1] });
   }
+  // A workspace made before a tool existed does not have it. The owner switches it on, as on the My Tools page.
+  for (const t of await call<Tool[]>(boss, 'GET', `/workspaces/${id}/tools`))
+    if (t.state === 'not_installed')
+      await call(boss, 'PUT', `/workspaces/${id}/tools/${t.slug}/installation`, { enabled: true });
   return { id, company };
 }
 

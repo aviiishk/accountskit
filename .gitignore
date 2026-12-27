@@ -50,3 +50,5 @@ Thumbs.db
 next-env.d.ts
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+# The local access guide holds the demo password and authenticator keys of this computer
+/LOCAL_ACCESS_GUIDE.md
