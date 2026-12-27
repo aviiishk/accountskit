@@ -496,10 +496,15 @@ function Setup({ overview, tool }: { overview: Overview; tool: Tool | undefined 
   );
 }
 
-/** Who opened what, most recent first. */
+/** Who opened what, most recent first. Opened again and again, it is still one line, with the last time. */
 function Recent({ launches }: { launches: Overview['recentLaunches'] }) {
   const { can } = useWorkspace();
   if (!launches.length) return null;
+  const seen = new Set<string>();
+  const lines = launches.filter((r) => {
+    const key = [r.user, r.slug, r.company].join('|');
+    return !seen.has(key) && seen.add(key);
+  });
   return (
     <section aria-label="Recent tool use">
       <div className="mb-1 flex items-center justify-between gap-4">
@@ -514,7 +519,7 @@ function Recent({ launches }: { launches: Overview['recentLaunches'] }) {
         )}
       </div>
       <ul className="border-t border-hairline">
-        {launches.slice(0, 6).map((r, i) => (
+        {lines.slice(0, 6).map((r, i) => (
           <li
             key={`${r.at}${i}`}
             className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-hairline py-2.5 text-sm"
