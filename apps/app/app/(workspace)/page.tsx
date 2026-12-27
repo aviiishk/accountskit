@@ -1,13 +1,20 @@
 'use client';
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Building2, Check, Rocket } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Building2, Check } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
-import type { Billing, Overview, Tool, Usage } from '@accountskit/contracts';
+import { useState, type ReactNode } from 'react';
+import type {
+  Billing,
+  InvoiceItem,
+  Overview,
+  Tool,
+  Usage,
+  WorkpaperItem,
+  WorkpaperTool,
+} from '@accountskit/contracts';
 import { useApi } from '@accountskit/auth/client';
 import {
   Alert,
   Button,
-  ButtonLink,
   cx,
   Empty,
   Loaded,
@@ -19,16 +26,34 @@ import {
   Segmented,
   size,
   Skeleton,
-  StatCell,
-  StatStrip,
   Status,
-  Table,
-  Td,
   ToolIcon,
   when,
 } from '@accountskit/ui';
 import { BarTrend, dayBars } from '@accountskit/ui/charts';
 import { useWorkspace } from '@/components/workspace';
+import { TOOL_FACTS, whatIsOpen } from '@/lib/tools';
+
+const NAMES: Record<WorkpaperTool, string> = {
+  'gst-reconciliation': 'GST Reconciliation Assistant',
+  'bank-reconciliation': 'Bank Reconciliation',
+  'tds-assistant': 'TDS Assistant',
+  'ledger-cleanup': 'Ledger Cleanup Assistant',
+  'party-reconciliation': 'Party Ledger Reconciliation',
+  'duplicate-invoices': 'Duplicate Invoice Detector',
+  'trial-balance': 'Trial Balance Analyzer',
+  'register-analyzer': 'Sales & Purchase Register Analyzer',
+};
+const ICONS: Record<WorkpaperTool, string> = {
+  'gst-reconciliation': 'scale',
+  'bank-reconciliation': 'landmark',
+  'tds-assistant': 'calculator',
+  'ledger-cleanup': 'list-checks',
+  'party-reconciliation': 'handshake',
+  'duplicate-invoices': 'copy',
+  'trial-balance': 'columns',
+  'register-analyzer': 'table',
+};
 
 const PERIODS = [
   ['7', '7 days'],
@@ -145,47 +170,257 @@ const More = ({ href, children }: { href: string; children: string }) => (
   </Link>
 );
 
-/** The reason most people come here, so it stands first. */
-function QuickStart({ tools, usable }: { tools: Tool[]; usable: Tool[] }) {
+/** What was begun and is not finished: the reason most people come back. */
+function Desk({ papers, invoices }: { papers: WorkpaperItem[]; invoices: InvoiceItem[] }) {
   const { company } = useWorkspace();
+  const [all, setAll] = useState(false);
+  const shown = all ? papers : papers.slice(0, 6);
+  const waiting = papers.length + (invoices.length ? 1 : 0);
   return (
-    <Panel title="Open a tool" note={company ? `For ${company.name}` : 'Choose a company first'}>
-      <ul className="-mx-2 grid grid-cols-1 gap-0.5 sm:grid-cols-2 xl:grid-cols-1">
-        {tools.slice(0, 6).map((t) => {
-          const open = usable.includes(t);
-          return (
-            <li key={t.slug}>
+    <section
+      aria-labelledby="desk"
+      className="overflow-hidden rounded-md border border-hairline bg-canvas shadow-card"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 pt-4 pb-3 md:px-6 md:pt-5">
+        <h2 id="desk" className="text-md font-bold">
+          Pick up where you left off
+        </h2>
+        <p className="text-[13px] text-muted">{company!.name}</p>
+      </div>
+      {!waiting ? (
+        <p className="border-t border-hairline px-4 py-6 text-sm md:px-6">
+          Nothing is waiting. Results that you save and do not finish are listed here.
+        </p>
+      ) : (
+        <ul>
+          {invoices.length > 0 && (
+            <DeskRow
+              href="/tools/invoice-to-accounting"
+              icon="receipt"
+              title={
+                invoices.length === 1
+                  ? `Invoice of ${invoices[0]!.supplierName || 'an unknown supplier'}`
+                  : `${invoices.length.toLocaleString('en-IN')} invoices`
+              }
+              tool="Invoice to Accounting"
+              open="to review and approve"
+              last={when(invoices[0]!.createdAt)}
+            />
+          )}
+          {shown.map((p) => (
+            <DeskRow
+              key={p.id}
+              href={`/tools/${p.tool}/${p.id}`}
+              icon={ICONS[p.tool]}
+              title={p.title}
+              tool={NAMES[p.tool]}
+              open={whatIsOpen(p)}
+              last={`${when(p.updatedAt)}, ${p.updatedBy}`}
+            />
+          ))}
+        </ul>
+      )}
+      {papers.length > 6 && (
+        <button
+          type="button"
+          onClick={() => setAll(!all)}
+          className="flex min-h-11 w-full items-center border-t border-hairline px-4 text-sm font-semibold text-primary -outline-offset-2 hover:bg-surface md:px-6"
+        >
+          {all ? 'Show fewer' : `Show all ${papers.length}`}
+        </button>
+      )}
+    </section>
+  );
+}
+function DeskRow({
+  href,
+  icon,
+  title,
+  tool,
+  open,
+  last,
+}: {
+  href: string;
+  icon: string;
+  title: string;
+  tool: string;
+  open: string | null;
+  last: string;
+}) {
+  return (
+    <li className="border-t border-hairline">
+      <Link
+        href={href}
+        className="group grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 transition-colors duration-150 -outline-offset-2 hover:bg-surface md:grid-cols-[1.5rem_minmax(0,1.5fr)_minmax(0,1fr)_auto] md:gap-x-4 md:px-6"
+      >
+        <span className="text-primary max-md:self-start max-md:pt-0.5">
+          <ToolIcon name={icon} size={20} />
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold text-ink">{title}</span>
+          <span className="block truncate text-caption text-muted">{tool}</span>
+        </span>
+        <span className="min-w-0 max-md:col-start-2 max-md:row-start-2 max-md:mt-1">
+          <span
+            className={cx(
+              'block text-sm md:truncate',
+              open ? 'font-semibold text-warning-deep' : 'text-success-deep',
+            )}
+          >
+            {open ?? 'Nothing left to check'}
+          </span>
+          <span className="block truncate text-caption text-muted">{last}</span>
+        </span>
+        <ArrowRight
+          size={17}
+          className="text-muted-soft transition-[translate,color] duration-200 ease-ak group-hover:translate-x-0.5 group-hover:text-primary max-md:row-span-2 max-md:row-start-1 max-md:[grid-column-start:3]"
+          aria-hidden
+        />
+      </Link>
+    </li>
+  );
+}
+
+/** The tools of this person: those used lately first, then in the order of the list. */
+function StartSomething({
+  id,
+  tools,
+  recent,
+}: {
+  /** It stands beside the open work on a wide screen, and under it on a small one. */
+  id: string;
+  tools: Tool[];
+  recent: Overview['recentLaunches'];
+}) {
+  const { company } = useWorkspace();
+  const uses = (t: Tool) => recent.filter((r) => r.slug === t.slug).length;
+  const usable = tools.filter((t) => t.state === 'available' && (company || !t.companyScoped));
+  const list = usable.toSorted((a, b) => uses(b) - uses(a)).slice(0, 5);
+  return (
+    <section aria-labelledby={id} className="rounded-md bg-ink p-4 text-white md:p-5">
+      <h2 id={id} className="text-md font-bold text-white">
+        Start something
+      </h2>
+      {list.length === 0 ? (
+        <p className="mt-2 text-sm text-white/80">
+          {company ? 'No tool is switched on for you.' : 'Tools need a company. Add one first.'}
+        </p>
+      ) : (
+        <ul className="mt-2">
+          {list.map((t) => (
+            <li key={t.slug} className="border-t border-white/15 first:border-t-0">
               <Link
-                href={open ? `/tools/${t.slug}` : company ? '/tools' : '/companies'}
-                className="group flex min-h-11 items-center gap-3 rounded-sm px-2 py-1.5 transition-colors duration-150 hover:bg-surface-sunken"
+                href={`/tools/${t.slug}`}
+                className="group flex min-h-14 items-center gap-3 rounded-[4px] py-2 outline-white!"
               >
-                <span
-                  className={cx(
-                    'grid size-8 shrink-0 place-items-center rounded-sm',
-                    open ? 'bg-primary-light text-primary' : 'bg-surface-sunken text-muted',
-                  )}
-                >
-                  <ToolIcon name={t.iconKey} size={17} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-white group-hover:underline">
+                    {t.name}
+                  </span>
+                  <span className="block text-[13px] text-pretty text-white/75">
+                    {TOOL_FACTS[t.slug]?.line ?? t.category}
+                  </span>
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{t.name}</span>
-                {open ? (
-                  <ArrowRight
-                    size={16}
-                    className="shrink-0 text-muted-soft transition-[translate,color] duration-200 ease-ak group-hover:translate-x-0.5 group-hover:text-primary"
-                    aria-hidden
-                  />
-                ) : t.state === 'available' ? (
-                  <span className="text-caption text-muted">Needs a company</span>
-                ) : (
-                  <Status value={t.state} />
-                )}
+                <ArrowRight
+                  size={17}
+                  className="shrink-0 text-white/60 transition-[translate,color] duration-200 ease-ak group-hover:translate-x-0.5 group-hover:text-white"
+                  aria-hidden
+                />
               </Link>
             </li>
-          );
-        })}
+          ))}
+        </ul>
+      )}
+      <Link
+        href={company ? '/tools' : '/companies'}
+        className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-sm border border-white/30 text-sm font-semibold text-white outline-white! transition-colors duration-150 hover:bg-white/10"
+      >
+        {company ? 'All tools' : 'Go to companies'}
+      </Link>
+    </section>
+  );
+}
+
+/** What the workspace has, in one list. Each line leads to its page. */
+function Facts({ d, billing }: { d: Overview; billing: Billing | undefined }) {
+  const { ws, can } = useWorkspace();
+  const facts: { label: string; value: ReactNode; href: string; more?: ReactNode }[] = [
+    ...(billing?.plan
+      ? [
+          {
+            label: 'Plan',
+            value: (
+              <span className="inline-flex items-center gap-2">
+                {billing.plan.name}
+                {billing.status && billing.status !== 'active' && <Status value={billing.status} />}
+              </span>
+            ),
+            href: '/billing',
+          },
+        ]
+      : []),
+    ...(can('company.read')
+      ? [
+          {
+            label: 'Companies',
+            value: ws.companies.filter((c) => c.status === 'active').length,
+            href: '/companies',
+          },
+        ]
+      : []),
+    ...(d.members !== null ? [{ label: 'Members', value: d.members, href: '/members' }] : []),
+    ...(can('documents.read')
+      ? [
+          {
+            label: 'Documents',
+            value: d.documents,
+            href: '/documents',
+            more: d.storage && (
+              <>
+                <Meter label="Document storage" value={d.storage.usedBytes} max={d.storage.limitBytes} />
+                <p className="mt-1 text-caption text-muted">
+                  {size(d.storage.usedBytes)} of {(d.storage.limitBytes / 1024 ** 3).toLocaleString('en-IN')}{' '}
+                  GB used
+                </p>
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...(can('integrations.read')
+      ? [
+          {
+            label: 'Integrations',
+            value: d.integrations.failing ? (
+              <span className="text-[#b91c1c]">{d.integrations.failing} failing</span>
+            ) : (
+              d.integrations.total || 'None'
+            ),
+            href: '/integrations',
+          },
+        ]
+      : []),
+  ];
+  return (
+    <section aria-labelledby="facts">
+      <h2 id="facts" className="mb-1 text-[15px] font-semibold">
+        {ws.name}
+      </h2>
+      <ul>
+        {facts.map((f) => (
+          <li key={f.label} className="border-t border-hairline py-1.5 first:border-t-0">
+            <Link
+              href={f.href}
+              className="tnum flex min-h-9 items-center justify-between gap-3 text-sm hover:underline"
+            >
+              {f.label}
+              <span className="font-semibold text-ink">{f.value}</span>
+            </Link>
+            {f.more && <div className="pb-1.5">{f.more}</div>}
+          </li>
+        ))}
       </ul>
-      {tools.length > 6 && <More href="/tools">All tools</More>}
-    </Panel>
+    </section>
   );
 }
 
@@ -266,38 +501,37 @@ function Setup({ overview, tool }: { overview: Overview; tool: Tool | undefined 
   );
 }
 
-/** The last tools opened, as a table: many entries differ only in the time or the person. */
+/** Who opened what, most recent first. */
 function Recent({ launches }: { launches: Overview['recentLaunches'] }) {
   const { can } = useWorkspace();
-  if (!launches.length)
-    return (
-      <Empty icon={Rocket} title="Nothing yet">
-        Open a tool and it appears here.
-      </Empty>
-    );
+  if (!launches.length) return null;
   return (
     <section aria-label="Recent tool use">
-      <div className="mb-2.5 flex items-center justify-between gap-4">
+      <div className="mb-1 flex items-center justify-between gap-4">
         <h2 className="text-[15px] font-semibold">Recent tool use</h2>
         {can('audit.read') && (
           <Link
             href="/activity"
             className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline max-md:min-h-11"
           >
-            Full activity log <ArrowRight size={16} aria-hidden />
+            Activity log <ArrowRight size={16} aria-hidden />
           </Link>
         )}
       </div>
-      <Table label="Recent tool use" head={['Tool', 'Company', 'Opened by', 'When']}>
-        {launches.map((r, i) => (
-          <tr key={`${r.at}${i}`}>
-            <Td className="font-semibold text-ink">{r.tool}</Td>
-            <Td>{r.company}</Td>
-            <Td>{r.user}</Td>
-            <Td className="tnum whitespace-nowrap text-muted">{when(r.at)}</Td>
-          </tr>
+      <ul className="border-t border-hairline">
+        {launches.slice(0, 6).map((r, i) => (
+          <li
+            key={`${r.at}${i}`}
+            className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-hairline py-2.5 text-sm"
+          >
+            <span className="min-w-0">
+              {r.user ?? 'Someone'} opened <b className="font-semibold text-ink">{r.tool}</b>
+              {r.company && ` for ${r.company}`}
+            </span>
+            <span className="tnum text-[13px] whitespace-nowrap text-muted">{when(r.at)}</span>
+          </li>
         ))}
-      </Table>
+      </ul>
     </section>
   );
 }
@@ -308,21 +542,30 @@ export default function Home() {
   const { me, ws, company, can } = useWorkspace();
   const on = ws.status === 'active';
   const o = useApi<Overview>(on ? `/workspaces/${ws.id}/overview` : null);
-  const tools = useApi<Tool[]>(can('tools.read') ? `/workspaces/${ws.id}/tools` : null);
-  const billing = useApi<Billing>(can('billing.read') ? `/workspaces/${ws.id}/billing` : null);
+  const tools = useApi<Tool[]>(on && can('tools.read') ? `/workspaces/${ws.id}/tools` : null);
+  const billing = useApi<Billing>(on && can('billing.read') ? `/workspaces/${ws.id}/billing` : null);
+  const books =
+    on && company && can('documents.read') ? `/workspaces/${ws.id}/companies/${company.id}` : null;
+  const papers = useApi<{ items: WorkpaperItem[] }>(books && `${books}/workpapers?limit=100`);
+  const invoices = useApi<{ items: InvoiceItem[] }>(books && `${books}/invoices?status=review&limit=100`);
   if (!on) return null;
-  const usable = tools.data?.filter((t) => t.state === 'available' && (company || !t.companyScoped)) ?? [];
+  const open = papers.data?.items
+    .filter((p) => p.status === 'open')
+    .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const waiting = open && open.length + (invoices.data?.items.length ?? 0);
   return (
     <>
       <PageHeader
         title={me.user.fullName ? `Hello, ${me.user.fullName.split(' ')[0]}` : 'Overview'}
-        description={TODAY.format(new Date())}
-        actions={
-          usable[0] && (
-            <ButtonLink href={usable.length > 1 ? '/tools' : `/tools/${usable[0].slug}`} size="sm">
-              {usable.length > 1 ? 'Choose a tool' : 'Open your tool'} <ArrowRight size={16} aria-hidden />
-            </ButtonLink>
-          )
+        description={
+          <>
+            {TODAY.format(new Date())}.{' '}
+            {waiting === undefined || !company
+              ? null
+              : waiting
+                ? `${waiting === 1 ? 'One thing is' : `${waiting.toLocaleString('en-IN')} things are`} still open in the books of ${company.name}.`
+                : `Nothing is open in the books of ${company.name}.`}
+          </>
         }
       />
       {!company && !can('company.create') && (
@@ -334,61 +577,37 @@ export default function Home() {
       )}
       <Loaded data={o.data} error={o.error} retry={o.mutate}>
         {(d) => (
-          <div className="space-y-4">
+          <>
             {can('company.create') && (
-              <Setup overview={d} tool={tools.data?.find((t) => t.state === 'available')} />
+              <div className="mb-5 empty:hidden">
+                <Setup overview={d} tool={tools.data?.find((t) => t.state === 'available')} />
+              </div>
             )}
-            <StatStrip label="Summary">
-              <StatCell label="Active tools" value={d.toolsEnabled} href="/tools" />
-              {d.members !== null && <StatCell label="Members" value={d.members} href="/members" />}
-              <StatCell
-                label="Documents"
-                value={d.documents}
-                note={
-                  d.storage && (
-                    <span className="block space-y-1.5">
-                      <Meter
-                        label="Document storage"
-                        value={d.storage.usedBytes}
-                        max={d.storage.limitBytes}
-                      />
-                      <span className="block">
-                        {size(d.storage.usedBytes)} of{' '}
-                        {(d.storage.limitBytes / 1024 ** 3).toLocaleString('en-IN')} GB
-                      </span>
-                    </span>
-                  )
-                }
-              />
-              <StatCell
-                label="Integrations"
-                value={d.integrations.total}
-                note={
-                  d.integrations.failing
-                    ? `${d.integrations.failing} failing`
-                    : d.integrations.total
-                      ? 'All healthy'
-                      : 'None connected'
-                }
-              />
-              {billing.data?.plan && (
-                <StatCell
-                  label="Plan"
-                  value={billing.data.plan.name}
-                  note={billing.data.status && <Status value={billing.data.status} />}
-                />
-              )}
-            </StatStrip>
-            <div className="grid items-stretch gap-4 has-[details[open]]:items-start xl:grid-cols-[minmax(0,1fr)_340px]">
-              {tools.data && (
-                <div className="flex min-w-0 xl:order-last [&>*]:flex-1">
-                  <QuickStart tools={tools.data} usable={usable} />
-                </div>
-              )}
-              {can('tools.read') && <ToolUse />}
+            <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="min-w-0 space-y-6">
+                {books && (
+                  <Loaded data={open} error={papers.error} retry={papers.mutate}>
+                    {(list) => <Desk papers={list} invoices={invoices.data?.items ?? []} />}
+                  </Loaded>
+                )}
+                {tools.data && (
+                  <div className="lg:hidden">
+                    <StartSomething id="start-small" tools={tools.data} recent={d.recentLaunches} />
+                  </div>
+                )}
+                {can('tools.read') && <ToolUse />}
+                <Recent launches={d.recentLaunches} />
+              </div>
+              <div className="min-w-0 space-y-6">
+                {tools.data && (
+                  <div className="max-lg:hidden">
+                    <StartSomething id="start" tools={tools.data} recent={d.recentLaunches} />
+                  </div>
+                )}
+                <Facts d={d} billing={billing.data} />
+              </div>
             </div>
-            <Recent launches={d.recentLaunches} />
-          </div>
+          </>
         )}
       </Loaded>
     </>

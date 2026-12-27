@@ -1,80 +1,101 @@
 'use client';
 import { Blocks } from 'lucide-react';
 import { useState } from 'react';
-import type { Tool } from '@accountskit/contracts';
+import type { Tool, WorkpaperItem } from '@accountskit/contracts';
 import { useApi } from '@accountskit/auth/client';
-import { Button, Empty, PageHeader, SearchBar, Loaded, Segmented } from '@accountskit/ui';
-import { ToolCard } from '@/components/tool-card';
+import { Button, Empty, Loaded, PageHeader, SearchBar } from '@accountskit/ui';
+import { ToolRow } from '@/components/tool-row';
 import { useWorkspace } from '@/components/workspace';
+import { MOMENTS, TOOL_FACTS } from '@/lib/tools';
 
 export default function Tools() {
-  const { ws, company } = useWorkspace();
+  const { ws, company, can } = useWorkspace();
   const [q, setQ] = useState('');
-  const [kind, setKind] = useState('');
   const { data, error, mutate } = useApi<Tool[]>(`/workspaces/${ws.id}/tools`);
+  const papers = useApi<{ items: WorkpaperItem[] }>(
+    company && can('documents.read')
+      ? `/workspaces/${ws.id}/companies/${company.id}/workpapers?limit=100`
+      : null,
+  );
+  const open = (slug: string) =>
+    papers.data?.items.filter((p) => p.tool === slug && p.status === 'open').length ?? 0;
   return (
     <>
       <PageHeader
         title="My Tools"
-        description={`Tools for ${company?.name ?? ws.name}. Files go in, a checked result comes out.`}
+        description={`For ${company?.name ?? ws.name}. Pick the one for what is on your desk.`}
       />
       <Loaded {...{ data, error }} retry={mutate}>
         {(tools) => {
-          const kinds = [...new Set(tools.map((t) => t.category))].sort();
-          const found = tools.filter(
-            (t) =>
-              (!kind || t.category === kind) &&
-              `${t.name} ${t.category} ${t.description}`.toLowerCase().includes(q.trim().toLowerCase()),
-          );
+          const word = q.trim().toLowerCase();
+          const found = tools.filter((t) => {
+            const f = TOOL_FACTS[t.slug];
+            return `${t.name} ${t.category} ${t.description} ${f ? `${f.line} ${f.reads} ${f.gives}` : ''}`
+              .toLowerCase()
+              .includes(word);
+          });
+          const groups = [
+            ...MOMENTS.map(
+              ([key, title, text]) =>
+                [
+                  key,
+                  title,
+                  text,
+                  Object.keys(TOOL_FACTS).flatMap((slug) =>
+                    TOOL_FACTS[slug]!.moment === key ? found.filter((t) => t.slug === slug) : [],
+                  ),
+                ] as const,
+            ),
+            ['more', 'Other tools', 'For this workspace.', found.filter((t) => !TOOL_FACTS[t.slug])] as const,
+          ].filter(([, , , list]) => list.length);
           return (
             <>
               {tools.length > 3 && (
-                <div className="mb-4 flex flex-wrap items-center gap-3">
-                  <div className="flex min-w-0 flex-1 basis-64 md:max-w-sm">
+                <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <div className="flex min-w-0 flex-1 basis-64 md:max-w-md">
                     <SearchBar label="Search tools" value={q} onChange={setQ} />
                   </div>
-                  {kinds.length > 1 && (
-                    <Segmented
-                      label="Category"
-                      value={kind}
-                      options={[['', 'All'], ...kinds.map((k) => [k, k] as const)]}
-                      onChange={setKind}
-                    />
-                  )}
-                  <p className="text-[13px] text-muted md:ml-auto" role="status">
-                    {found.length} of {tools.length} tools
+                  <p className="text-[13px] text-muted" role="status">
+                    {word ? `${found.length} of ${tools.length} tools` : `${tools.length} tools`}
                   </p>
                 </div>
               )}
-              {found.length ? (
-                <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-4">
-                  {found.map((t) => (
-                    <li key={t.slug}>
-                      <ToolCard tool={t} />
-                    </li>
+              {groups.length ? (
+                <div className="space-y-8">
+                  {groups.map(([key, title, text, list]) => (
+                    <section
+                      key={key}
+                      aria-labelledby={`m-${key}`}
+                      className="grid gap-x-10 gap-y-3 border-t-2 border-ink pt-4 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]"
+                    >
+                      <div>
+                        <h2 id={`m-${key}`} className="text-md font-bold text-balance">
+                          {title}
+                        </h2>
+                        <p className="mt-1 text-sm text-pretty">{text}</p>
+                      </div>
+                      <ul className="min-w-0 md:rounded-md md:border md:border-hairline md:bg-canvas">
+                        {list.map((t) => (
+                          <ToolRow key={t.slug} tool={t} open={open(t.slug)} />
+                        ))}
+                      </ul>
+                    </section>
                   ))}
-                </ul>
+                </div>
               ) : (
                 <Empty
                   icon={Blocks}
-                  title={q || kind ? 'No tool matches' : 'No tools yet'}
+                  title={q ? 'No tool matches' : 'No tools yet'}
                   action={
-                    (q || kind) && (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => {
-                          setQ('');
-                          setKind('');
-                        }}
-                      >
+                    q && (
+                      <Button size="sm" variant="secondary" onClick={() => setQ('')}>
                         Show all tools
                       </Button>
                     )
                   }
                 >
-                  {q || kind
-                    ? 'Try another word or category.'
+                  {q
+                    ? 'Try the name of a file that you have, such as ledger, invoice or GSTR-2B.'
                     : 'New tools appear here when they are released.'}
                 </Empty>
               )}

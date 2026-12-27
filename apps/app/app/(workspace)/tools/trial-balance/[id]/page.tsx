@@ -18,6 +18,7 @@ import {
 } from '@accountskit/accounting';
 import { Alert, Button, cx, Empty, Input, MiniSelect, More } from '@accountskit/ui';
 import { count } from '@/components/assistant/one-file';
+import { TwoSides } from '@/components/assistant/two-sides';
 import { PaperPage, type PaperActions } from '@/components/assistant/papers';
 import { day } from '@/components/save-files';
 
@@ -45,44 +46,27 @@ function Result(a: Actions) {
   const agrees = totals.difference === 0;
   return (
     <>
-      <section
-        aria-label="Debit and credit"
-        className="overflow-hidden rounded-md border border-hairline bg-canvas shadow-card"
+      <TwoSides
+        label="Debit and credit"
+        left={{ name: 'Debit', value: formatMinor(totals.debit) }}
+        right={{ name: 'Credit', value: formatMinor(totals.credit) }}
+        middle={
+          agrees
+            ? { equal: true, text: 'Both sides agree' }
+            : { equal: false, text: 'They differ by', value: formatMinor(Math.abs(totals.difference)) }
+        }
       >
-        <dl className="tnum grid grid-cols-2 md:grid-cols-[1fr_auto_1fr]">
-          <div className="p-5 md:p-6">
-            <dt className="text-sm">Debit</dt>
-            <dd className="mt-1 text-md font-bold whitespace-nowrap text-ink sm:text-xl md:text-2xl">
-              {formatMinor(totals.debit)}
-            </dd>
-          </div>
-          <div
-            className={cx(
-              'order-last flex flex-col justify-center px-5 py-4 text-center max-md:col-span-2 md:order-none md:min-w-56 md:px-8',
-              agrees ? 'bg-success-pale text-success-deep' : 'bg-warning-pale text-warning-deep',
-            )}
-          >
-            <dt className="text-sm font-semibold">{agrees ? 'Both sides agree' : 'They differ by'}</dt>
-            {!agrees && <dd className="text-lg font-bold">{formatMinor(Math.abs(totals.difference))}</dd>}
-          </div>
-          <div className="p-5 text-right md:p-6">
-            <dt className="text-sm">Credit</dt>
-            <dd className="mt-1 text-md font-bold whitespace-nowrap text-ink sm:text-xl md:text-2xl">
-              {formatMinor(totals.credit)}
-            </dd>
-          </div>
-        </dl>
         {hints.length > 0 && (
-          <div className="border-t border-hairline px-5 py-4 text-sm md:px-6">
+          <>
             <h2 className="font-semibold">Where to look first</h2>
             <ul className="mt-1.5 max-w-3xl list-disc space-y-1 pl-5">
               {hints.map((h) => (
                 <li key={h}>{h}</li>
               ))}
             </ul>
-          </div>
+          </>
         )}
-      </section>
+      </TwoSides>
       <div className="mt-8 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
         <Questions found={found} {...a} />
         <Statement

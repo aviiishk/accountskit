@@ -28,7 +28,7 @@ export function Rates({ paper, locked, saving, save }: PaperActions<'tds-assista
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<TdsKind | null>(null);
   return (
-    <div className="mt-6">
+    <div className="min-w-0">
       <Panel
         title="Rates and limits"
         note={checked ? 'Checked by a person.' : undefined}

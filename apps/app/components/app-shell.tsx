@@ -35,7 +35,10 @@ import {
 import { NotificationBell } from './bell';
 import { signOut, useWorkspace, WorkspaceProvider } from './workspace';
 
-/** A native select drawn as one row of the context card. */
+/**
+ * A native select drawn as a line of the menu. The open company is the title on the cover of the book that everything
+ * else is written in, so it stands large; the workspace around it stays quiet.
+ */
 function Switcher({
   label,
   icon: Icon,
@@ -43,6 +46,7 @@ function Switcher({
   onChange,
   options,
   folded,
+  cover = false,
 }: {
   folded: boolean;
   label: string;
@@ -50,27 +54,43 @@ function Switcher({
   value: string;
   onChange: (id: string) => void;
   options: { id: string; name: string }[];
+  cover?: boolean;
 }) {
   return (
-    <div className="relative flex items-center">
-      <Icon
-        size={17}
-        strokeWidth={1.75}
-        className={cx(
-          'pointer-events-none absolute text-muted',
-          folded ? 'left-1/2 -translate-x-1/2' : 'left-3',
-        )}
-        aria-hidden
-      />
+    <div
+      className={cx(
+        'relative flex items-center rounded-sm',
+        cover && 'overflow-hidden border border-[#d3e3fb] bg-primary-light',
+      )}
+    >
+      {cover && <span className="absolute inset-y-0 left-0 w-1 bg-primary" aria-hidden />}
+      {folded ? (
+        <Icon
+          size={17}
+          strokeWidth={1.75}
+          className="pointer-events-none absolute left-1/2 -translate-x-1/2 text-body"
+          aria-hidden
+        />
+      ) : (
+        cover && (
+          <span className="pointer-events-none absolute top-2 left-4 text-caption text-body" aria-hidden>
+            Books of
+          </span>
+        )
+      )}
       <select
         aria-label={label}
-        title={folded ? options.find((o) => o.id === value)?.name : undefined}
+        title={options.find((o) => o.id === value)?.name}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cx(
-          'h-11 w-full truncate rounded-[7px] text-sm font-semibold text-ink -outline-offset-2 hover:bg-surface lg:h-9',
+          'w-full truncate rounded-[7px] -outline-offset-2',
           // Folded, only the sign is left to press; the names are in the list that opens.
-          folded ? 'appearance-none bg-transparent text-transparent' : 'ak-select bg-transparent pr-9 pl-9',
+          folded
+            ? 'h-11 appearance-none bg-transparent text-transparent hover:bg-surface-sunken'
+            : cover
+              ? 'ak-select h-[58px] bg-transparent pt-5 pr-9 pl-4 text-[15px] font-bold text-ink'
+              : 'ak-select h-11 bg-transparent pr-9 pl-3 text-sm font-semibold text-ink hover:bg-surface-sunken lg:h-9',
         )}
       >
         {options.map((o) => (
@@ -250,7 +270,7 @@ function Frame({ children }: { children: ReactNode }) {
         </>
       }
       context={(folded) => (
-        <div className="divide-y divide-hairline overflow-hidden rounded-sm border border-hairline">
+        <div className="space-y-1">
           <Switcher
             folded={folded}
             label="Workspace"
@@ -262,6 +282,7 @@ function Frame({ children }: { children: ReactNode }) {
           {company && (
             <Switcher
               folded={folded}
+              cover
               label="Company"
               icon={Building2}
               value={company.id}

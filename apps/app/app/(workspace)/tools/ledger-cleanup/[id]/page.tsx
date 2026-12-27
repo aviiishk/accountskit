@@ -18,13 +18,12 @@ import {
   Badge,
   Button,
   Confirm,
+  cx,
   Dialog,
   Empty,
   MiniSelect,
   More,
   SearchBar,
-  StatCell,
-  StatStrip,
   Table,
   Td,
   type Tone,
@@ -96,113 +95,185 @@ function Result(a: Actions) {
   const row = rows.find((r) => r.ledger.name === chosen);
   return (
     <>
-      <StatStrip label="Result">
-        <StatCell label="Ledgers" value={totals.ledgers.toLocaleString('en-IN')} />
-        <StatCell label="To check" value={totals.open.toLocaleString('en-IN')} />
-        <StatCell label="Changes planned" value={totals.planned.toLocaleString('en-IN')} />
-        <StatCell label="Ledgers afterwards" value={totals.after.toLocaleString('en-IN')} />
-      </StatStrip>
-      {totals.done > 0 && (
-        <div className="mt-6">
-          <Alert tone="success">
-            {totals.done === 1 ? '1 planned change is' : `${totals.done} planned changes are`} done, as this
-            list shows.
-          </Alert>
-        </div>
-      )}
-      <div className="mt-6 mb-4 flex flex-wrap items-center gap-3">
-        <SearchBar label="Search ledger, group or GSTIN" value={q} onChange={setQ} />
-        <MiniSelect
-          label="Show"
-          value={show}
-          onChange={(e) => {
-            setShow(e.target.value as Show);
-            setLimit(100);
-          }}
-          className="max-w-full"
-        >
-          <option value="todo">To check ({totals.open})</option>
-          <optgroup label="What was found">
-            {KINDS.map((k) => (
-              <option key={k} value={k}>
-                {LEDGER_FINDINGS[k]} ({with_(k)})
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="Decision">
-            {STATUSES.filter((s) => s !== 'open').map((s) => (
-              <option key={s} value={s}>
-                {LEDGER_STATUS_NAMES[s]} ({rows.filter((r) => r.status === s).length})
-              </option>
-            ))}
-          </optgroup>
-          <option value="all">All ({rows.length})</option>
-        </MiniSelect>
-        {!a.locked && clear.length > 1 && (
-          <Button size="sm" variant="tertiary" disabled={a.saving} onClick={() => setAsk(true)}>
-            Accept {clear.length} clear cases
-          </Button>
-        )}
-      </div>
-      {list.length === 0 ? (
-        <Empty icon={SearchX} title={!search && show === 'todo' ? 'Nothing to check' : 'No ledger matches'}>
-          {!search && show === 'todo'
-            ? totals.planned
-              ? 'Export the plan and carry it out in your books. Then choose the new list here to see what is left.'
-              : 'Nothing was found in this list.'
-            : 'Try another word or another result.'}
-        </Empty>
-      ) : (
-        <>
-          <Table
-            label="Ledgers"
-            head={['Ledger', 'What was found', { label: 'Balance', numeric: true }, 'Decision']}
+      <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
+        <aside className="min-w-0 space-y-6">
+          <section
+            aria-label="Result"
+            className="ak-paper overflow-hidden rounded-md border border-hairline [--rule-gap:36px]"
           >
-            {list.slice(0, limit).map((r) => (
-              <tr key={r.ledger.name}>
-                <Td className="max-w-72">
+            <dl className="tnum text-sm">
+              {(
+                [
+                  ['Ledgers now', totals.ledgers],
+                  ['Changes planned', totals.planned],
+                  ['To check', totals.open],
+                ] as const
+              ).map(([name, n]) => (
+                <div key={name} className="flex h-9 items-center justify-between gap-3 px-5">
+                  <dt>{name}</dt>
+                  <dd className="font-semibold text-ink">{n.toLocaleString('en-IN')}</dd>
+                </div>
+              ))}
+              <div className="flex h-14 items-center justify-between gap-3 bg-canvas px-5 font-bold text-ink">
+                <dt>Ledgers afterwards</dt>
+                <dd className="ak-total min-w-12 py-0.5 text-right">
+                  {totals.after.toLocaleString('en-IN')}
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section aria-labelledby="kinds">
+            <h2 id="kinds" className="mb-2 text-sm font-semibold">
+              What was found
+            </h2>
+            <ul className="border-t border-hairline">
+              {KINDS.filter(with_).map((k) => (
+                <li key={k} className="border-b border-hairline">
                   <button
                     type="button"
-                    onClick={() => setChosen(r.ledger.name)}
-                    className="min-h-11 max-w-full text-left font-semibold break-words text-primary hover:underline md:min-h-9"
+                    aria-pressed={show === k}
+                    onClick={() => {
+                      setShow(show === k ? 'todo' : k);
+                      setLimit(100);
+                    }}
+                    className={cx(
+                      'flex min-h-11 w-full items-center justify-between gap-3 px-2 text-left text-sm transition-colors duration-150 -outline-offset-2 hover:bg-surface-sunken md:min-h-9',
+                      show === k && 'bg-primary-light! font-semibold text-primary-pressed',
+                    )}
                   >
-                    {r.ledger.name}
+                    {LEDGER_FINDINGS[k]}
+                    <span className="tnum font-semibold">{with_(k).toLocaleString('en-IN')}</span>
                   </button>
-                  <span className="block text-caption break-words text-muted">
-                    {r.ledger.group || 'No group'}
-                  </span>
-                </Td>
-                <Td className="max-w-80">
-                  {r.findings.length > 0 && (
-                    <ul className="space-y-1.5">
-                      {r.findings.map((f, i) => (
-                        <li key={i} className="break-words">
-                          <b className="block text-ink">{LEDGER_FINDINGS[f.kind]}</b>
-                          <span className="text-caption text-body">{f.text}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </Td>
-                <Td numeric className="whitespace-nowrap">
-                  {balance(r.ledger.closing, sided)}
-                </Td>
-                <Td className="max-w-72">
-                  <Badge tone={TONES[r.status]}>{LEDGER_STATUS_NAMES[r.status]}</Badge>
-                  <span className="mt-1 block text-caption break-words text-body">
-                    {r.plan
-                      ? r.plan.do !== 'keep' && inWords(r.plan)
-                      : r.suggestion && `Suggested: ${inWords(r.suggestion)}`}
-                    {r.warning && <span className="block">{r.warning}</span>}
-                    {r.plan?.note && <span className="block">Note: {r.plan.note}</span>}
-                  </span>
-                </Td>
-              </tr>
-            ))}
-          </Table>
-          <More more={list.length > limit ? () => setLimit(limit + 200) : null} busy={false} />
-        </>
-      )}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <p className="text-[13px] text-pretty">
+            Nothing changes in your books by itself. The export is the list of steps to carry out there.
+          </p>
+        </aside>
+        <div className="min-w-0">
+          {totals.done > 0 && (
+            <div className="mt-6">
+              <Alert tone="success">
+                {totals.done === 1 ? '1 planned change is' : `${totals.done} planned changes are`} done, as
+                this list shows.
+              </Alert>
+            </div>
+          )}
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <SearchBar label="Search ledger, group or GSTIN" value={q} onChange={setQ} />
+            <MiniSelect
+              label="Show"
+              value={show}
+              onChange={(e) => {
+                setShow(e.target.value as Show);
+                setLimit(100);
+              }}
+              className="max-w-full"
+            >
+              <option value="todo">To check ({totals.open})</option>
+              <optgroup label="What was found">
+                {KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {LEDGER_FINDINGS[k]} ({with_(k)})
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Decision">
+                {STATUSES.filter((s) => s !== 'open').map((s) => (
+                  <option key={s} value={s}>
+                    {LEDGER_STATUS_NAMES[s]} ({rows.filter((r) => r.status === s).length})
+                  </option>
+                ))}
+              </optgroup>
+              <option value="all">All ({rows.length})</option>
+            </MiniSelect>
+            {!a.locked && clear.length > 1 && (
+              <Button size="sm" variant="tertiary" disabled={a.saving} onClick={() => setAsk(true)}>
+                Accept {clear.length} clear cases
+              </Button>
+            )}
+          </div>
+          {list.length === 0 ? (
+            <Empty
+              icon={SearchX}
+              title={!search && show === 'todo' ? 'Nothing to check' : 'No ledger matches'}
+            >
+              {!search && show === 'todo'
+                ? totals.planned
+                  ? 'Export the plan and carry it out in your books. Then choose the new list here to see what is left.'
+                  : 'Nothing was found in this list.'
+                : 'Try another word or another result.'}
+            </Empty>
+          ) : (
+            <>
+              <Table
+                label="Ledgers"
+                head={['Ledger', 'What was found', { label: 'Balance', numeric: true }, 'Decision']}
+              >
+                {list.slice(0, limit).map((r) => (
+                  <tr key={r.ledger.name}>
+                    <Td className="max-w-72">
+                      <button
+                        type="button"
+                        onClick={() => setChosen(r.ledger.name)}
+                        className="min-h-11 max-w-full text-left font-semibold break-words text-primary hover:underline md:min-h-9"
+                      >
+                        {r.ledger.name}
+                      </button>
+                      <span className="block text-caption break-words text-muted">
+                        {r.ledger.group || 'No group'}
+                      </span>
+                    </Td>
+                    <Td className="max-w-80">
+                      {r.findings.length > 0 && (
+                        <ul className="space-y-1.5">
+                          {r.findings.map((f, i) => (
+                            <li key={i} className="break-words">
+                              <b className="block text-ink">{LEDGER_FINDINGS[f.kind]}</b>
+                              <span className="text-caption text-body">{f.text}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </Td>
+                    <Td numeric className="whitespace-nowrap">
+                      {balance(r.ledger.closing, sided)}
+                    </Td>
+                    <Td className="max-w-72">
+                      {r.status === 'open' ? (
+                        <span className="block break-words">
+                          <span className="block text-caption text-warning-deep">
+                            {r.suggestion ? 'Suggested' : 'Yours to decide'}
+                          </span>
+                          {r.suggestion && (
+                            <span className="font-semibold text-ink">{inWords(r.suggestion)}</span>
+                          )}
+                        </span>
+                      ) : (
+                        <>
+                          <Badge tone={TONES[r.status]}>{LEDGER_STATUS_NAMES[r.status]}</Badge>
+                          {r.plan && r.plan.do !== 'keep' && (
+                            <span className="mt-1 block font-semibold break-words text-ink">
+                              {inWords(r.plan)}
+                            </span>
+                          )}
+                        </>
+                      )}
+                      <span className="block text-caption break-words text-body">
+                        {r.warning && <span className="block">{r.warning}</span>}
+                        {r.plan?.note && <span className="block">Note: {r.plan.note}</span>}
+                      </span>
+                    </Td>
+                  </tr>
+                ))}
+              </Table>
+              <More more={list.length > limit ? () => setLimit(limit + 200) : null} busy={false} />
+            </>
+          )}
+        </div>
+      </div>
       <Dialog
         open={row !== undefined}
         onClose={() => setChosen(null)}

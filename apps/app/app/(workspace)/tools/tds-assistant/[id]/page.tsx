@@ -25,18 +25,18 @@ import {
   Dialog,
   Empty,
   Input,
+  Meter,
   MiniSelect,
   More,
   SearchBar,
   Select,
-  StatCell,
-  StatStrip,
   Table,
   Td,
   type Tone,
 } from '@accountskit/ui';
 import { NoteForm } from '@/components/assistant/note';
 import { PaperPage, type PaperActions } from '@/components/assistant/papers';
+import { Shares } from '@/components/assistant/shares';
 import { day, month } from '@/components/save-files';
 import { Rates } from './rates';
 
@@ -48,6 +48,14 @@ const TONES: Record<TdsStatus, Tone> = {
   ok: 'success',
   below: 'neutral',
   none: 'neutral',
+};
+const FILL: Record<TdsStatus, string> = {
+  choose: 'bg-focus-ring',
+  short: 'bg-destructive',
+  excess: 'bg-warning',
+  ok: 'bg-success',
+  below: 'bg-muted-soft',
+  none: 'bg-hairline',
 };
 const STATUSES = Object.keys(TONES) as TdsStatus[];
 type Show = TdsStatus | 'open' | 'all';
@@ -77,6 +85,7 @@ function Result(a: Actions) {
     STATUSES.map((s) => [s, rows.filter((r) => r.status === s).length]),
   ) as Record<TdsStatus, number>;
   const suggested = rows.filter((r) => r.suggestion);
+  const chosenKinds = rows.length - count.choose;
 
   const [show, setShow] = useState<Show>(totals.open ? 'open' : 'all');
   const [q, setQ] = useState('');
@@ -95,14 +104,57 @@ function Result(a: Actions) {
   const row = rows.find((r) => r.key === chosen);
   return (
     <>
-      <StatStrip label="Result">
-        <StatCell label="Should be deducted" value={formatMinor(totals.expected)} />
-        <StatCell label="Deducted" value={formatMinor(totals.deducted)} />
-        <StatCell label="Still to deduct" value={formatMinor(totals.missing)} />
-        <StatCell label="To check" value={totals.open} note={`of ${rows.length.toLocaleString('en-IN')}`} />
-        <StatCell label="Interest, estimated" value={formatMinor(totals.interest)} />
-      </StatStrip>
-      <Rates {...a} />
+      <div className="grid items-start gap-4 xl:grid-cols-2 [&>*:has([aria-expanded=true])]:col-span-full">
+        <section
+          aria-label="Result"
+          className="min-w-0 rounded-md border border-hairline bg-canvas p-5 shadow-card md:p-6"
+        >
+          {count.choose > 0 && (
+            <div className="mb-5 border-b border-hairline pb-5">
+              <p className="mb-2 text-sm text-pretty">
+                <b className="text-ink">Say first what each payee is paid for.</b> {chosenKinds} of{' '}
+                {rows.length} have a kind. The others are not in the figures yet.
+              </p>
+              <Meter label="Payees with a kind" value={chosenKinds} max={rows.length} />
+            </div>
+          )}
+          <dl className="tnum text-sm">
+            <div className="flex items-baseline justify-between gap-4 py-1.5">
+              <dt>Should be deducted</dt>
+              <dd className="font-semibold text-ink">{formatMinor(totals.expected)}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-4 py-1.5">
+              <dt>Deducted</dt>
+              <dd className="font-semibold text-ink">{formatMinor(totals.deducted)}</dd>
+            </div>
+            <div className="mt-1.5 flex items-center justify-between gap-4 text-md font-bold text-ink">
+              <dt>Still to deduct</dt>
+              <dd className="ak-total py-0.5">{formatMinor(totals.missing)}</dd>
+            </div>
+            <div className="mt-3 flex items-baseline justify-between gap-4">
+              <dt>Interest for late payment, estimated</dt>
+              <dd className="font-semibold text-ink">{formatMinor(totals.interest)}</dd>
+            </div>
+          </dl>
+        </section>
+        <Rates {...a} />
+      </div>
+      <div className="mt-4">
+        <Shares
+          label="Payees by result"
+          value={show}
+          onChange={(k) => {
+            setShow(show === k ? 'all' : k);
+            setLimit(100);
+          }}
+          shares={STATUSES.map((k) => ({
+            key: k,
+            label: TDS_STATUS_NAMES[k],
+            count: count[k],
+            fill: FILL[k],
+          }))}
+        />
+      </div>
       <div className="mt-6 mb-4 flex flex-wrap items-center gap-3">
         <SearchBar label="Search payee, PAN or expense" value={q} onChange={setQ} />
         <MiniSelect

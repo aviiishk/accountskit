@@ -25,8 +25,6 @@ import {
   MiniSelect,
   More,
   SearchBar,
-  StatCell,
-  StatStrip,
   Table,
   Td,
   useToast,
@@ -34,7 +32,9 @@ import {
 } from '@accountskit/ui';
 import { NoteForm } from '@/components/assistant/note';
 import { PaperPage, type PaperActions } from '@/components/assistant/papers';
+import { Shares } from '@/components/assistant/shares';
 import { useAssistant } from '@/components/assistant/tool';
+import { TwoSides } from '@/components/assistant/two-sides';
 import { day, month } from '@/components/save-files';
 
 type Actions = PaperActions<'gst-reconciliation'>;
@@ -44,6 +44,13 @@ const TONES: Record<GstStatus, Tone> = {
   possible: 'info',
   books: 'danger',
   portal: 'danger',
+};
+const FILL: Record<GstStatus, string> = {
+  match: 'bg-success',
+  possible: 'bg-focus-ring',
+  different: 'bg-warning',
+  books: 'bg-primary',
+  portal: 'bg-ink',
 };
 const KIND = { invoice: 'Invoice', credit: 'Credit note', debit: 'Debit note' };
 type Show = GstStatus | 'open' | 'all';
@@ -89,17 +96,36 @@ function Result(a: Actions) {
     d ? formatMinor(signed(d, taxOf(d))) : <span className="text-muted">missing</span>;
   return (
     <>
-      <StatStrip label="Result">
-        <StatCell
-          label="Matched"
-          value={totals.match.count}
-          note={`of ${pairs.length.toLocaleString('en-IN')}`}
+      <TwoSides
+        label="Result"
+        left={{ name: 'GST in the books', value: formatMinor(books) }}
+        right={{ name: 'GST in GSTR-2B', value: formatMinor(portal) }}
+        middle={
+          books === portal
+            ? { equal: true, text: open ? 'The same tax in total' : 'Everything matches' }
+            : {
+                equal: false,
+                text: books > portal ? 'More in your books' : 'More in GSTR-2B',
+                value: formatMinor(Math.abs(books - portal)),
+              }
+        }
+      />
+      <div className="mt-4">
+        <Shares
+          label="Documents by result"
+          value={show}
+          onChange={(k) => {
+            setShow(show === k ? 'all' : k);
+            setLimit(100);
+          }}
+          shares={(['match', 'possible', 'different', 'books', 'portal'] as const).map((k) => ({
+            key: k,
+            label: GST_STATUS_NAMES[k],
+            count: totals[k].count,
+            fill: FILL[k],
+          }))}
         />
-        <StatCell label="To check" value={open} />
-        <StatCell label="GST in the books" value={formatMinor(books)} />
-        <StatCell label="GST in GSTR-2B" value={formatMinor(portal)} />
-        <StatCell label="Difference" value={formatMinor(books - portal)} />
-      </StatStrip>
+      </div>
       {blocked.length > 0 && (
         <div className="mt-4">
           <Alert tone="warning">

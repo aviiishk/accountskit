@@ -1,5 +1,5 @@
 'use client';
-import { SearchX } from 'lucide-react';
+import { CircleCheck, CircleAlert, SearchX } from 'lucide-react';
 import { use, useDeferredValue, useMemo, useState } from 'react';
 import {
   BANK_ACTIONS,
@@ -14,24 +14,22 @@ import {
   type KeyedEntry,
 } from '@accountskit/accounting';
 import {
-  Alert,
   Badge,
   Button,
   Confirm,
+  cx,
   Dialog,
   Empty,
   MiniSelect,
   More,
-  Panel,
   SearchBar,
-  StatCell,
-  StatStrip,
   Table,
   Td,
   type Tone,
 } from '@accountskit/ui';
 import { NoteForm } from '@/components/assistant/note';
 import { PaperPage, type PaperActions } from '@/components/assistant/papers';
+import { Shares } from '@/components/assistant/shares';
 import { day } from '@/components/save-files';
 
 type Actions = PaperActions<'bank-reconciliation'>;
@@ -40,6 +38,12 @@ const TONES: Record<BankStatus, Tone> = {
   possible: 'info',
   bank: 'danger',
   books: 'warning',
+};
+const FILL: Record<BankStatus, string> = {
+  match: 'bg-success',
+  possible: 'bg-focus-ring',
+  bank: 'bg-ink',
+  books: 'bg-primary',
 };
 type Show = BankStatus | 'open' | 'all';
 const sum = (l: KeyedEntry[]) => l.reduce((n, e) => n + e.amount, 0);
@@ -93,52 +97,104 @@ function Result(a: Actions) {
   const amount = (r: BankRow) => formatMinor(sum(r.bank.length ? r.bank : r.books));
   return (
     <>
-      <StatStrip label="Result">
-        <StatCell label="Matched" value={totals.match} note={`of ${rows.length.toLocaleString('en-IN')}`} />
-        <StatCell label="To check" value={open} />
-        <StatCell label="Balance in the books" value={formatMinor(s.books)} />
-        <StatCell label="Balance on the statement" value={formatMinor(s.bank)} />
-        <StatCell label="Unexplained" value={formatMinor(s.difference)} />
-      </StatStrip>
-      {s.difference !== 0 && (
-        <div className="mt-4">
-          <Alert
-            tone="warning"
-            title={`${formatMinor(Math.abs(s.difference))} cannot be explained by these days`}
+      <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <section
+          aria-label="Result"
+          className="flex min-w-0 flex-col rounded-md border border-hairline bg-canvas shadow-card"
+        >
+          <div
+            className={cx(
+              'rounded-t-[11px] p-5 md:p-6',
+              s.difference ? 'bg-warning-pale' : 'bg-success-pale',
+            )}
           >
-            The two balances were already different on the evening before {day(data.from)}, and the entries
-            brought along from before do not explain it. Bring along the last reconciliation, or check both
-            opening balances, under Change files.
-          </Alert>
-        </div>
-      )}
-      <Panel title="Reconciliation statement" className="mt-6">
-        <dl className="max-w-2xl text-sm">
-          <Line name={`Balance in the books on ${day(data.to)}`} value={s.books} strong />
-          <Line
-            name="Paid in the books, not yet at the bank"
-            value={-s.unpaid.total}
-            n={s.unpaid.entries.length}
-          />
-          <Line
-            name="Received in the books, not yet at the bank"
-            value={-s.uncleared.total}
-            n={s.uncleared.entries.length}
-          />
-          <Line
-            name="Received at the bank, not in the books"
-            value={s.bankIn.total}
-            n={s.bankIn.entries.length}
-          />
-          <Line
-            name="Paid by the bank, not in the books"
-            value={s.bankOut.total}
-            n={s.bankOut.entries.length}
-          />
-          <Line name="Calculated balance at the bank" value={s.calculated} strong />
-          <Line name="Balance on the statement" value={s.bank} strong />
-        </dl>
-      </Panel>
+            <p
+              className={cx(
+                'flex items-center gap-2 text-sm font-semibold',
+                s.difference ? 'text-warning-deep' : 'text-success-deep',
+              )}
+            >
+              {s.difference ? <CircleAlert size={18} aria-hidden /> : <CircleCheck size={18} aria-hidden />}
+              {s.difference ? 'Without an explanation' : 'Nothing is unexplained'}
+            </p>
+            <p className="tnum mt-1 text-2xl font-bold text-ink">{formatMinor(s.difference)}</p>
+            <p className="mt-1.5 max-w-md text-sm text-pretty text-ink">
+              {s.difference
+                ? `The two balances were already different on the evening before ${day(data.from)}, and the entries brought along from before do not explain it. Bring along the last reconciliation, or check both opening balances, under Change files.`
+                : open
+                  ? 'Each rupee between both balances has an entry that explains it. Say what happens with the open ones.'
+                  : 'Both sides agree, entry by entry.'}
+            </p>
+          </div>
+          <dl className="tnum grid flex-1 grid-cols-2 divide-x divide-hairline border-t border-hairline">
+            {(
+              [
+                ['Books', s.books],
+                ['Bank statement', s.bank],
+              ] as const
+            ).map(([name, n]) => (
+              <div key={name} className="p-4 md:px-6">
+                <dt className="text-sm">{name}</dt>
+                <dd className="mt-0.5 text-md font-bold whitespace-nowrap text-ink sm:text-lg">
+                  {formatMinor(n)}
+                </dd>
+                <dd className="text-caption text-muted">on {day(data.to)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section
+          aria-labelledby="statement"
+          className="ak-paper min-w-0 overflow-hidden rounded-md border border-hairline [--rule-gap:40px]"
+        >
+          <h2 id="statement" className="flex h-10 items-center px-4 text-sm font-semibold md:px-6">
+            Reconciliation statement
+          </h2>
+          <dl className="text-sm">
+            <Line name="Balance in the books" value={s.books} strong />
+            <Line
+              name="Paid in the books, not yet at the bank"
+              value={-s.unpaid.total}
+              n={s.unpaid.entries.length}
+            />
+            <Line
+              name="Received in the books, not yet at the bank"
+              value={-s.uncleared.total}
+              n={s.uncleared.entries.length}
+            />
+            <Line
+              name="Received at the bank, not in the books"
+              value={s.bankIn.total}
+              n={s.bankIn.entries.length}
+            />
+            <Line
+              name="Paid by the bank, not in the books"
+              value={s.bankOut.total}
+              n={s.bankOut.entries.length}
+            />
+            <div className="flex min-h-14 items-center justify-between gap-4 bg-canvas px-4 font-bold text-ink md:px-6">
+              <dt>Balance at the bank, as calculated</dt>
+              <dd className="ak-total tnum py-0.5 whitespace-nowrap">{formatMinor(s.calculated)}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+      <div className="mt-4">
+        <Shares
+          label="Entries by result"
+          value={show}
+          onChange={(k) => {
+            setShow(show === k ? 'all' : k);
+            setLimit(100);
+          }}
+          shares={(['match', 'possible', 'bank', 'books'] as const).map((k) => ({
+            key: k,
+            label: BANK_STATUS_NAMES[k],
+            count: totals[k],
+            fill: FILL[k],
+          }))}
+        />
+      </div>
       <div className="mt-6 mb-4 flex flex-wrap items-center gap-3">
         <SearchBar label="Search text, reference or amount" value={q} onChange={setQ} />
         <MiniSelect
@@ -316,7 +372,11 @@ const Line = ({
   strong?: boolean;
 }) => (
   <div
-    className={`flex items-baseline justify-between gap-4 border-b border-hairline-soft py-2 last:border-0 ${strong ? 'font-semibold text-ink' : ''}`}
+    className={cx(
+      'flex min-h-10 items-center justify-between gap-4 px-4 md:px-6',
+      strong && 'font-semibold text-ink',
+      !value && !strong && 'text-muted',
+    )}
   >
     <dt>
       {name}
