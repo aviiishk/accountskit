@@ -24,7 +24,7 @@ Run one copy of each program. The request limits count in memory, so two copies 
 Every line needs the owner. None of it has been done.
 
 - [ ] The pull requests are merged into `main`, and CI is green for that commit.
-- [ ] Migrations 0005 to 0010 are approved and applied: [plan](../production/PRODUCTION-MIGRATION-PLAN.md#0005-to-0010).
+- [ ] Migrations 0005 to 0011 are approved and applied: [plan](../production/PRODUCTION-MIGRATION-PLAN.md#0005-to-0010).
 - [ ] A domain is registered.
 - [ ] A server is rented: Linux with Docker, 2 GB of memory or more, in or near Mumbai, where the database is.
 - [ ] A mail provider is set up, its domain is verified, and Supabase sends through it ([how](../SERVICE-CONFIGURATION.md#email)). **Without this nobody but your Supabase team can confirm an address.**

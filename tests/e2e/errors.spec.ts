@@ -103,9 +103,19 @@ test('without a connection nothing typed is lost and nothing is sent twice', asy
   await expect(page.getByRole('row').filter({ hasText: 'Kaveri Traders' })).toHaveCount(1);
   expect(sent).toBe(2);
 
-  // The session ends while a form is open: it says so inside the form, and the form stays as it was.
+  // A failure on our side: the form names the ID that support will ask for, and nothing else of the answer.
   await page.getByRole('button', { name: 'Add company' }).first().click();
   await dialog.getByLabel('Company name').fill('Tungabhadra Mills');
+  await page.route(/\/companies$/, (r) =>
+    r.request().method() === 'POST' ? refuse(500, 'INTERNAL')(r) : r.fallback(),
+  );
+  await dialog.getByRole('button', { name: 'Add company' }).click();
+  await expect(dialog.getByText('quote the request ID req-e2e-1')).toBeVisible();
+  await expect(dialog).not.toContainText('relation');
+  await expect(dialog.getByLabel('Company name')).toHaveValue('Tungabhadra Mills');
+  await page.unroute(/\/companies$/);
+
+  // The session ends while a form is open: it says so inside the form, and the form stays as it was.
   await page.route(/\/companies$/, (r) =>
     r.request().method() === 'POST'
       ? refuse(401, 'UNAUTHENTICATED', 'Sign in to continue.')(r)

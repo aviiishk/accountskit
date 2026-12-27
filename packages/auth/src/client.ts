@@ -68,7 +68,10 @@ async function send<T>(url: string, init: RequestInit): Promise<T> {
   throw new RequestError(
     res.status,
     e?.code ?? 'UNKNOWN',
-    e?.message ?? PLAIN[res.status] ?? 'Something went wrong. Try again.',
+    // This sentence asks people to quote the ID. Beside a form there is no other place where they could read it.
+    e?.code === 'INTERNAL' && e.requestId
+      ? `Something went wrong. Try again. If it continues, quote the request ID ${e.requestId}.`
+      : (e?.message ?? PLAIN[res.status] ?? 'Something went wrong. Try again.'),
     Object.fromEntries((e?.details ?? []).map((d: { path: string; message: string }) => [d.path, d.message])),
     e?.requestId ?? '',
   );
