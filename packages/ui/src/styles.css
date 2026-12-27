@@ -66,6 +66,18 @@
   }
 }
 @layer components {
+  /* The menu of the staff app: the same parts on ink. */
+  :is(.ak-side, .ak-drawer)[data-tone='staff'] {
+    --color-canvas: var(--color-surface-dark);
+    --color-ink: #ffffff;
+    --color-body: #cbd5e1;
+    --color-muted: #94a3b8;
+    --color-hairline: rgba(255, 255, 255, 0.12);
+    --color-surface-sunken: rgba(255, 255, 255, 0.08);
+    --color-primary-light: rgba(255, 255, 255, 0.14);
+    --color-primary-pressed: #ffffff;
+    color-scheme: dark;
+  }
   .ak-rows > tr:not(:last-child) {
     @media (width >= 48rem) {
       > td {
@@ -74,6 +86,22 @@
     }
     @media (width < 48rem) {
       border-bottom: 1px solid var(--color-hairline-soft);
+    }
+  }
+  /* On a phone a row is a card. Its only action stands beside the title instead of taking a line of its own. */
+  @media (width < 48rem) {
+    .ak-rows > tr:has(> td:last-child:not(:first-child) > .ak-quiet:only-child) {
+      position: relative;
+      > td:first-child {
+        padding-right: 88px !important;
+      }
+      > td:last-child {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
     }
   }
 }

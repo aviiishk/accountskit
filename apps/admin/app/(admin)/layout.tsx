@@ -4,7 +4,7 @@ import { AdminShell } from '@/components/admin-shell';
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <ClientOnly fallback={<ShellWaiting />}>
+    <ClientOnly fallback={<ShellWaiting tone="staff" />}>
       <AdminShell>{children}</AdminShell>
     </ClientOnly>
   );

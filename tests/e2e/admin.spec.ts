@@ -200,6 +200,7 @@ for (const urls of [
   ['/sign-in', '/', '/users', '/workspaces'],
   ['/tools', '/access'],
   ['/audit', '/jobs', '/support'],
+  ['/plans', '/health'],
 ])
   test(`admin pages ${urls.join(' ')} fit small screens and pass the accessibility check`, async ({
     root: page,

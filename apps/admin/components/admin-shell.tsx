@@ -3,7 +3,9 @@ import {
   Activity,
   Blocks,
   CloudOff,
+  CreditCard,
   Gauge,
+  HeartPulse,
   History,
   KeyRound,
   Layers,
@@ -75,25 +77,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </div>
       </AuthLayout>
     );
-  if (!me || unfinished) return <ShellWaiting />;
+  if (!me || unfinished) return <ShellWaiting tone="staff" />;
   const can = (p: PlatformPermission) => me.platform.permissions.includes(p);
   const show = (ok: boolean, item: NavItem) => (ok ? [item] : []);
   const roles = me.platform.roles.map((r) => PLATFORM_ROLES[r as PlatformRole]?.name ?? r).join(', ');
   const groups: NavGroup[] = [
+    { items: [{ href: '/', label: 'Overview', icon: Gauge }] },
     {
+      title: 'Customers',
       items: [
-        { href: '/', label: 'Overview', icon: Gauge },
         ...show(can('admin.users.read'), { href: '/users', label: 'Users', icon: Users }),
         ...show(can('admin.workspaces.read'), { href: '/workspaces', label: 'Workspaces', icon: Layers }),
-        { href: '/tools', label: 'Tool registry', icon: Blocks },
-      ],
-    },
-    {
-      title: 'Oversight',
-      items: [
-        ...show(can('admin.access.manage'), { href: '/access', label: 'Access and roles', icon: KeyRound }),
-        ...show(can('admin.audit.read'), { href: '/audit', label: 'Audit log', icon: History }),
-        ...show(can('admin.ops.read'), { href: '/jobs', label: 'Jobs', icon: Activity }),
+        ...show(can('admin.workspaces.read'), { href: '/plans', label: 'Plans', icon: CreditCard }),
         ...show(can('admin.support_access.request') || can('admin.support_access.approve'), {
           href: '/support',
           label: 'Support access',
@@ -101,11 +96,28 @@ export function AdminShell({ children }: { children: ReactNode }) {
         }),
       ],
     },
+    {
+      title: 'Platform',
+      items: [
+        { href: '/tools', label: 'Tool registry', icon: Blocks },
+        ...show(can('admin.ops.read'), { href: '/health', label: 'System health', icon: HeartPulse }),
+        ...show(can('admin.ops.read'), { href: '/jobs', label: 'Jobs', icon: Activity }),
+      ],
+    },
+    {
+      title: 'Control',
+      items: [
+        ...show(can('admin.access.manage'), { href: '/access', label: 'Access and roles', icon: KeyRound }),
+        ...show(can('admin.audit.read'), { href: '/audit', label: 'Audit log', icon: History }),
+      ],
+    },
   ];
   return (
     <AdminContext value={{ me, can }}>
       <Shell
+        tone="staff"
         brand={<Logo suffix="Admin" />}
+        sideBrand={<Logo suffix="Admin" onDark />}
         place="Staff area. What you do here is recorded."
         groups={groups}
         bar={

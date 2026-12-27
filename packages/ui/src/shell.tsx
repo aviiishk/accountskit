@@ -23,7 +23,7 @@ export function Mark({ href = '/' }: { href?: string }) {
     </Link>
   );
 }
-export function Logo({ href = '/', suffix }: { href?: string; suffix?: string }) {
+export function Logo({ href = '/', suffix, onDark }: { href?: string; suffix?: string; onDark?: boolean }) {
   return (
     <Link
       href={href}
@@ -32,14 +32,21 @@ export function Logo({ href = '/', suffix }: { href?: string; suffix?: string })
     >
       {/* Beside the staff badge there is no room for the full size on the smallest phones. */}
       <img
-        src="/brand/logo.png"
+        src={onDark ? '/brand/logo-on-dark.png' : '/brand/logo.png'}
         alt=""
         width={155}
         height={25}
         className={cx(suffix && 'max-[359px]:h-auto max-[359px]:w-[116px]')}
       />
       {suffix && (
-        <span className="rounded-full bg-ink px-2 py-0.5 text-caption font-bold text-white">{suffix}</span>
+        <span
+          className={cx(
+            'rounded-[5px] px-1.5 py-0.5 text-caption font-semibold text-white',
+            onDark ? 'bg-white/15' : 'bg-surface-dark',
+          )}
+        >
+          {suffix}
+        </span>
       )}
     </Link>
   );
@@ -183,6 +190,8 @@ function useArrival(path: string) {
 /** The frame that the customer app and the admin app share. */
 export function Shell({
   brand,
+  sideBrand = brand,
+  tone,
   context,
   place,
   trail,
@@ -192,6 +201,10 @@ export function Shell({
   children,
 }: {
   brand: ReactNode;
+  /** The brand in the menu, if that needs another version of it. */
+  sideBrand?: ReactNode;
+  /** `staff` turns the menu to ink, so that nobody mistakes the staff app for a customer's. */
+  tone?: 'staff';
   /** Above the navigation: what the person is working in. */
   context?: (folded: boolean) => ReactNode;
   /** At the left of the top bar on a wide screen. */
@@ -246,9 +259,12 @@ export function Shell({
       >
         Skip to content
       </a>
-      <aside className="ak-side fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-hairline bg-canvas lg:flex">
+      <aside
+        data-tone={tone}
+        className="ak-side fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-hairline bg-canvas text-body lg:flex"
+      >
         <div className={cx('flex h-(--bar) shrink-0 items-center', folded ? 'justify-center' : 'px-5')}>
-          {folded ? <Mark /> : brand}
+          {folded ? <Mark /> : sideBrand}
         </div>
         {side(folded)}
       </aside>
@@ -294,12 +310,13 @@ export function Shell({
       <dialog
         ref={drawer}
         aria-label="Menu"
-        className="ak-drawer m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-canvas lg:hidden"
+        data-tone={tone}
+        className="ak-drawer m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-canvas text-body lg:hidden"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between p-3 pl-5">
-            {brand}
+            {sideBrand}
             <button
               type="button"
               aria-label="Close menu"
@@ -327,11 +344,20 @@ export const ICON_BUTTON =
   'relative grid size-11 shrink-0 place-items-center rounded-sm text-body transition-colors duration-150 hover:bg-surface-sunken hover:text-ink';
 
 /** The frame while the first request is on its way, so that nothing jumps when it arrives. */
-export function ShellWaiting() {
+export function ShellWaiting({ tone }: { tone?: 'staff' }) {
   return (
     <div className="ak-shell min-h-dvh bg-surface">
-      <div className="ak-side fixed inset-y-0 left-0 hidden space-y-3 overflow-hidden border-r border-hairline bg-canvas px-4 py-4 lg:block">
-        <img src="/brand/logo.png" alt="" width={155} height={25} className="max-w-none" />
+      <div
+        data-tone={tone}
+        className="ak-side fixed inset-y-0 left-0 hidden space-y-3 overflow-hidden border-r border-hairline bg-canvas px-4  py-4 lg:block"
+      >
+        <img
+          src={tone ? '/brand/logo-on-dark.png' : '/brand/logo.png'}
+          alt=""
+          width={155}
+          height={25}
+          className="max-w-none"
+        />
         <Skeleton className="mt-6! h-22" />
         <Skeleton className="h-8" />
         <Skeleton className="h-8" />

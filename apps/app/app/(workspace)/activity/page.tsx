@@ -2,20 +2,8 @@
 import { History } from 'lucide-react';
 import type { AuditItem } from '@accountskit/contracts';
 import { usePages } from '@accountskit/auth/client';
-import { Badge, Empty, PageHeader, Status, Table, Td, Loaded, More, when } from '@accountskit/ui';
+import { Badge, Empty, PageHeader, Status, Table, Td, Loaded, More, say, when } from '@accountskit/ui';
 import { useWorkspace } from '@/components/workspace';
-
-/** The log stores codes. These four read oddly when only the dots are taken out. */
-const SAY: Record<string, string> = {
-  'document.download_link': 'Document downloaded',
-  'tool.launched': 'Tool opened',
-  'membership.updated': 'Member changed',
-  'membership.revoked': 'Member removed',
-};
-const say = (code: string) => {
-  const words = SAY[code] ?? code.replace(/[._]/g, ' ');
-  return words[0]!.toUpperCase() + words.slice(1);
-};
 
 export default function Activity() {
   const { ws } = useWorkspace();

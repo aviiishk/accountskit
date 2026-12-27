@@ -151,15 +151,16 @@ test('a wrong password and a missing code do not open a demo account', async ({ 
   await expect(page.getByText('This account has no platform role.')).toBeVisible();
 });
 
-const STAFF = ['Overview', 'Users', 'Workspaces', 'Tool registry'];
+const STAFF = ['Overview', 'Users', 'Workspaces', 'Plans'];
+const WORK = ['Tool registry', 'System health', 'Jobs'];
 for (const [who, links, may] of [
   [
     'superadmin',
-    [...STAFF, 'Access and roles', 'Audit log', 'Jobs', 'Support access'],
+    [...STAFF, 'Support access', ...WORK, 'Access and roles', 'Audit log'],
     { access: 200, audit: 200, jobs: 200, suspend: 404 },
   ],
-  ['admin', [...STAFF, 'Audit log', 'Jobs'], { access: 403, audit: 200, jobs: 200, suspend: 404 }],
-  ['support', [...STAFF, 'Support access'], { access: 403, audit: 403, jobs: 403, suspend: 403 }],
+  ['admin', [...STAFF, ...WORK, 'Audit log'], { access: 403, audit: 200, jobs: 200, suspend: 404 }],
+  ['support', [...STAFF, 'Support access', 'Tool registry'], { access: 403, audit: 403, jobs: 403, suspend: 403 }],
 ] as const)
   test(`the demo ${who} signs in with a code and can do what the role allows`, async ({ page }) => {
     const { group } = await ownersSpaces(page);

@@ -5,20 +5,20 @@ import { api, useApi, useForm } from '@accountskit/auth/client';
 import {
   Alert,
   Button,
-  Card,
   Confirm,
   Dialog,
   Input,
   Loaded,
+  onDay,
   PageHeader,
   Select,
   Table,
   Td,
   Textarea,
   useToast,
-  when,
 } from '@accountskit/ui';
 import { useAdmin } from '@/components/admin-shell';
+import { RoleMatrix } from '@/components/role-matrix';
 
 interface Assignment {
   id: string;
@@ -49,7 +49,7 @@ export default function Access() {
     <>
       <PageHeader
         title="Access and roles"
-        description="Platform roles are separate from customer roles. Nobody can change their own."
+        description="Staff roles are separate from the roles in a workspace. Nobody can change their own."
         actions={
           <Button size="sm" onClick={() => setAdding(true)}>
             Grant a role
@@ -61,11 +61,11 @@ export default function Access() {
           <Table label="Platform roles" head={['Person', 'Role', 'Reason', 'Granted', '']}>
             {list.map((a) => (
               <tr key={a.id}>
-                <Td className="font-semibold text-ink">{a.email}</Td>
-                <Td>{PLATFORM_ROLES[a.role].name}</Td>
-                <Td>{a.reason}</Td>
+                <Td className="font-semibold break-words text-ink">{a.email}</Td>
+                <Td className="whitespace-nowrap">{PLATFORM_ROLES[a.role].name}</Td>
+                <Td className="max-w-sm break-words">{a.reason}</Td>
                 <Td>
-                  {when(a.grantedAt)}
+                  {onDay(a.grantedAt)}
                   <span className="block text-caption text-muted">by {a.grantedBy ?? 'command line'}</span>
                 </Td>
                 <Td className="text-right">
@@ -88,18 +88,11 @@ export default function Access() {
         )}
       </Loaded>
       <section className="mt-8">
-        <h2 className="mb-3 text-md font-semibold">What each role can do</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          {Object.entries(PLATFORM_ROLES).map(([k, r]) => (
-            <Card key={k}>
-              <h3 className="text-base font-semibold">{r.name}</h3>
-              <p className="mt-1 text-sm text-muted">{r.description}</p>
-              <p className="mt-3 font-mono text-caption leading-relaxed break-words">
-                {r.permissions.join(', ')}
-              </p>
-            </Card>
-          ))}
-        </div>
+        <h2 className="text-md font-semibold">What each role can do</h2>
+        <p className="mt-1 mb-3 max-w-3xl text-sm text-muted">
+          No role opens a customer&apos;s documents, statements or working papers.
+        </p>
+        <RoleMatrix />
       </section>
       <Dialog
         open={adding}

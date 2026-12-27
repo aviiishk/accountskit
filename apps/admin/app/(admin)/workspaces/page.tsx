@@ -2,7 +2,7 @@
 import { Layers } from 'lucide-react';
 import Link from 'next/link';
 import { usePages } from '@accountskit/auth/client';
-import { Empty, Loaded, More, PageHeader, Status, Table, Td, when } from '@accountskit/ui';
+import { Empty, Loaded, More, onDay, PageHeader, Status, Table, Td } from '@accountskit/ui';
 import { useFilters } from '@/components/filters';
 
 interface Row {
@@ -22,13 +22,17 @@ export default function WorkspacesPage() {
     <>
       <PageHeader
         title="Workspaces"
-        description="Account information only. Customer documents and statements are not visible here."
+        description="Account information only. Documents, statements and working papers stay with the customer."
       />
       {bar}
       <Loaded data={list.items} error={list.error} retry={list.refresh}>
         {(items) =>
           items.length === 0 ? (
-            <Empty icon={Layers} title="No workspaces match" />
+            <Empty icon={Layers} title="No workspace matches">
+              {query
+                ? 'Try part of its name, its full ID, or any status.'
+                : 'A workspace is made when a person finishes sign-up.'}
+            </Empty>
           ) : (
             <>
               <Table
@@ -47,11 +51,13 @@ export default function WorkspacesPage() {
                     <Td>
                       <Link
                         href={`/workspaces/${w.id}`}
-                        className="font-semibold text-primary hover:underline"
+                        className="font-semibold text-ink hover:text-primary hover:underline"
                       >
                         {w.name}
                       </Link>
-                      {w.owner && <span className="block text-caption text-muted">{w.owner}</span>}
+                      <span className="block text-caption break-all text-muted">
+                        {w.owner ?? 'No active owner'}
+                      </span>
                     </Td>
                     <Td>
                       <Status value={w.status} />
@@ -59,7 +65,7 @@ export default function WorkspacesPage() {
                     <Td numeric>{w.members}</Td>
                     <Td numeric>{w.companies}</Td>
                     <Td numeric>{w.tools}</Td>
-                    <Td className="whitespace-nowrap">{when(w.createdAt)}</Td>
+                    <Td className="whitespace-nowrap">{onDay(w.createdAt)}</Td>
                   </tr>
                 ))}
               </Table>

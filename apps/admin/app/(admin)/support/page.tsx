@@ -12,6 +12,7 @@ import {
   Loaded,
   More,
   PageHeader,
+  Panel,
   size,
   Status,
   Table,
@@ -44,6 +45,34 @@ interface Request {
   expiresAt: string | null;
   createdAt: string;
   state: string;
+}
+const ABOUT =
+  'Time-limited and read-only: the names of a workspace’s documents, never their content. A second person approves it, and the owners are told.';
+const STEPS: [string, string][] = [
+  ['Ask, with a reason', 'The reason and the ticket are recorded, and the customer sees them.'],
+  ['A second person approves', 'Nobody can approve their own request.'],
+  [
+    'The owners are told',
+    'They get a notification when access starts, and see each view in their activity log.',
+  ],
+  ['It ends by itself', 'After the minutes that were asked for, or earlier if either side ends it.'],
+];
+function Steps() {
+  return (
+    <Panel title="How support access works">
+      <ol className="grid gap-x-8 sm:grid-cols-2">
+        {STEPS.map(([title, text], i) => (
+          <li key={title} className="flex gap-4 border-t border-hairline-soft py-3.5 text-sm">
+            <span className="tnum text-lg leading-6 font-bold text-primary">{i + 1}</span>
+            <span>
+              <b className="block font-semibold text-ink">{title}</b>
+              {text}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
 }
 const end = (r: Request) => (r.state === 'active' ? 'End' : r.mine ? 'Withdraw' : 'Refuse');
 
@@ -80,10 +109,13 @@ export default function Support() {
   if (error?.code === 'SUPPORT_ACCESS_DISABLED')
     return (
       <>
-        <PageHeader title="Support access" />
-        <Empty icon={LifeBuoy} title="Switched off">
-          {error.message}
-        </Empty>
+        <PageHeader title="Support access" description={ABOUT} />
+        <div className="space-y-5">
+          <Empty icon={LifeBuoy} title="Switched off">
+            {error.message}
+          </Empty>
+          <Steps />
+        </div>
       </>
     );
   if (viewing) return <Viewer r={viewing} close={() => setViewing(null)} />;
@@ -91,7 +123,7 @@ export default function Support() {
     <>
       <PageHeader
         title="Support access"
-        description="Time-limited and read-only: the names of a workspace's documents, never their content. A second person approves it, and the owners are told."
+        description={ABOUT}
         actions={
           can('admin.support_access.request') && (
             <Button size="sm" onClick={() => setAsking(true)}>
@@ -108,7 +140,12 @@ export default function Support() {
       <Loaded {...{ data, error }} retry={mutate}>
         {(list) =>
           list.length === 0 ? (
-            <Empty icon={LifeBuoy} title="No requests" />
+            <div className="space-y-5">
+              <Empty icon={LifeBuoy} title="No requests">
+                Most questions can be answered from the workspace&apos;s own page, without any access.
+              </Empty>
+              <Steps />
+            </div>
           ) : (
             <Table label="Support access requests" head={['Workspace', 'Operator', 'Reason', 'State', '']}>
               {list.map((r) => (

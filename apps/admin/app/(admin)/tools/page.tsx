@@ -35,6 +35,11 @@ interface Tool {
   installations: number;
   launches7d: number;
 }
+/** What customers can open comes first. */
+const REACH = ['customer', 'internal', 'hidden'];
+const byReach = (a: Tool, b: Tool) =>
+  REACH.indexOf(a.visibility) - REACH.indexOf(b.visibility) || a.name.localeCompare(b.name);
+
 export default function Registry() {
   const { can } = useAdmin();
   const { data, error, mutate } = useApi<Tool[]>('/admin/tools');
@@ -63,7 +68,7 @@ export default function Registry() {
     <>
       <PageHeader
         title="Tool registry"
-        description="Which tools exist and who can find them. A workspace also needs the entitlement and has to switch the tool on."
+        description="Which tools exist and who can find them. A workspace also needs the tool in its plan, and has to switch it on."
         actions={
           can('admin.tools.manage') && (
             <Button size="sm" onClick={() => setEdit('new')}>
@@ -82,20 +87,20 @@ export default function Registry() {
               'Visible to',
               'Version',
               { label: 'Workspaces', numeric: true },
-              { label: 'Launches, 7 days', numeric: true },
+              { label: 'Opened, 7 days', numeric: true },
               '',
             ]}
           >
-            {tools.map((t) => (
+            {tools.toSorted(byReach).map((t) => (
               <tr key={t.id}>
                 <Td>
                   <span className="flex items-center gap-3">
-                    <span className="text-primary">
+                    <span className="text-muted">
                       <ToolIcon name={t.iconKey} size={20} />
                     </span>
                     <span>
                       <b className="font-semibold text-ink">{t.name}</b>
-                      <span className="block font-mono text-caption text-muted">{t.slug}</span>
+                      <span className="block text-caption text-muted">{t.category}</span>
                     </span>
                   </span>
                 </Td>
