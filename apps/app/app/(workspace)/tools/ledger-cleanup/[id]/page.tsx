@@ -119,7 +119,7 @@ function Result(a: Actions) {
             setShow(e.target.value as Show);
             setLimit(100);
           }}
-          className="h-12! max-w-full"
+          className="max-w-full"
         >
           <option value="todo">To check ({totals.open})</option>
           <optgroup label="What was found">

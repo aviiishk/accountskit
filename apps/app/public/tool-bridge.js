@@ -21,15 +21,15 @@
   P.clear = function () {
     throw new Error('clear() is not available to hosted tools');
   };
-  // The host page already says that statements stay in the browser, and the tool's own note collides with its
-  // theme button at some frame widths, so it is hidden here.
+  // The host page already says that statements stay in the browser. The tool also takes the typeface of the page around it.
   var style = document.createElement('style');
-  // The six summary cards stand in rows of three or six, so that none is left alone on a row.
   style.textContent =
-    '.top .badge{display:none}.top .steps{margin-left:auto}' +
-    '@media(min-width:640px){#figs{grid-template-columns:repeat(3,1fr)}}' +
-    '@media(min-width:1500px){#figs{grid-template-columns:repeat(6,1fr)}}';
-  document.head.appendChild(style);
+    '.top .badge{display:none}' +
+    ':root{--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}';
+  // After the tool's own stylesheet, so that the typeface wins.
+  document.addEventListener('DOMContentLoaded', function () {
+    document.head.appendChild(style);
+  });
   // AccountsKit is a light interface, so the tool starts light too. Its theme button still works.
   if (localStorage.getItem('ak-first-run') === null) {
     localStorage.setItem('ak-first-run', '1');

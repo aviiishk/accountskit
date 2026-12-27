@@ -85,7 +85,10 @@ const upload = async (file, waitFor = '#review.show') => {
   await tool.locator('#file').setInputFiles(file);
   if (waitFor) await tool.locator(waitFor).first().waitFor({ timeout: 60_000 });
 };
+/** The side panel shows one part at a time; the downloads are under Export. */
+const tab = (name) => tool.locator(`#tab-${name}`).click();
 const save = async (button, name) => {
+  await tab('export');
   const [d] = await Promise.all([page.waitForEvent('download'), tool.locator(button).click()]);
   const file = join(out, name ?? d.suggestedFilename());
   await d.saveAs(file);
@@ -276,12 +279,15 @@ if (part === 'b') {
     v.vouchers[0].narration.slice(0, 60),
   );
 
+  await tab('rules');
   await tool.locator('#addRule').click();
   await tool.locator('#rules .rule').last().locator('.rm').fill('HDFC BANK');
   await tool.locator('#rules .rule').last().locator('.rl').fill('Rule Ledger');
+  await tab('ledgers');
   await tool.locator('#autoParty').uncheck(); // new statements start in Suspense, where rules apply
   await page.waitForTimeout(500);
   await upload(`${SYN}/icici-like.pdf`);
+  await tab('rules');
   await tool.locator('#runRules').click();
   const rows = csv((await save('#dlCsv', 'rules.csv')).text).slice(1);
   const hit = rows.filter((r) => /hdfc bank/i.test(r[1]));
@@ -538,12 +544,12 @@ if (part === 'c') {
   );
 
   await page.setViewportSize({ width: 1440, height: 950 });
-  await page.getByRole('button', { name: 'Hide menu' }).click();
+  await page.getByRole('button', { name: 'Collapse menu' }).click();
   await page.waitForTimeout(500);
   const cut = await tool.locator('#tablebox').evaluate((e) => e.scrollWidth - e.clientWidth);
   check('with the menu hidden, the whole table fits on a laptop screen', cut <= 1, `${cut}px hidden`);
   await shot('wide');
-  await page.getByRole('button', { name: 'Show menu' }).click();
+  await page.getByRole('button', { name: 'Expand menu' }).click();
   for (const [name, width, height] of [
     ['tablet', 820, 1100],
     ['phone', 390, 844],

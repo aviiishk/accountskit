@@ -13,6 +13,9 @@ interface RequestError {
 const DATE = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 const DAY = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 const TIME = new Intl.DateTimeFormat('en-IN', { timeStyle: 'short' });
+const DATE_ONLY = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' });
+/** The day, where the time of day would only be noise. */
+export const onDay = (iso: string) => DATE_ONLY.format(new Date(iso));
 export const when = (iso: string) => DATE.format(new Date(iso));
 export const size = (b: number) =>
   b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1048576).toFixed(1)} MB`;

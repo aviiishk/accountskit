@@ -3,7 +3,7 @@ import { Bell } from 'lucide-react';
 import Link from 'next/link';
 import type { NotificationItem } from '@accountskit/contracts';
 import { api, usePages } from '@accountskit/auth/client';
-import { Badge, Button, Card, Empty, PageHeader, useToast, Loaded, More, when } from '@accountskit/ui';
+import { Button, Card, cx, Empty, PageHeader, useToast, Loaded, More, when } from '@accountskit/ui';
 import { useWorkspace } from '@/components/workspace';
 
 export default function Notifications() {
@@ -52,12 +52,16 @@ export default function Notifications() {
                   {items.map((n) => (
                     <li
                       key={n.id}
-                      className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline-soft px-5 py-4 last:border-0"
+                      className="flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-hairline-soft px-4 py-3.5 last:border-0 md:px-5"
                     >
-                      <div className="min-w-0 flex-1 basis-64">
-                        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+                      <span
+                        aria-hidden
+                        className={cx('mt-1.5 size-2 rounded-full', n.readAt ? 'bg-hairline' : 'bg-primary')}
+                      />
+                      <div className="min-w-0 flex-1 basis-60">
+                        <p className={cx('text-sm text-ink', n.readAt ? 'font-medium' : 'font-semibold')}>
                           {n.title}
-                          {!n.readAt && <Badge tone="info">New</Badge>}
+                          {!n.readAt && <span className="sr-only"> (new)</span>}
                         </p>
                         <p className="mt-0.5 text-sm break-words">{n.body}</p>
                         <time dateTime={n.createdAt} className="mt-1 block text-caption text-muted">
@@ -68,7 +72,7 @@ export default function Notifications() {
                         {n.link && (
                           <Link
                             href={n.link}
-                            className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-primary hover:underline"
+                            className="inline-flex min-h-9 items-center px-3 max-md:min-h-11 text-sm font-semibold text-primary hover:underline"
                           >
                             Open
                           </Link>

@@ -119,6 +119,39 @@ module.exports = async function run() {
     await sleep(100);
     t.ok('Ctrl+Z undoes the ledger', (await page.$eval('#tb tr:nth-child(1) .led', e => e.value)) !== 'Office Rent');
 
+    // ---- the workspace: ticked rows, filters, the side panel, and the cards of a phone ----
+    t.section('UI: workspace');
+    const layout = () => page.evaluate(() => ({ page: document.documentElement.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth - innerWidth, side: !!document.getElementById('side').offsetParent || getComputedStyle(document.getElementById('side')).display !== 'none' }));
+    t.eq('desk: the page itself does not scroll, and the export stands beside the rows', await layout(), { page: 0, wide: 0, side: true });
+    await page.click('#tb tr:nth-child(2) .pick'); await page.click('#tb tr:nth-child(4) .pick');
+    t.eq('ticking rows brings up their bar', await page.$eval('#bulk', e => [e.hidden, e.querySelector('b').textContent]), [false, '2 rows ticked']);
+    t.ok('and the box in the head shows "some"', await page.$eval('#all', e => e.indeterminate));
+    await page.type('#bulkLedger', 'Suspense'); await page.click('#bulkApply'); await sleep(80);
+    const total = hdfc.rows.length, sus = await page.$$eval('#tb tr.sus', r => r.length);
+    await page.select('#filter', 'map'); await sleep(50);
+    t.eq('filter Mapped: every row that has a ledger', await rowCount(), total - sus);
+    await page.click('[data-show=sus]'); await sleep(50);
+    t.ok('the count in the summary shows the unmapped rows', sus >= 2 && (await rowCount()) === sus && (await page.$eval('#filter', e => e.value)) === 'sus');
+    await page.click('#bulkClear'); await page.select('#filter', 'all');
+    t.ok('Clear unticks the rows', await page.$eval('#bulk', e => e.hidden));
+    await page.click('#undo'); await sleep(80);
+    t.eq('Undo brings the ledgers back', await page.$$eval('#tb tr.sus', r => r.length), Math.max(0, sus - 2));
+    await page.click('#tab-rules'); await page.keyboard.press('ArrowRight');
+    t.ok('the tabs of the panel follow the arrow keys', await page.evaluate(() => document.activeElement.id === 'tab-tally' && !document.getElementById('tallyPanel').hidden && document.getElementById('rulePanel').hidden));
+    await page.click('#sideClose');
+    t.ok('the panel closes, and Export opens it again', !(await layout()).side && await page.evaluate(() => document.activeElement.id === 'sideOpen'));
+    await page.click('#sideOpen');
+    t.ok('on its Export part', (await layout()).side && await page.$eval('#exportPanel', e => !e.hidden));
+    await page.setViewport({ width: 390, height: 800 }); await sleep(250);
+    t.eq('phone: the rows are cards, nothing scrolls sideways, and the panel is closed', await layout(), { page: 0, wide: 0, side: false });
+    t.eq('phone: every card has the same height', await page.$$eval('#tb tr', r => new Set(r.map(x => x.offsetHeight)).size), 1);
+    await page.click('#sideOpen'); await sleep(250);
+    t.ok('phone: the export opens over the rows, which cannot be reached behind it', (await layout()).side && await page.$eval('.main', e => e.inert));
+    await page.keyboard.press('Escape');
+    t.ok('phone: Esc closes it', !(await layout()).side && !(await page.$eval('.main', e => e.inert)));
+    await page.setViewport({ width: 1440, height: 1000 }); await sleep(250);
+    t.ok('back on a desk the panel is there again', (await layout()).side);
+
     // ---- XLSX and CSV ----
     for (const f of ['table-serial.xlsx', 'table-stars.csv']) {
       const s = statements.find(x => x.file === f);
@@ -149,6 +182,11 @@ module.exports = async function run() {
       await page.type('#q', 'UPI'); await sleep(50);
       t.ok(`search over 3,000 rows redraws quickly (${Date.now() - t0} ms)`, Date.now() - t0 < 1500);
       await page.$eval('#q', e => { e.value = ''; e.dispatchEvent(new Event('input')); });
+      // the cards of a phone have another height: the spacers must follow it
+      await page.setViewport({ width: 390, height: 800 }); await sleep(300);
+      await page.$eval('#tablebox', e => { e.scrollTop = e.scrollHeight; }); await sleep(400);
+      t.ok('phone: scrolled to the end, the last row is drawn and in view', await page.evaluate(n => { const r = document.querySelector(`#tb tr[aria-rowindex="${n + 1}"]`), b = document.getElementById('tablebox').getBoundingClientRect(); return !!r && Math.abs(r.getBoundingClientRect().bottom - b.bottom) < 4; }, n));
+      await page.setViewport({ width: 1440, height: 1000 }); await sleep(300);
       // the keyboard reaches a row outside the drawn window
       await page.$eval('#tablebox', e => { e.scrollTop = 0; });
       await sleep(200);

@@ -119,7 +119,7 @@ function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('sh
 const NOT_STATEMENT = {
   empty: 'This file is empty: download the statement again from net banking.',
   image: 'This is a picture, not a statement file: download the statement from net banking as PDF or Excel and choose that file.',
-  tally: 'This is a Tally export, not a bank statement: open the statement here first, then load this file under "Already in Tally".',
+  tally: 'This is a Tally export, not a bank statement: open the statement here first, then load this file under "Tally".',
   binary: 'This file is not a PDF, Excel or CSV statement: download the statement from net banking as PDF, Excel or CSV.'
 };
 async function kindOf(file) { return STT.inputs.sniff(new Uint8Array(await file.slice(0, 4096).arrayBuffer()), file.name).kind; }
@@ -404,7 +404,7 @@ function start(res, fileName) {
   const byRule = PF.time('rules', mapByRules), byParty = S.autoParty ? PF.time('J party', mapParties) : 0;
   S.autoNote = S.autoParty || byRule ? `Ledgers set automatically: ${byParty} by party name, ${byRule} by rules, ${S.rows.filter(r => r.ledger === 'Suspense').length} left in Suspense.` : '';
   $('autoParty').checked = S.autoParty; $('titleCase').checked = S.titleCase;
-  S.tallyNote = '';
+  S.tallyNote = ''; DONE = {};
   if (S.tally) setTimeout(() => { applyTally(false); undoStack = []; $('undo').disabled = true; });
   PF.time('render', show);
   snapshot();
@@ -499,6 +499,7 @@ function step(n) {
 }
 function show() {
   $('drop').style.display = 'none'; $('banks').style.display = 'none'; $('review').classList.add('show');
+  document.body.classList.add('reviewing');
   step(2);
   VIEW.top = 0; requestAnimationFrame(() => { $('tablebox').scrollTop = 0; });
   $('bank').value = S.bank; $('bankGroup').value = S.bankGroup || 'Bank Accounts'; $('company').value = S.company || ''; $('from').value = S.from; $('to').value = S.to; $('mkBank').checked = !!S.mkBank;
@@ -516,6 +517,7 @@ function offerRows() {
 function renderOffer() {
   const el = $('offer'), f = offerRows();
   el.hidden = !f;
+  $('tab-rules').classList.toggle('dot', !!f); $('tab-rules').title = f ? 'A mapping is offered here' : '';
   if (!f) { el.innerHTML = ''; return; }
   el.innerHTML = `${f.rows.length} rows ${esc(f.o.what)}. <button type="button" class="link" id="offerGo">Map them to ${esc(f.o.ledger)}<\/button>`;
 }
@@ -549,18 +551,16 @@ function renderFigs() {
   const cur = m.currency ? m.currency + ' ' : '₹';
   const rupee = v => v == null ? '—' : cur + fmt(v);
   const items = [
-    ['Opening balance', rupee(S.opening), '', 'On ' + dmy(first)],
-    ['Withdrawals', cur + fmt(dr), 'dr', `${S.rows.filter(r => r.debit).length} debits`],
-    ['Deposits', cur + fmt(cr), 'cr', `${S.rows.filter(r => r.credit).length} credits`],
-    ['Closing balance', rupee(S.closing), '', 'On ' + dmy(last)],
-    ['Transactions', S.rows.length, '', `${S.rows.length - nSus} mapped · ${nSus} in Suspense`],
-    unverified ? ['Balance check', 'Unverified', '', 'No balance column to check against']
-      : ['Balance check', passed ? 'Passed' : bad ? `${bad} mismatch${bad === 1 ? '' : 'es'}` : 'Closing differs', passed ? 'cr' : 'dr', passed ? 'Every row matches the statement' : 'Fix before exporting']
+    ['Opening', rupee(S.opening), dmy(first)],
+    ['Withdrawals', cur + fmt(dr), `${S.rows.filter(r => r.debit).length} debits`],
+    ['Deposits', cur + fmt(cr), `${S.rows.filter(r => r.credit).length} credits`],
+    ['Closing', rupee(S.closing), dmy(last)]
   ];
   const bb = $('balBadge');
   bb.className = 'score ' + (unverified ? 'amber' : passed ? 'green' : 'red');
   bb.textContent = unverified ? 'Unverified: no balance column' : passed ? `✓ Balanced: ${S.rows.length} of ${S.rows.length} rows match` : bad ? `${bad} of ${S.rows.length} rows do not match` : 'Closing balance differs';
-  $('figs').innerHTML = items.map(([k, v, c, cap]) => `<div class="stat"><small>${k}<\/small><strong class="${c}">${esc(v)}<\/strong><span class="cap">${esc(cap)}<\/span><\/div>`).join('');
+  $('figs').innerHTML = items.map(([k, v, cap]) => `<div class="stat"><small>${k}<\/small><span class="cap">${esc(cap)}<\/span><strong>${esc(v)}<\/strong><\/div>`).join('')
+    + `<div class="stat rows"><small>Transactions<\/small><strong>${S.rows.length}<\/strong><span class="cap">${nSus ? `${S.rows.length - nSus} mapped · <button type="button" class="linkbtn" data-show="sus">${nSus} in Suspense<\/button>` : 'all mapped'}<\/span><\/div>`;
   const ch = $('check');
   // OCR can misread a name or a narration even when every balance adds up.
   const ocr = S.read && S.read.ocr ? ' Read with OCR: check every row against the statement before export.' : '';
@@ -571,7 +571,8 @@ function renderFigs() {
   if (unverified) {
     ch.className = 'warn'; ch.textContent = `No balance column: the ${S.rows.length} rows could not be checked against a running balance, so check the amounts against the statement before export.` + ocr + notes + (S.autoNote ? ' ' + S.autoNote : '');
   } else if (passed) {
-    ch.className = 'good'; ch.textContent = `Balance check passed: opening ${cur}${fmt(S.opening)} − withdrawals + deposits = closing ${cur}${fmt(S.closing)}. All ${S.rows.length} rows match the statement.` + ocr + notes + (S.autoNote ? ' ' + S.autoNote : '');
+    // (a passed check is one quiet line; with something to look at it is shown like a warning)
+    ch.className = 'good' + (ocr || notes ? ' look' : ''); ch.textContent = `Balance check passed: opening − withdrawals + deposits = closing, and all ${S.rows.length} rows match the statement.` + ocr + notes + (S.autoNote ? ' ' + S.autoNote : '');
   } else if (ocr) {
     ch.className = 'bad'; ch.textContent = `${bad} row(s) do not match the statement balance (highlighted).` + ocr + notes;
   } else {
@@ -582,11 +583,83 @@ function renderFigs() {
   // a reading below 100% may be the reader's fault, not the statement's
   if (!passed && SRC) ch.insertAdjacentHTML('beforeend', ' <button type="button" class="linkbtn" id="adjust2">Adjust reading<\/button>');
   $('adjust').hidden = !SRC;
-  const sus = S.rows.filter(r => (r.ledger || 'Suspense') === 'Suspense').length;
-  $('filter').options[3].textContent = `Still in Suspense (${sus})`;
-  $('filter').options[4].textContent = `Balance mismatches (${bad})`;
-  $('filter').options[5].textContent = `Skipped / already in Tally (${S.rows.filter(r => r.vtype === 'Skip').length})`;
+  const opt = (v, t) => { $('filter').querySelector(`[value=${v}]`).textContent = t; };
+  opt('map', `Mapped (${S.rows.length - nSus})`);
+  opt('sus', `Unmapped, in Suspense (${nSus})`);
+  opt('mis', `Balance mismatches (${bad})`);
+  opt('skip', `Skipped / already in Tally (${S.rows.filter(r => r.vtype === 'Skip').length})`);
+  CHECK = { bad, passed, unverified };
+  renderReady();
 }
+
+// ---------- the export panel: what is ready, and how far the five steps are ----------
+let CHECK = {}, DONE = {};
+function renderReady() {
+  if (!S.rows.length) return;
+  const from = $('from').value, to = $('to').value, bank = $('bank').value.trim();
+  const out = S.rows.filter(r => r.vtype !== 'Skip' && (!from || r.date >= from) && (!to || r.date <= to));
+  const sus = out.filter(r => (r.ledger || 'Suspense') === 'Suspense').length, skipped = S.rows.length - out.length;
+  const show = (v, t) => ` <button type="button" class="linkbtn" data-show="${v}">${t}<\/button>`;
+  const line = (cls, t) => `<li${cls ? ` class="${cls}"` : ''}>${t}<\/li>`;
+  $('ready').innerHTML = [
+    CHECK.unverified ? line('todo', 'No balance column: check the amounts yourself') : CHECK.passed ? line('', 'The balance check passed')
+      : CHECK.bad ? line('no', `${CHECK.bad} row${CHECK.bad === 1 ? ' does' : 's do'} not match the balance.` + show('mis', 'Show')) : line('no', 'The closing balance differs'),
+    out.length ? line('', `${out.length} voucher${out.length === 1 ? '' : 's'} to export${skipped ? `, ${skipped} left out` : ''}`) : line('no', 'No rows in this date range'),
+    sus ? line('todo', `${sus} go${sus === 1 ? 'es' : ''} to Suspense A/c.` + show('sus', 'Show')) : out.length ? line('', 'Every voucher has a ledger') : '',
+    bank ? '' : line('todo', 'Enter the bank ledger name')
+  ].join('');
+  $('x1').classList.toggle('done', !!bank);
+  $('x2').classList.toggle('done', !!DONE.ledgers);
+  $('x4').classList.toggle('done', !!DONE.vouchers);
+  $('fn1').textContent = baseName() + '_step1_ledgers.xml';
+  $('fn2').textContent = baseName() + '_step2_vouchers.xml';
+}
+// "Show" next to a count: the rows it counts
+$('review').addEventListener('click', e => {
+  const b = e.target.closest('[data-show]'); if (!b) return;
+  if (!DOCK.matches) side(false);
+  $('q').value = ''; $('filter').value = b.dataset.show;
+  $('tablebox').scrollTop = VIEW.top = 0; renderRows();
+  $('filter').focus();
+});
+
+// ---------- the side panel: beside the rows on a wide window (it stays as it was left), over them on a narrow one ----------
+const DOCK = matchMedia('(min-width:1040px)'), SIDE_KEY = 'stt-side';
+const TABS = [...document.querySelectorAll('[role=tab]')];
+let sideFrom = null;
+function side(open, focus) {
+  document.body.classList.toggle('side-open', open);
+  $('sideOpen').setAttribute('aria-expanded', open);
+  const over = open && !DOCK.matches;
+  // (over the rows it is the only thing to use, so the keyboard stays in it)
+  for (const el of [document.querySelector('.top'), document.querySelector('.main'), document.querySelector('.summary'), $('check')]) el.inert = over;
+  if (over) $('side').setAttribute('role', 'dialog'); else $('side').removeAttribute('role');
+  if (focus && open) { sideFrom = document.activeElement; TABS.find(t => t.ariaSelected === 'true' || t.getAttribute('aria-selected') === 'true').focus(); }
+  else if (focus) (sideFrom && sideFrom.isConnected && sideFrom.offsetParent ? sideFrom : $('sideOpen')).focus();
+}
+function sideByUser(open) {
+  if (DOCK.matches) try { localStorage.setItem(SIDE_KEY, open ? '1' : '0'); } catch (e) { }
+  if (open) pickTab($('tab-export'));
+  side(open, true);
+  if (S.rows.length) step(open ? 3 : 2);
+}
+const dockSide = () => { let was = null; try { was = localStorage.getItem(SIDE_KEY); } catch (e) { } side(DOCK.matches && was !== '0'); };
+function pickTab(t) {
+  for (const x of TABS) { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; $(x.getAttribute('aria-controls')).hidden = !on; }
+  document.querySelector('.side-body').scrollTop = 0;
+}
+for (const t of TABS) t.onclick = () => pickTab(t);
+document.querySelector('.tabs').addEventListener('keydown', e => {
+  const i = TABS.indexOf(e.target), n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+  if (i < 0 || n == null) return;
+  e.preventDefault(); const t = TABS[(n + TABS.length) % TABS.length]; pickTab(t); t.focus();
+});
+$('sideOpen').onclick = () => sideByUser(true);
+$('sideClose').onclick = () => sideByUser(false);
+$('shade').onclick = () => sideByUser(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !DOCK.matches && document.body.classList.contains('side-open') && !$('dlg').open) { e.preventDefault(); sideByUser(false); } });
+DOCK.addEventListener('change', dockSide);
+dockSide();
 
 function visible() {
   const q = $('q').value.trim().toLowerCase(), f = $('filter').value;
@@ -594,6 +667,7 @@ function visible() {
     if (f === 'dr' && !r.debit) return false;
     if (f === 'cr' && !r.credit) return false;
     if (f === 'sus' && (r.ledger || 'Suspense') !== 'Suspense') return false;
+    if (f === 'map' && (r.ledger || 'Suspense') === 'Suspense') return false;
     if (f === 'mis' && r.ok) return false;
     if (f === 'skip' && r.vtype !== 'Skip') return false;
     if (q && !(r.narration + ' ' + r.ref + ' ' + r.ledger).toLowerCase().includes(q)) return false;
@@ -606,18 +680,18 @@ function visible() {
 const VIRTUAL = 60, MARGIN = 20;
 // (the window comes from the cached scroll position and box height: reading them right after a DOM change would
 // lay the whole page out again, once per render)
-let VIEW = { rows: [], start: 0, end: 0, rh: 58, top: 0, boxH: 0, measured: false };
+let VIEW = { rows: [], start: 0, end: 0, rh: 46, top: 0, boxH: 0, measured: false };
 if (window.ResizeObserver) new ResizeObserver(es => { VIEW.boxH = es[0].contentRect.height; }).observe($('tablebox'));
 function rowHtml(r, i) {
   return `<tr data-id="${r.id}" aria-rowindex="${i + 2}" class="${r.ok ? '' : 'mis'}${r._sel ? ' sel' : ''}${r.vtype === 'Skip' ? ' skip' : ''}${(r.ledger || 'Suspense') === 'Suspense' ? ' sus' : ''}">
 <td><input type="checkbox" class="pick" ${r._sel ? 'checked' : ''} aria-label="Tick row"><\/td>
-<td class="d">${dmy(r.date)}<\/td>
-<td class="nar"><span class="nar-in" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Narration">${esc(r.narration)}<\/span><\/td>
+<td class="d">${dmy(r.date)}<span class="ref-sub" title="${esc(r.ref)}">${esc(r.ref)}<\/span><\/td>
+<td class="nar"><span class="nar-in" title="${esc(r.narration)}" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Narration">${esc(r.narration)}<\/span><\/td>
 <td class="ref"><span class="ref-in" title="${esc(r.ref)}">${esc(r.ref)}<\/span><\/td>
 <td class="n dr">${r.debit ? fmt(r.debit) : ''}<\/td>
 <td class="n cr">${r.credit ? fmt(r.credit) : ''}<\/td>
-<td class="n" title="${r.ok ? '' : 'Calculated: ' + fmt(r.calc)}">${fmt(r.balance)}<\/td>
-<td><input class="led${(r.ledger || 'Suspense') === 'Suspense' ? ' is-sus' : ''}" list="ledgerList" value="${esc(r.ledger)}" aria-label="Ledger"><\/td>
+<td class="n">${fmt(r.balance)}${r.ok || r.calc == null ? '' : `<span class="calc">should be ${fmt(r.calc)}<\/span>`}<\/td>
+<td><input class="led${(r.ledger || 'Suspense') === 'Suspense' ? ' is-sus' : ''}" list="ledgerList" value="${esc(r.ledger)}" title="${esc(r.ledger)}" aria-label="Ledger"><\/td>
 <td><select class="vt" aria-label="Voucher type">${['', 'Payment', 'Receipt', 'Contra', 'Skip'].map(v => `<option value="${v}" ${r.vtype === v ? 'selected' : ''}>${v || 'Auto'}<\/option>`).join('')}<\/select><\/td>
 <\/tr>`;
 }
@@ -642,9 +716,20 @@ function renderRows() {
   });
   pads();
   $('grid').setAttribute('aria-rowcount', rows.length + 1);
-  $('more').textContent = `${rows.length} of ${S.rows.length} rows`;
-  $('all').checked = rows.length > 0 && rows.every(r => r._sel);
+  $('more').textContent = rows.length === S.rows.length ? `${rows.length} rows` : `${rows.length} of ${S.rows.length} rows`;
+  renderBulk();
 }
+// The bar for the ticked rows takes the place of the key hints under the table, so the rows do not move.
+function renderBulk() {
+  const n = S.rows.filter(r => r._sel).length, all = $('all'), rows = VIEW.rows, on = rows.filter(r => r._sel).length;
+  all.checked = on > 0 && on === rows.length; all.indeterminate = on > 0 && on < rows.length;
+  $('bulk').hidden = !n;
+  $('bulkN').textContent = `${n} row${n === 1 ? '' : 's'} ticked`;
+}
+$('bulkClear').onclick = () => { for (const r of S.rows) r._sel = false; renderRows(); $('all').focus(); };
+$('showAll').onclick = () => { $('q').value = ''; $('filter').value = 'all'; $('tablebox').scrollTop = VIEW.top = 0; renderRows(); $('q').focus(); };
+// A phone shows the rows as cards of another height, so it is measured again.
+matchMedia('(max-width:699px)').addEventListener('change', () => { VIEW.measured = false; if (S.rows.length) renderRows(); });
 function pads() {
   const { rows, start, end } = VIEW;
   $('padTop').firstElementChild.style.height = (start * VIEW.rh) + 'px';
@@ -691,7 +776,7 @@ function renderLedgers() {
   $('ledgers').innerHTML = Object.entries(S.ledgers).sort((a, b) => (counts[b[0]] || 0) - (counts[a[0]] || 0)).map(([name, v]) => `<div data-l="${esc(name)}">
 <label class="chk" style="margin:0"><input type="checkbox" class="mk" ${v.create ? 'checked' : ''} ${v.exists ? 'disabled title="Already in Tally"' : ''}> <span>${esc(name)}<\/span> <small class="hint" style="margin:0" title="Rows using this ledger">${counts[name] || 0}<\/small><\/label>
 ${v.exists
-  ? `<span class="ltag old" title="Exists in Tally – unchanged">In Tally<\/span>`
+  ? `<span class="ltag old" title="Exists in Tally – unchanged">In Tally, used as it is<\/span>`
   : `<select class="grp" aria-label="Group for ${esc(name)}"><option selected>${esc(v.group)}<\/option><\/select>` +
     (v.create ? `<span class="ltag new">New – will be created under ${esc(v.group)}<\/span>` : `<span class="ltag off">Not created (unticked) – must already exist in Tally<\/span>`)}<\/div>`).join('');
   filterLedgers();
@@ -930,7 +1015,7 @@ $('file').onchange = () => { const f = [...$('file').files]; if (f.length) readF
 ['dragleave', 'drop'].forEach(t => $('zone').addEventListener(t, e => { e.preventDefault(); $('zone').classList.remove('over'); }));
 $('zone').addEventListener('drop', e => { const f = [...e.dataTransfer.files]; if (f.length) readFiles(f); });
 $('pw').onsubmit = e => { e.preventDefault(); if (pendingFile) readFile(pendingFile, $('pwd').value); };
-$('back').onclick = () => { $('review').classList.remove('show'); $('drop').style.display = ''; $('banks').style.display = ''; step(1); S.rows = []; snapshot(); };
+$('back').onclick = () => { $('review').classList.remove('show'); document.body.classList.remove('reviewing'); if (!DOCK.matches) side(false); $('drop').style.display = ''; $('banks').style.display = ''; step(1); S.rows = []; snapshot(); };
 // working in the export panel is the Export step
 ['focusin', 'click'].forEach(ev => $('exportPanel').addEventListener(ev, () => { if (S.rows.length) step(3); }));
 $('grid').addEventListener('focusin', () => { if (S.rows.length) step(2); });
@@ -961,7 +1046,7 @@ $('all').onchange = () => { const v = $('all').checked; visible().forEach(r => r
 const rowOf = el => S.rows[+el.closest('tr').dataset.id - 1];
 $('tb').addEventListener('change', e => {
   const t = e.target, r = rowOf(t);
-  if (t.classList.contains('pick')) { r._sel = t.checked; t.closest('tr').classList.toggle('sel', t.checked); return; }
+  if (t.classList.contains('pick')) { r._sel = t.checked; t.closest('tr').classList.toggle('sel', t.checked); renderBulk(); return; }
   pushUndo();
   if (t.classList.contains('led')) {
     const name = t.value.trim() || 'Suspense';
@@ -971,7 +1056,7 @@ $('tb').addEventListener('change', e => {
     const more = targets.length === 1 ? learnFrom(r, name) : 0;
     if (more) toast(`Learned where the name sits in narrations like this: ${more} more row${more > 1 ? 's' : ''} set`);
     renderFigs(); renderLedgers(); renderList(); if (targets.length > 1 || more) renderRows();
-  } else if (t.classList.contains('vt')) r.vtype = t.value;
+  } else if (t.classList.contains('vt')) { r.vtype = t.value; t.closest('tr').classList.toggle('skip', t.value === 'Skip'); renderFigs(); }
   snapshot();
 });
 $('tb').addEventListener('focusout', e => {
@@ -1059,7 +1144,7 @@ $('ledgers').addEventListener('change', e => {
   else S.ledgers[name].create = e.target.checked;
   renderLedgers(); snapshot();
 });
-['bank', 'company', 'from', 'to'].forEach(id => $(id).addEventListener('input', () => { S[id] = $(id).value; snapshot(); }));
+['bank', 'company', 'from', 'to'].forEach(id => $(id).addEventListener('input', () => { S[id] = $(id).value; renderReady(); snapshot(); }));
 // The ledger list is saved per company: switching the company switches the list.
 $('company').addEventListener('change', () => { loadTL(); if (S.rows.length) { markExisting(); renderAll(); snapshot(); } });
 $('mkBank').onchange = () => { S.mkBank = $('mkBank').checked; snapshot(); };
@@ -1073,8 +1158,9 @@ $('dlXml').addEventListener('click', () => { if ($('bank').value.trim()) activit
 // Two-step export: Step 1 holds only ledger masters (All Masters), Step 2 only vouchers (Vouchers).
 $('dlLedgers').onclick = () => {
   const r = buildXml('masters'); if (!r) return;
-  if (!r.masters) { toast('No new ledgers to create: go to step 2'); return; }
+  if (!r.masters) { DONE.ledgers = true; renderReady(); toast('No new ledgers to create: go on to the vouchers'); return; }
   save(baseName() + '_step1_ledgers.xml', r.xml, 'application/xml');
+  DONE.ledgers = true; renderReady();
   activity('Ledgers XML downloaded', `${r.masters} ledger${r.masters === 1 ? '' : 's'}`, null, 'dl');
 };
 $('dlVouchers').onclick = () => {
@@ -1082,6 +1168,7 @@ $('dlVouchers').onclick = () => {
   const p = { xml: r.xml, n: r.vouchers }, o = exportOpts();
   const total = S.rows.filter(x => x.vtype !== 'Skip' && (!o.from || x.date >= o.from) && (!o.to || x.date <= o.to)).reduce((a, x) => a + (x.debit || x.credit), 0);
   save(baseName() + '_step2_vouchers.xml', p.xml, 'application/xml');
+  DONE.vouchers = true; renderReady();
   activity('Vouchers XML downloaded', `${p.n} voucher${p.n === 1 ? '' : 's'}`, total, 'dl');
 };
 $('tlStatus').onclick = e => {

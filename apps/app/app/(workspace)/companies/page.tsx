@@ -1,9 +1,10 @@
 'use client';
-import { Building2 } from 'lucide-react';
+import { Building2, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { Company } from '@accountskit/contracts';
 import { api } from '@accountskit/auth/client';
 import {
+  Badge,
   Button,
   Confirm,
   Dialog,
@@ -21,7 +22,7 @@ import { useWorkspace } from '@/components/workspace';
 const COUNTRY = new Intl.DisplayNames('en', { type: 'region' });
 
 export default function Companies() {
-  const { ws, can, refresh } = useWorkspace();
+  const { ws, company, selectCompany, can, refresh } = useWorkspace();
   const [edit, setEdit] = useState<Company | 'new' | null>(null);
   const [archive, setArchive] = useState<Company | null>(null);
   const toast = useToast();
@@ -34,6 +35,7 @@ export default function Companies() {
         actions={
           can('company.create') && (
             <Button size="sm" onClick={() => setEdit('new')}>
+              <Plus size={16} aria-hidden />
               Add company
             </Button>
           )
@@ -46,20 +48,25 @@ export default function Companies() {
             : 'Ask an admin to give you access to a company.'}
         </Empty>
       ) : (
-        <Table label="Companies" head={['Name', 'Country', 'Currency', 'Financial year', 'Status', '']}>
+        <Table label="Companies" head={['Name', 'Country', 'Financial year', 'Status', '']}>
           {ws.companies.map((c) => (
             <tr key={c.id}>
               <Td>
                 <div className="flex items-center gap-3">
                   <Initials name={c.name} />
                   <div className="min-w-0">
-                    <b className="font-semibold text-ink">{c.name}</b>
+                    <span className="flex flex-wrap items-center gap-x-2">
+                      <b className="font-semibold text-ink md:min-w-40">{c.name}</b>
+                      {c.id === company?.id && <Badge tone="info">Working on this</Badge>}
+                    </span>
                     {c.legalName && <span className="block text-caption text-muted">{c.legalName}</span>}
                   </div>
                 </div>
               </Td>
-              <Td>{COUNTRY.of(c.countryCode)}</Td>
-              <Td>{c.currency}</Td>
+              <Td>
+                {COUNTRY.of(c.countryCode)}
+                <span className="block text-caption text-muted">{c.currency}</span>
+              </Td>
               <Td>
                 From{' '}
                 {new Date(Date.UTC(2024, c.fyStartMonth - 1)).toLocaleString('en', {
@@ -70,7 +77,20 @@ export default function Companies() {
               <Td>
                 <Status value={c.status} />
               </Td>
-              <Td className="text-right">
+              <Td className="text-right whitespace-nowrap">
+                {c.id !== company?.id && c.status === 'active' && (
+                  <Button
+                    size="sm"
+                    variant="tertiary"
+                    onClick={() => {
+                      selectCompany(c.id);
+                      toast(`Now working on ${c.name}`);
+                    }}
+                    aria-label={`Switch to ${c.name}`}
+                  >
+                    Switch
+                  </Button>
+                )}
                 {can('company.update') && (
                   <>
                     <Button

@@ -148,7 +148,6 @@ function Edit({
       value={v[k]}
       onChange={(e) => setV({ ...v, [k]: e.target.value.trim() })}
       error={wrong(k)}
-      className="h-11!"
     />
   );
   return (

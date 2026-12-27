@@ -68,6 +68,32 @@
   --ease-ak: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-out-ak: cubic-bezier(0.4, 0, 1, 1);
 }
+/* Buttons and fields. product.css has smaller values for the apps. */
+:root {
+  --control: 52px;
+  --control-sm: 36px;
+  --control-pad: 24px;
+  --control-text: 16px;
+  --control-radius: 9999px;
+  --control-weight: 700;
+  --control-sm-pad: 16px;
+  --badge-pad: 4px 10px;
+  --badge-radius: 9999px;
+  --badge-weight: 700;
+  --field: 52px;
+  --field-pad: 16px;
+  --field-text: 16px;
+  /* The secondary button. */
+  --edge: var(--color-primary);
+  --edge-hover: var(--color-primary);
+  --edge-text: var(--color-primary);
+  --edge-fill: var(--color-primary-light);
+}
+@media (max-width: 767px) {
+  :root {
+    --control-sm: 44px;
+  }
+}
 /* Motion. DESIGN.md says when to use which; index.ts has the same numbers for Motion and GSAP. */
 :root {
   --motion-instant: 100ms;

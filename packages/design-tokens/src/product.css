@@ -1,0 +1,54 @@
+/* The density of the two apps. The website keeps the larger values of tokens.css: a visitor reads one page, but an
+   accountant works in these screens all day. Loaded after tokens.css, by the customer app and the admin app only. */
+:root {
+  --text-xl: 24px;
+  --text-xl--line-height: 1.25;
+  --text-lg: 20px;
+  --text-md: 16px;
+  --text-md--line-height: 1.4;
+  --text-metric: 28px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+  --control: 40px;
+  --control-sm: 36px;
+  --control-pad: 16px;
+  --control-text: 14px;
+  --control-radius: 8px;
+  --control-weight: 600;
+  --control-sm-pad: 14px;
+  --badge-pad: 2px 8px;
+  --badge-radius: 6px;
+  --badge-weight: 600;
+  --field: 40px;
+  --field-pad: 12px;
+  --field-text: 14px;
+  /* The secondary button is quiet here, so that one blue button on a view stays the only one. */
+  --edge: var(--color-hairline);
+  --edge-hover: var(--color-muted-soft);
+  --edge-text: var(--color-ink);
+  --edge-fill: var(--color-surface);
+
+  /* The frame: the menu, open and folded, and the top bar. */
+  --side: 248px;
+  --side-folded: 68px;
+  --bar: 56px;
+}
+/* The room for the scrollbar is always there, so that a page is as wide before its list arrives as after. */
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
+/* A finger needs 44 px, and iOS zooms into a field whose text is under 16 px. */
+@media (pointer: coarse), (max-width: 767px) {
+  :root {
+    --control: 44px;
+    --control-sm: 44px;
+    --field: 44px;
+    --field-text: 16px;
+  }
+}

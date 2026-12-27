@@ -1,8 +1,21 @@
 'use client';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { CUSTOMER_ROLES } from '@accountskit/contracts';
 import { api, useForm } from '@accountskit/auth/client';
-import { Alert, Button, Card, Confirm, Dialog, Input, PageHeader, Status, useToast } from '@accountskit/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Confirm,
+  Dialog,
+  Initials,
+  Input,
+  PageHeader,
+  Status,
+  useToast,
+} from '@accountskit/ui';
 import { useWorkspace } from '@/components/workspace';
 
 export default function Workspaces() {
@@ -26,28 +39,31 @@ export default function Workspaces() {
         description="Each workspace keeps its own companies, members, documents and plan."
         actions={
           <Button size="sm" onClick={() => setDialog('create')}>
+            <Plus size={16} aria-hidden />
             New workspace
           </Button>
         }
       />
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 min-[1500px]:grid-cols-3">
         {me.workspaces.map((w) => (
           <li key={w.id}>
-            <Card className={w.id === ws.id ? 'border-primary!' : ''}>
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="min-w-0 text-md font-semibold break-words">{w.name}</h2>
-                <Status value={w.status} />
+            <Card className="flex h-full flex-col">
+              <div className="flex items-start gap-3">
+                <Initials name={w.name} />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-[15px] leading-6 font-semibold break-words">{w.name}</h2>
+                  <p className="text-[13px] text-muted">
+                    {CUSTOMER_ROLES[w.role].name} · {w.companies.length}{' '}
+                    {w.companies.length === 1 ? 'company' : 'companies'}
+                  </p>
+                </div>
+                {w.id === ws.id ? <Badge tone="info">Current</Badge> : <Status value={w.status} />}
               </div>
-              <p className="mt-1.5 text-sm text-muted">
-                {CUSTOMER_ROLES[w.role].name} · {w.companies.length}{' '}
-                {w.companies.length === 1 ? 'company' : 'companies'}
-              </p>
-              <div className="mt-4 flex min-h-11 flex-wrap items-center gap-2">
+              <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
                 {w.id === ws.id ? (
                   <>
-                    <span className="text-sm font-semibold text-primary-pressed">Current workspace</span>
                     {can('workspace.update') && (
-                      <Button size="sm" variant="tertiary" onClick={() => setDialog('rename')}>
+                      <Button size="sm" variant="secondary" onClick={() => setDialog('rename')}>
                         Rename
                       </Button>
                     )}

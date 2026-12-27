@@ -42,8 +42,8 @@ export function Dialog({
       className="ak-pop max-h-[calc(100dvh-32px)] w-[min(520px,calc(100vw-32px))] overflow-y-auto rounded-lg bg-canvas text-body shadow-modal"
     >
       {open && (
-        <div className="p-6 md:p-8">
-          <div className="mb-5 flex items-start justify-between gap-4">
+        <div className="p-5 md:p-6">
+          <div className="mb-4 flex items-start justify-between gap-4">
             <div>
               <h2 id={id} className="text-lg font-semibold">
                 {title}
@@ -54,7 +54,7 @@ export function Dialog({
               type="button"
               aria-label="Close"
               onClick={onClose}
-              className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-sunken hover:text-ink"
+              className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-sm text-muted hover:bg-surface-sunken hover:text-ink"
             >
               <X size={20} aria-hidden />
             </button>

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
 @import '@accountskit/design-tokens/tokens.css';
+@import '@accountskit/design-tokens/product.css';
 @import '@accountskit/ui/styles.css';
 @source '../../../packages/ui/src';

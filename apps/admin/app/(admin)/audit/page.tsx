@@ -63,7 +63,7 @@ export default function Audit() {
           <option value="failure">Failed</option>
         </Select>
         <DateRangePicker label="When" value={range} onChange={setRange} />
-        <div className="flex h-[52px] items-center gap-2">
+        <div className="flex h-(--field) items-center gap-2">
           <Button type="submit" size="sm">
             Apply
           </Button>

@@ -23,6 +23,7 @@ import {
 import { api, useApi } from '@accountskit/auth/client';
 import type { Page, WorkpaperDetail, WorkpaperItem } from '@accountskit/contracts';
 import { Alert, Button, Input, PageHeader, Panel, Select } from '@accountskit/ui';
+import { StartPage } from '@/components/assistant/start';
 import { PaperForm } from '@/components/assistant/papers';
 import {
   bestSheet,
@@ -208,7 +209,7 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
       ? { bank: bankSide.opening - carried.end.bank, books: booksSide.opening - carried.end.books }
       : null;
   return (
-    <div className="max-w-3xl">
+    <>
       <PageHeader
         title={old ? 'Change the files' : 'New reconciliation'}
         description={
@@ -217,7 +218,18 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
             : `For the books of ${company.name}. The files are read in your browser; the entries in them are saved with the reconciliation.`
         }
       />
-      <div className="space-y-5">
+      <StartPage
+        need={[
+          'The statement of the account, as Excel or CSV',
+          'The ledger of the same account from your books',
+          'Both for the same days',
+        ]}
+        get={[
+          'Entries matched between bank and books',
+          'What is left, each with a reason or a next step',
+          'A reconciliation statement, as CSV',
+        ]}
+      >
         <Panel
           title="1. Bank statement"
           note="Excel or CSV. For a PDF, open it in Statement to Tally first and download its Excel file."
@@ -238,14 +250,12 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
               maxLength={80}
               placeholder="HDFC Bank, current account"
               onChange={(e) => setAccount(e.target.value)}
-              className="h-11!"
             />
             <Select
               label="Days between both sides"
               value={days}
               onChange={(e) => setDays(e.target.value)}
               hint="How late the bank may be."
-              className="h-11!"
             >
               {[0, 3, 5, 10, 15, 31].map((n) => (
                 <option key={n} value={n}>
@@ -258,14 +268,12 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
               type="date"
               value={dates.from}
               onChange={(e) => setDates({ from: e.target.value, to: dates.to })}
-              className="h-11!"
             />
             <Input
               label="To"
               type="date"
               value={dates.to}
               onChange={(e) => setDates({ from: dates.from, to: e.target.value })}
-              className="h-11!"
               error={dates.from && dates.to && !validDates ? 'Choose a later day.' : undefined}
             />
             <div className="sm:col-span-2">
@@ -274,7 +282,6 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
                 value={carry}
                 onChange={(e) => setPicked(e.target.value)}
                 hint="Cheques and deposits that the last reconciliation left open can be matched now."
-                className="h-11!"
               >
                 <option value="">Nothing: this is the first reconciliation</option>
                 {old && <option value="keep">As before</option>}
@@ -346,8 +353,8 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
             Compare
           </Button>
         </div>
-      </div>
-    </div>
+      </StartPage>
+    </>
   );
 }
 
@@ -396,7 +403,6 @@ function Side<K extends string>({
                 : 'With a minus if the account was overdrawn.'
             }
             error={s.opening && s.openingMinor === null ? 'Enter an amount such as 1250.50.' : undefined}
-            className="h-11!"
           />
         </div>
       )}

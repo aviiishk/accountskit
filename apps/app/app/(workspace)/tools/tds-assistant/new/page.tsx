@@ -15,6 +15,7 @@ import {
 import { api, useApi } from '@accountskit/auth/client';
 import type { InvoiceRegister, WorkpaperDetail } from '@accountskit/contracts';
 import { Alert, Button, PageHeader, Panel, Segmented, Select } from '@accountskit/ui';
+import { StartPage } from '@/components/assistant/start';
 import { PaperForm } from '@/components/assistant/papers';
 import {
   bestSheet,
@@ -117,7 +118,7 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
     }
   };
   return (
-    <div className="max-w-3xl">
+    <>
       <PageHeader
         title={old ? 'Change the payments' : 'New check'}
         description={
@@ -126,18 +127,24 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
             : `Payments by ${company.name} to people and firms in India, without salaries. The file is read in your browser; the payments in it are saved with the check.`
         }
       />
-      <div className="space-y-5">
+      <StartPage
+        need={[
+          'Bills or payments from 1 April on',
+          'Date, party and amount without GST',
+          'If you have them: PAN, expense ledger and tax deducted',
+        ]}
+        get={[
+          'Payees where too little or too much was deducted',
+          'The bill with which a limit was passed',
+          'The check, as CSV',
+        ]}
+      >
         <Panel
           title="1. Tax year"
           note="The limits count from April. So the list has to begin in April, too."
         >
           <div className="max-w-56">
-            <Select
-              label="Tax year"
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              className="h-11!"
-            >
+            <Select label="Tax year" value={year} onChange={(e) => setYear(Number(e.target.value))}>
               {Array.from({ length: Math.max(now, year) - FIRST + 1 }, (_, i) => FIRST + i).map((y) => (
                 <option key={y} value={y}>
                   {taxYearName(y)}
@@ -213,7 +220,7 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
             Check
           </Button>
         </div>
-      </div>
-    </div>
+      </StartPage>
+    </>
   );
 }

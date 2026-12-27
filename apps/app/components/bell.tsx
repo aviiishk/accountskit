@@ -45,7 +45,7 @@ export function NotificationBell() {
         role="dialog"
         aria-label="Notifications"
         onToggle={(e) => setOpen(e.newState === 'open')}
-        className="ak-popover fixed top-[60px] right-4 w-[min(400px,calc(100vw-32px))] origin-top-right rounded-md bg-canvas text-body shadow-pop md:right-8"
+        className="ak-popover fixed top-[52px] right-4 w-[min(400px,calc(100vw-32px))] origin-top-right rounded-md bg-canvas text-body shadow-pop md:right-6 lg:right-6"
       >
         <div className="flex min-h-14 items-center justify-between border-b border-hairline px-5">
           <p className="font-semibold text-ink">Notifications</p>

@@ -54,7 +54,7 @@ export function DateRangePicker({
           setUsed(true);
           setOpen(true);
         }}
-        className="flex h-[52px] w-full items-center gap-2.5 rounded-sm border border-hairline bg-canvas px-4 text-left text-base text-ink hover:border-muted-soft"
+        className="flex h-(--field) w-full items-center gap-2.5 rounded-sm border border-hairline bg-canvas px-(--field-pad) text-left text-(length:--field-text) text-ink hover:border-muted-soft"
       >
         <CalendarDays size={18} className="shrink-0 text-muted" aria-hidden />
         <span className="min-w-0 truncate">{said}</span>

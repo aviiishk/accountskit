@@ -1,5 +1,5 @@
 'use client';
-import { FileText, Upload } from 'lucide-react';
+import { FileImage, FileSpreadsheet, FileText, FileCode, Upload } from 'lucide-react';
 import { useDeferredValue, useRef, useState } from 'react';
 import type { FileItem } from '@accountskit/contracts';
 import { api, usePages } from '@accountskit/auth/client';
@@ -21,6 +21,26 @@ import {
 } from '@accountskit/ui';
 import { DropFiles } from '@/components/drop-files';
 import { useWorkspace } from '@/components/workspace';
+
+const KINDS = [
+  [/^(xlsx|csv)$/, FileSpreadsheet],
+  [/^(png|jpe?g)$/, FileImage],
+  [/^xml$/, FileCode],
+] as const;
+/** What kind of file it is, by its ending: a sign and the ending itself, never by colour alone. */
+function FileKind({ name }: { name: string }) {
+  const end = name.includes('.') ? name.split('.').at(-1)!.toLowerCase() : '';
+  const Icon = KINDS.find(([of]) => of.test(end))?.[1] ?? FileText;
+  return (
+    <span
+      aria-hidden
+      className="grid h-10 w-9 shrink-0 place-content-center justify-items-center gap-0.5 rounded-[6px] bg-surface-sunken text-body"
+    >
+      <Icon size={16} strokeWidth={1.75} />
+      <span className="text-[10px] leading-none font-bold uppercase">{end.slice(0, 4)}</span>
+    </span>
+  );
+}
 
 export default function Documents() {
   const { ws, company, can } = useWorkspace();
@@ -109,15 +129,12 @@ export default function Documents() {
           <Alert tone="danger">{error}</Alert>
         </div>
       )}
-      <div className="mb-5 flex flex-wrap gap-3">
-        <SearchBar label="Search by file name" value={q} onChange={setQ} />
+      <div className="mb-4 flex flex-wrap gap-3">
+        <div className="flex min-w-0 flex-1 basis-64 md:max-w-sm">
+          <SearchBar label="Search by file name" value={q} onChange={setQ} />
+        </div>
         {ws.companies.length > 0 && (
-          <MiniSelect
-            label="Show documents of"
-            value={of}
-            onChange={(e) => setOf(e.target.value)}
-            className="h-12!"
-          >
+          <MiniSelect label="Show documents of" value={of} onChange={(e) => setOf(e.target.value)}>
             <option value="">All companies</option>
             <option value="none">Whole workspace</option>
             {ws.companies.map((c) => (
@@ -143,18 +160,25 @@ export default function Documents() {
             <>
               <Table
                 label="Documents"
-                head={['Name', 'Company', 'Added by', 'Added', { label: 'Size', numeric: true }, '']}
+                head={['Name', 'Company', 'Added', { label: 'Size', numeric: true }, '']}
               >
                 {list.map((f) => (
                   <tr key={f.id}>
-                    <Td className="max-w-72 font-semibold break-words text-ink">{f.name}</Td>
+                    <Td className="max-w-96">
+                      <div className="flex items-center gap-3">
+                        <FileKind name={f.name} />
+                        <span className="min-w-0 font-semibold break-words text-ink">{f.name}</span>
+                      </div>
+                    </Td>
                     <Td>
                       {f.companyId
                         ? (ws.companies.find((c) => c.id === f.companyId)?.name ?? '')
                         : 'Whole workspace'}
                     </Td>
-                    <Td>{f.uploadedBy}</Td>
-                    <Td className="whitespace-nowrap">{when(f.createdAt)}</Td>
+                    <Td>
+                      <span className="whitespace-nowrap">{when(f.createdAt)}</span>
+                      <span className="block text-caption text-muted">{f.uploadedBy}</span>
+                    </Td>
                     <Td numeric className="whitespace-nowrap">
                       {size(f.sizeBytes)}
                     </Td>

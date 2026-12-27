@@ -293,7 +293,7 @@ function Editor({ invoice, reload }: { invoice: InvoiceDetail; reload: () => Pro
         {hasView && (
           <div
             className={cx(
-              'h-[calc(100dvh-220px)] min-h-96 xl:sticky xl:top-20 xl:block xl:h-[calc(100dvh-104px)]',
+              'h-[calc(100dvh-220px)] min-h-96 xl:sticky xl:top-[calc(var(--bar)+16px)] xl:block xl:h-[calc(100dvh-var(--bar)-32px)]',
               view === 'form' && 'max-xl:hidden',
             )}
           >

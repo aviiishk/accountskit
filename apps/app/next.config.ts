@@ -21,6 +21,7 @@ const config: NextConfig = {
     '@accountskit/contracts',
     '@accountskit/design-tokens',
   ],
+  devIndicators: { position: 'bottom-right' }, // at the bottom left it covers the name of the person
   poweredByHeader: false,
   turbopack: { root },
   outputFileTracingRoot: root,

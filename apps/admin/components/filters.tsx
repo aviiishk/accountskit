@@ -12,7 +12,7 @@ export function useFilters(label: string) {
   const bar = (
     <div className="mb-4 flex flex-wrap gap-2">
       <SearchBar label={label} value={q} onChange={setQ} />
-      <MiniSelect label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="h-12!">
+      <MiniSelect label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
         <option value="">Any status</option>
         <option value="active">Active</option>
         <option value="suspended">Suspended</option>

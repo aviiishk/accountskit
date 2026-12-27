@@ -148,7 +148,6 @@ function Result(a: Actions) {
             setShow(e.target.value as Show);
             setLimit(100);
           }}
-          className="h-12!"
         >
           <option value="open">To check ({open})</option>
           {(['possible', 'bank', 'books', 'match'] as const).map((k) => (

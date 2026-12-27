@@ -1,9 +1,9 @@
 'use client';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Building2, FileInput, FileOutput } from 'lucide-react';
 import { useState } from 'react';
 import type { Tool } from '@accountskit/contracts';
 import { api } from '@accountskit/auth/client';
-import { Badge, ButtonLink, Card, Status, Switch, ToolIcon, useToast } from '@accountskit/ui';
+import { ButtonLink, Card, cx, Status, Switch, ToolIcon, useToast } from '@accountskit/ui';
 import { useSWRConfig } from 'swr';
 import { useWorkspace } from './workspace';
 
@@ -14,7 +14,17 @@ const WHY: Record<Exclude<Tool['state'], 'available'>, string> = {
   no_permission: 'Your role cannot open this tool.',
 };
 
-export function ToolCard({ tool, manage = false }: { tool: Tool; manage?: boolean }) {
+/** What each tool reads and what it gives back. A tool that is not listed simply shows no such lines. */
+const FILES: Record<string, [string, string]> = {
+  'statement-to-tally': ['PDF, Excel or CSV statement', 'Tally XML, Excel or CSV'],
+  'invoice-to-accounting': ['PDF or photo of the invoice', 'Tally XML or CSV'],
+  'bank-reconciliation': ['Bank statement and bank ledger', 'CSV'],
+  'gst-reconciliation': ['GSTR-2B and purchase register', 'CSV'],
+  'tds-assistant': ['List of bills or payments', 'CSV'],
+  'ledger-cleanup': ['List of ledgers', 'CSV'],
+};
+
+export function ToolCard({ tool }: { tool: Tool }) {
   const { ws, company, can } = useWorkspace();
   const { mutate } = useSWRConfig();
   const toast = useToast();
@@ -34,46 +44,74 @@ export function ToolCard({ tool, manage = false }: { tool: Tool; manage?: boolea
       setBusy(false);
     }
   };
+  const open = tool.state === 'available' && !needsCompany;
+  const files = FILES[tool.slug];
   return (
-    <Card className="group flex flex-col">
-      <div className="flex items-start justify-between gap-3">
-        <span className="grid size-12 place-items-center rounded-sm bg-primary-light text-primary transition-transform duration-200 ease-ak group-hover:-translate-y-0.5">
-          <ToolIcon name={tool.iconKey} />
+    <Card className="group flex h-full flex-col">
+      <div className="flex items-start gap-3.5">
+        <span
+          className={cx(
+            'grid size-11 shrink-0 place-items-center rounded-sm',
+            open ? 'bg-primary-light text-primary' : 'bg-surface-sunken text-muted',
+          )}
+        >
+          <ToolIcon name={tool.iconKey} size={22} />
         </span>
-        <div className="flex items-center gap-1.5">
-          <Badge>{tool.category}</Badge>
-          {tool.lifecycle !== 'active' && <Status value={tool.lifecycle} />}
-        </div>
-      </div>
-      <h3 className="mt-4 text-md font-semibold">{tool.name}</h3>
-      <p className="mt-1.5 flex-1 text-sm text-muted">{tool.description}</p>
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-[#b91c1c]">
-          {error}
-        </p>
-      )}
-      <div className="mt-5 flex min-h-11 items-center justify-between gap-3">
-        {tool.state === 'available' && !needsCompany ? (
-          <ButtonLink href={`/tools/${tool.slug}`} size="sm">
-            Open{' '}
-            <ArrowRight
-              size={16}
-              className="transition-transform duration-200 group-hover:translate-x-0.5"
-              aria-hidden
-            />
-          </ButtonLink>
-        ) : (
-          <p className="text-sm text-body">
-            {needsCompany ? 'Add a company to use this tool.' : WHY[tool.state as keyof typeof WHY]}
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] leading-6 font-semibold text-pretty">{tool.name}</h2>
+          <p className="flex min-h-5 items-center gap-2 text-caption text-muted">
+            {tool.category}
+            {tool.lifecycle !== 'active' && <Status value={tool.lifecycle} />}
           </p>
-        )}
-        {manage && can('tools.manage') && tool.state !== 'not_entitled' && (
+        </div>
+        {can('tools.manage') && tool.state !== 'not_entitled' && (
           <Switch
             label={`${tool.name} for this workspace`}
             checked={tool.installed}
             disabled={busy}
             onChange={toggle}
           />
+        )}
+      </div>
+      <p className="mt-3.5 text-sm text-pretty text-body">{tool.description}</p>
+      {files && (
+        <dl className="mt-4 space-y-1.5 text-[13px] text-muted">
+          <div className="flex items-center gap-2">
+            <FileInput size={15} className="shrink-0" aria-hidden />
+            <dt className="sr-only">Reads</dt>
+            <dd>{files[0]}</dd>
+          </div>
+          <div className="flex items-center gap-2">
+            <FileOutput size={15} className="shrink-0" aria-hidden />
+            <dt className="sr-only">Gives</dt>
+            <dd>{files[1]}</dd>
+          </div>
+        </dl>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-[#b91c1c]">
+          {error}
+        </p>
+      )}
+      <div className="mt-auto pt-5">
+        {open ? (
+          <ButtonLink href={`/tools/${tool.slug}`} size="sm" variant="secondary" className="w-full">
+            Open{' '}
+            <ArrowRight
+              size={16}
+              className="transition-[translate] duration-200 ease-ak group-hover:translate-x-0.5"
+              aria-hidden
+            />
+          </ButtonLink>
+        ) : needsCompany ? (
+          <ButtonLink href="/companies" size="sm" variant="secondary" className="w-full">
+            <Building2 size={16} aria-hidden />
+            Add a company to use this tool
+          </ButtonLink>
+        ) : (
+          <p className="flex min-h-9 items-center text-sm text-muted">
+            {WHY[tool.state as keyof typeof WHY]}
+          </p>
         )}
       </div>
     </Card>

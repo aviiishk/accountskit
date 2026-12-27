@@ -32,10 +32,13 @@ export default function Activity() {
             <Empty icon={History} title="Nothing recorded yet" />
           ) : (
             <>
-              <Table label="Activity log" head={['When', 'Who', 'What', 'Result']}>
+              <Table label="Activity log" head={['Event', 'Who', 'When', 'Result']}>
                 {items.map((a) => (
                   <tr key={a.id}>
-                    <Td className="whitespace-nowrap">{when(a.occurredAt)}</Td>
+                    <Td className="max-w-lg">
+                      <span className="font-semibold text-ink">{say(a.action)}</span>
+                      {a.reason && <span className="mt-0.5 block break-words text-muted">{a.reason}</span>}
+                    </Td>
                     <Td>
                       {a.actorType === 'platform' ? (
                         <Badge tone="warning">AccountsKit staff</Badge>
@@ -45,12 +48,13 @@ export default function Activity() {
                         (a.actorEmail ?? 'Former member')
                       )}
                     </Td>
-                    <Td className="max-w-md">
-                      <span className="font-semibold text-ink">{say(a.action)}</span>
-                      {a.reason && <span className="mt-0.5 block break-words text-muted">{a.reason}</span>}
-                    </Td>
+                    <Td className="whitespace-nowrap text-muted">{when(a.occurredAt)}</Td>
                     <Td>
-                      <Status value={a.result} />
+                      {a.result === 'success' ? (
+                        <span className="text-muted">Success</span>
+                      ) : (
+                        <Status value={a.result} />
+                      )}
                     </Td>
                   </tr>
                 ))}

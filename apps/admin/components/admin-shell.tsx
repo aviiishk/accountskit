@@ -15,6 +15,7 @@ import {
   Alert,
   Button,
   CommandButton,
+  cx,
   DemoBadge,
   ICON_BUTTON,
   Logo,
@@ -113,17 +114,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
             />
           </>
         }
-        footer={
-          <div className="flex items-center gap-2 pl-2">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-ink">{me.user.email}</p>
-              <p className="truncate text-caption text-muted">{roles}</p>
-            </div>
+        footer={(folded) => (
+          <div className={cx('flex items-center gap-2', folded ? 'justify-center' : 'pl-2')}>
+            {!folded && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-ink">{me.user.email}</p>
+                <p className="truncate text-caption text-muted">{roles}</p>
+              </div>
+            )}
             <button type="button" onClick={signOut} aria-label="Sign out" className={ICON_BUTTON}>
               <LogOut size={19} aria-hidden />
             </button>
           </div>
-        }
+        )}
       >
         {children}
       </Shell>

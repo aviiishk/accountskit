@@ -11,6 +11,7 @@ import {
 import { api } from '@accountskit/auth/client';
 import type { WorkpaperDetail } from '@accountskit/contracts';
 import { Alert, Button, Input, PageHeader, Panel } from '@accountskit/ui';
+import { StartPage } from '@/components/assistant/start';
 import { PaperForm } from '@/components/assistant/papers';
 import {
   bestSheet,
@@ -98,7 +99,7 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
       'Without debit and credit totals, unused ledgers are not found.',
   ].filter(Boolean);
   return (
-    <div className="max-w-3xl">
+    <>
       <PageHeader
         title={old ? 'Change the list' : 'New cleanup'}
         description={
@@ -107,7 +108,17 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
             : `The ledgers of ${company.name}. The file is read in your browser; the ledgers in it, with their balances, are saved with the cleanup.`
         }
       />
-      <div className="space-y-5">
+      <StartPage
+        need={[
+          'The list of ledgers, as Excel or CSV, or from Tally as XML',
+          'Group, GSTIN and balances help',
+        ]}
+        get={[
+          'Doubles, wrong groups and unused ledgers',
+          'A decision for each of them',
+          'The plan, as CSV, to carry out in your books',
+        ]}
+      >
         <Panel title="List of ledgers">
           <FilePick
             label="List of ledgers"
@@ -147,7 +158,6 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
             value={title}
             maxLength={120}
             onChange={(e) => setTitle(e.target.value)}
-            className="h-11!"
           />
         </Panel>
         {list && list.ledgers.length > 10_000 && (
@@ -163,7 +173,7 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
             Check
           </Button>
         </div>
-      </div>
-    </div>
+      </StartPage>
+    </>
   );
 }

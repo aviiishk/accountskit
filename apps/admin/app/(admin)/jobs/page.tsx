@@ -47,7 +47,7 @@ export default function Jobs() {
               <option value="running">Running</option>
               <option value="succeeded">Completed</option>
             </MiniSelect>
-            <Button size="sm" variant="secondary" className="h-11!" onClick={() => void list.refresh()}>
+            <Button size="sm" variant="secondary" onClick={() => void list.refresh()}>
               Refresh
             </Button>
           </>

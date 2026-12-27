@@ -15,6 +15,8 @@ async function exportViaPage(browser, pagePath, statementPath, opts = {}) {
   const input = await page.$('#file');
   await input.uploadFile(statementPath);
   await page.waitForSelector('#review.show', { timeout: opts.timeout || 60000 });
+  // (in a narrow window the export opens over the rows; an older page has no such button)
+  await page.evaluate(() => { const b = document.getElementById('sideOpen'); if (b && b.offsetParent) b.click(); });
   const bank = await page.$eval('#bank', e => e.value);
   if (!bank) { await page.type('#bank', opts.bankLedger || 'Test Bank'); }
   await page.click('#dlLedgers');

@@ -112,7 +112,6 @@ function Result(a: Actions) {
             setShow(e.target.value as Show);
             setLimit(100);
           }}
-          className="h-12!"
         >
           <option value="open">To check ({totals.open})</option>
           {STATUSES.map((s) => (
@@ -317,7 +316,6 @@ function Detail({ row, close, paper, locked, saving, save }: Actions & { row: Td
                 ? `In the list: ${natures.join(', ')}`
                 : undefined
           }
-          className="h-11!"
         >
           <option value="" disabled>
             Choose
@@ -337,7 +335,6 @@ function Detail({ row, close, paper, locked, saving, save }: Actions & { row: Td
             disabled={locked}
             onChange={(e) => setRate(e.target.value.trim())}
             error={wrong ? 'Enter a rate such as 4.5.' : undefined}
-            className="h-11!"
           />
         )}
         {!locked && (

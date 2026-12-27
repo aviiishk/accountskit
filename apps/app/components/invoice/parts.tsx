@@ -23,7 +23,7 @@ import { useWorkspace } from '@/components/workspace';
 import { EMPTY_LINE, labelOf, type DraftLine } from './draft';
 import { useInvoiceTool } from './tool';
 
-export const COMPACT = 'h-11! px-3! text-sm!';
+export const COMPACT = 'px-3!';
 type Compared = InvoiceDetail['unchecked'][number];
 
 /** A field with what the checks say about it, and the question to compare it when it was hard to read. */

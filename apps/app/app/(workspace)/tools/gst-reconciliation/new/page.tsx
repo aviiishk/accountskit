@@ -13,6 +13,7 @@ import {
 import { api, useApi } from '@accountskit/auth/client';
 import type { InvoiceRegister, WorkpaperDetail } from '@accountskit/contracts';
 import { Alert, Button, Input, PageHeader, Panel, Segmented, Select } from '@accountskit/ui';
+import { StartPage } from '@/components/assistant/start';
 import { PaperForm } from '@/components/assistant/papers';
 import {
   bestSheet,
@@ -160,7 +161,7 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
   const problems = source === 'file' ? (register?.problems ?? []) : [];
 
   return (
-    <div className="max-w-3xl">
+    <>
       <PageHeader
         title={old ? `Change the files of ${old.title}` : 'New comparison'}
         description={
@@ -169,7 +170,17 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
             : `For the books of ${company.name}. The files are read in your browser; the documents in them are saved with the comparison.`
         }
       />
-      <div className="space-y-5">
+      <StartPage
+        need={[
+          'GSTR-2B of the period, as JSON or Excel',
+          'Your purchase register, or the invoices approved here',
+        ]}
+        get={[
+          'Documents that agree, differ or are missing',
+          'A next step for each supplier',
+          'The comparison and a list by supplier, as CSV',
+        ]}
+      >
         <Panel title="1. GSTR-2B" note="From the GST portal: Returns, GSTR-2B, Download. JSON or Excel.">
           <FilePick
             label="GSTR-2B file"
@@ -206,7 +217,6 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
                 value={period}
                 min="2017-07"
                 onChange={(e) => setMonth(e.target.value)}
-                className="h-11!"
               />
             </div>
           )}
@@ -258,14 +268,12 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
                   type="date"
                   value={dates.from}
                   onChange={(e) => setDates({ ...dates, from: e.target.value })}
-                  className="h-11!"
                 />
                 <Input
                   label="To"
                   type="date"
                   value={dates.to}
                   onChange={(e) => setDates({ ...dates, to: e.target.value })}
-                  className="h-11!"
                   error={dates.from && dates.to && !validDates ? 'Choose a later day.' : undefined}
                 />
               </div>
@@ -311,7 +319,6 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
               value={tolerance}
               onChange={(e) => setTolerance(e.target.value)}
               hint="For each amount. Suppliers round differently."
-              className="h-11!"
             >
               <option value="0">None</option>
               <option value="100">Up to 1.00</option>
@@ -326,8 +333,8 @@ function Form({ old, reload }: { old: Paper | null; reload: () => Promise<unknow
             Compare
           </Button>
         </div>
-      </div>
-    </div>
+      </StartPage>
+    </>
   );
 }
 const Below = ({

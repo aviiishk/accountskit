@@ -125,6 +125,66 @@ test('search, notifications, the usage chart and phone tables work from the keyb
   expect(last!.y).toBeGreaterThan(first!.y + first!.height - 1);
 });
 
+test('the menu folds, table heads stay in sight, and Statement to Tally has one place that scrolls', async ({
+  page,
+}) => {
+  await signUp(page, newEmail('layout'));
+  await setUp(page, 'Layout Workspace', 'Layout Company');
+  const menu = page.getByRole('navigation', { name: 'Main' }).first();
+  const width = async () => Math.round((await menu.boundingBox())!.width);
+  const open = await width();
+  await page.getByRole('button', { name: 'Collapse menu' }).click();
+  await expect.poll(width, 'the folded menu is narrow').toBeLessThan(open / 2);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Expand menu' })).toBeVisible(); // it stays as it was left
+  await expect.poll(width).toBeLessThan(open / 2);
+  await menu.getByRole('link', { name: 'Companies' }).focus(); // still named without its text
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/companies/);
+  await page.getByRole('button', { name: 'Expand menu' }).click();
+  await expect.poll(width).toBe(open);
+
+  // The head of a table stands under the top bar, not on it and not away with the rows.
+  await page.goto('/activity');
+  await page.addStyleTag({ content: 'main { padding-bottom: 1200px !important }' }); // a new log is short
+  const head = page.getByRole('columnheader', { name: 'Event' });
+  await expect(head).toBeVisible();
+  const bar = (await page.getByRole('banner').first().boundingBox())!;
+  await page.mouse.move(800, 300);
+  await page.mouse.wheel(0, 140);
+  await expect.poll(async () => Math.abs((await head.boundingBox())!.y - bar.y - bar.height)).toBeLessThan(2);
+
+  // The tool: on a desk the rows scroll, on a phone the export opens over them.
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await page.goto('/tools/statement-to-tally');
+  const tool = page.frameLocator('iframe');
+  await expect(page.getByText('Opening the tool')).toHaveCount(0);
+  await tool.locator('#file').setInputFiles('statement-to-tally/tests/synthetic/icici-like.pdf');
+  await expect(tool.locator('#balBadge')).toContainText('Balanced', { timeout: 30_000 });
+  await expect(tool.locator('#dlLedgers')).toBeVisible();
+  const still = () =>
+    Promise.all([
+      page.evaluate(() => document.documentElement.scrollHeight - innerHeight),
+      tool.locator('html').evaluate((e) => e.scrollHeight - innerHeight),
+      tool.locator('html').evaluate((e) => e.scrollWidth - innerWidth),
+    ]);
+  expect(
+    (await still()).every((n) => n <= 0),
+    'neither the page nor the frame scrolls',
+  ).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(tool.locator('#side')).toBeHidden();
+  expect(
+    (await still()).every((n) => n <= 0),
+    'nor on a phone',
+  ).toBe(true);
+  await tool.getByRole('button', { name: 'Export to Tally' }).click();
+  await expect(tool.getByRole('tab', { name: 'Export' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(tool.locator('#side')).toBeHidden();
+  await expect(tool.getByRole('button', { name: 'Export to Tally' })).toBeFocused();
+});
+
 /** Drags made-up files over the page, or lets go of them. Says whether the page kept the browser from opening them. */
 const drag = (page: Page, type: 'dragover' | 'drop', names: string[]) =>
   page.evaluate(

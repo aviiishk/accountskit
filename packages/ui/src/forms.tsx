@@ -11,7 +11,7 @@ import {
 import { cx } from './basics.tsx';
 
 const CONTROL =
-  'w-full rounded-sm border bg-canvas px-4 text-base text-ink transition-colors disabled:bg-surface-sunken disabled:text-muted';
+  'w-full rounded-sm border bg-canvas px-(--field-pad) text-(length:--field-text) text-ink transition-colors duration-150 focus:border-primary disabled:bg-surface-sunken disabled:text-muted';
 const edge = (error?: string) =>
   error ? 'border-destructive-pressed' : 'border-hairline hover:border-muted-soft';
 
@@ -57,7 +57,7 @@ export function Input({
     <Field {...{ id, label, hint, error }}>
       <input
         id={id}
-        className={cx(CONTROL, edge(error), 'h-[52px]', className)}
+        className={cx(CONTROL, edge(error), 'h-(--field)', className)}
         {...described(id, hint, error)}
         {...rest}
       />
@@ -80,13 +80,13 @@ export function PasswordInput({
           {...described(id, hint, error)}
           {...rest}
           type={shown ? 'text' : 'password'}
-          className={cx(CONTROL, edge(error), 'h-[52px] pr-14')}
+          className={cx(CONTROL, edge(error), 'h-(--field) pr-14')}
         />
         <button
           type="button"
           onClick={() => setShown(!shown)}
           aria-label={shown ? 'Hide password' : 'Show password'}
-          className="absolute inset-y-1 right-1 grid w-11 place-items-center rounded-sm text-muted hover:text-ink"
+          className="absolute inset-y-0.5 right-0.5 grid w-11 place-items-center rounded-sm text-muted hover:text-ink"
         >
           {shown ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
         </button>
@@ -107,7 +107,7 @@ export function Select({
     <Field {...{ id, label, hint, error }}>
       <select
         id={id}
-        className={cx(CONTROL, edge(error), 'ak-select h-[52px] pr-10', className)}
+        className={cx(CONTROL, edge(error), 'ak-select h-(--field) pr-10', className)}
         {...described(id, hint, error)}
         {...rest}
       >
@@ -128,7 +128,7 @@ export function Textarea({
       <textarea
         id={id}
         rows={3}
-        className={cx(CONTROL, edge(error), 'py-3.5')}
+        className={cx(CONTROL, edge(error), 'py-2.5')}
         {...described(id, hint, error)}
         {...rest}
       />
@@ -158,14 +158,14 @@ export function Switch({
     >
       <span
         className={cx(
-          'flex h-7 w-12 items-center rounded-full p-0.5 transition-colors duration-200',
+          'flex h-6 w-10 items-center rounded-full p-0.5 transition-colors duration-200',
           checked ? 'bg-primary' : 'bg-muted-soft',
         )}
       >
         <span
           className={cx(
-            'size-6 rounded-full bg-white transition-transform duration-200 ease-ak',
-            checked && 'translate-x-5',
+            'size-5 rounded-full bg-white transition-transform duration-200 ease-ak',
+            checked && 'translate-x-4',
           )}
         />
       </span>
@@ -185,7 +185,7 @@ export function SearchBar({
     <div className="relative min-w-0 flex-1 basis-64">
       <Search
         size={18}
-        className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
+        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
         aria-hidden
       />
       <input
@@ -195,14 +195,14 @@ export function SearchBar({
         placeholder={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-12 w-full rounded-full border border-hairline bg-surface pr-12 pl-11 text-sm text-ink"
+        className="h-(--field) w-full rounded-sm border border-hairline bg-canvas pr-11 pl-10 text-(length:--field-text) text-ink transition-colors duration-150 hover:border-muted-soft focus:border-primary"
       />
       {value && (
         <button
           type="button"
           aria-label="Clear search"
           onClick={() => onChange('')}
-          className="absolute inset-y-0 right-1 grid w-11 place-items-center rounded-full text-muted hover:text-ink"
+          className="absolute inset-y-0 right-0.5 grid w-10 place-items-center rounded-sm text-muted hover:text-ink"
         >
           <X size={18} aria-hidden />
         </button>
@@ -221,7 +221,7 @@ export function MiniSelect({
     <select
       aria-label={label}
       className={cx(
-        'h-11 max-w-full rounded-full border border-hairline bg-canvas pr-9 pl-4 text-sm text-ink ak-select',
+        'ak-select h-(--field) max-w-full rounded-sm border border-hairline bg-canvas pr-9 pl-3 text-(length:--field-text) text-ink transition-colors duration-150 hover:border-muted-soft focus:border-primary',
         className,
       )}
       {...rest}

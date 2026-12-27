@@ -97,7 +97,6 @@ export function Decision({
         value={step}
         disabled={locked}
         onChange={(e) => setStep(e.target.value as LedgerPlan['do'] | '')}
-        className="h-11!"
       >
         <option value="">Not decided</option>
         {(Object.keys(LEDGER_STEPS) as LedgerPlan['do'][]).map((k) => (
@@ -117,7 +116,6 @@ export function Decision({
             disabled={locked}
             onChange={(e) => setInto(e.target.value)}
             error={tried && wrong ? wrong : undefined}
-            className="h-11!"
           />
           <datalist id={`${ids}-ledgers`}>
             {offers.map((l) => (
@@ -159,7 +157,6 @@ export function Decision({
             disabled={locked}
             onChange={(e) => setName(e.target.value)}
             error={tried && wrong ? wrong : undefined}
-            className="h-11!"
           />
           <Input
             label="Group"
@@ -169,7 +166,6 @@ export function Decision({
             maxLength={120}
             disabled={locked}
             onChange={(e) => setGroup(e.target.value)}
-            className="h-11!"
           />
           <datalist id={`${ids}-groups`}>
             {groups.map((g) => (

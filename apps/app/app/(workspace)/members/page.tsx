@@ -1,5 +1,5 @@
 'use client';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { CUSTOMER_ROLES, type CustomerRole, type Invitation, type Member } from '@accountskit/contracts';
 import { api, useApi, useForm } from '@accountskit/auth/client';
@@ -16,7 +16,7 @@ import {
   Td,
   useToast,
   Loaded,
-  when,
+  onDay,
 } from '@accountskit/ui';
 import { useWorkspace } from '@/components/workspace';
 
@@ -35,7 +35,7 @@ export default function Members() {
   const toast = useToast();
   const companyNames = (ids: string[] | null) =>
     ids === null
-      ? 'All'
+      ? 'All companies'
       : ws.companies
           .filter((c) => ids.includes(c.id))
           .map((c) => c.name)
@@ -70,6 +70,7 @@ export default function Members() {
                 setInviting(true);
               }}
             >
+              <UserPlus size={16} aria-hidden />
               Invite someone
             </Button>
           )
@@ -77,7 +78,7 @@ export default function Members() {
       />
       <Loaded data={members.data} error={members.error} retry={members.mutate}>
         {(list) => (
-          <Table label="Members" head={['Person', 'Role', 'Companies', 'Joined', '']}>
+          <Table label="Members" head={['Person', 'Role', 'Companies', '']}>
             {list.map((m) => (
               <tr key={m.id}>
                 <Td>
@@ -90,9 +91,18 @@ export default function Members() {
                     </div>
                   </div>
                 </Td>
-                <Td>{CUSTOMER_ROLES[m.role].name}</Td>
-                <Td>{companyNames(m.companyIds)}</Td>
-                <Td className="whitespace-nowrap">{when(m.createdAt)}</Td>
+                <Td>
+                  <span className="font-semibold text-ink">{CUSTOMER_ROLES[m.role].name}</span>
+                  <span className="block max-w-64 text-caption text-muted md:@max-[900px]:hidden">
+                    {CUSTOMER_ROLES[m.role].description}
+                  </span>
+                </Td>
+                <Td>
+                  {companyNames(m.companyIds)}
+                  <span className="block text-caption whitespace-nowrap text-muted">
+                    Joined {onDay(m.createdAt)}
+                  </span>
+                </Td>
                 <Td className="text-right whitespace-nowrap">
                   {can('workspace.members.manage') &&
                     m.userId !== me.user.id &&
@@ -124,14 +134,14 @@ export default function Members() {
       </Loaded>
       {invites.data && invites.data.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 text-md font-semibold">Open invitations</h2>
+          <h2 className="mb-2.5 text-[15px] font-semibold">Open invitations</h2>
           <Table label="Open invitations" head={['Email', 'Role', 'Companies', 'Expires', '']}>
             {invites.data.map((i) => (
               <tr key={i.id}>
-                <Td>{i.email}</Td>
+                <Td className="font-semibold break-words text-ink">{i.email}</Td>
                 <Td>{CUSTOMER_ROLES[i.role].name}</Td>
                 <Td>{companyNames(i.companyIds)}</Td>
-                <Td>{when(i.expiresAt)}</Td>
+                <Td className="whitespace-nowrap text-muted">{onDay(i.expiresAt)}</Td>
                 <Td className="text-right">
                   {can('workspace.members.invite') && (
                     <Button

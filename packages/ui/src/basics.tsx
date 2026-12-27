@@ -15,17 +15,20 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 export type Variant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
 export type Size = 'md' | 'sm';
 const BUTTON =
-  'inline-flex items-center justify-center gap-2 rounded-full font-bold leading-none whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed';
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-(--control-radius) font-(weight:--control-weight) leading-none whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed';
 const VARIANT: Record<Variant, string> = {
   primary:
     'bg-primary text-white hover:bg-primary-pressed active:bg-primary-pressed disabled:bg-primary-disabled disabled:text-primary-pressed',
   secondary:
-    'border border-primary bg-canvas text-primary hover:bg-primary-light disabled:border-hairline disabled:text-muted',
+    'border border-(--edge) bg-canvas text-(--edge-text) hover:border-(--edge-hover) hover:bg-(--edge-fill) disabled:border-hairline disabled:text-muted',
   tertiary: 'ak-quiet text-ink hover:bg-surface-sunken disabled:text-muted',
   // The palette's #EF4444 gives white text only 3.8:1, so the button uses the darker red (4.8:1).
   destructive: 'bg-destructive-pressed text-white hover:brightness-90 disabled:opacity-60',
 };
-const SIZE: Record<Size, string> = { md: 'h-[52px] px-6 text-base', sm: 'h-11 px-4 text-[13px] md:h-9' };
+const SIZE: Record<Size, string> = {
+  md: 'h-(--control) px-(--control-pad) text-(length:--control-text)',
+  sm: 'h-(--control-sm) px-(--control-sm-pad) text-[13px]',
+};
 export const buttonClass = (variant: Variant = 'primary', size: Size = 'md', extra?: string) =>
   cx(BUTTON, VARIANT[variant], SIZE[size], extra);
 
@@ -51,7 +54,7 @@ export function ButtonLink({
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div className={cx('rounded-md border border-hairline bg-canvas p-5 shadow-card md:p-6', className)}>
+    <div className={cx('rounded-md border border-hairline bg-canvas p-4 shadow-card md:p-5', className)}>
       {children}
     </div>
   );
@@ -66,12 +69,12 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
         <h1 className="text-xl font-bold tracking-tight break-words">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-sm text-muted">{description}</p>}
+        {description && <p className="mt-1 max-w-3xl text-sm text-pretty text-muted">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }
@@ -97,14 +100,39 @@ export function Panel({
         className,
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-5 md:px-6">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-4 md:px-5">
         <div>
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 className="text-[15px] leading-6 font-semibold">{title}</h2>
           {note && <p className="text-caption text-muted">{note}</p>}
         </div>
         {actions}
       </div>
-      <div className="flex-1 px-5 pt-3 pb-5 md:px-6 md:pb-6">{children}</div>
+      <div className="flex-1 px-4 pt-3 pb-4 md:px-5 md:pb-5">{children}</div>
+    </section>
+  );
+}
+/**
+ * One setting or fact per row: what it is on the left, what it holds or does on the right. Rows are parted by
+ * lines, so a page of them reads as one list. Below 1024 px the right side moves under the left.
+ */
+export function Rows({ children }: { children: ReactNode }) {
+  return (
+    <div className="divide-y divide-hairline rounded-md border border-hairline bg-canvas shadow-card">
+      {children}
+    </div>
+  );
+}
+export function Row({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
+  return (
+    <section
+      aria-label={title}
+      className="grid gap-x-10 gap-y-4 px-4 py-5 md:px-6 md:py-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]"
+    >
+      <div>
+        <h2 className="text-[15px] leading-6 font-semibold">{title}</h2>
+        {note && <p className="mt-1 max-w-md text-sm text-pretty text-muted">{note}</p>}
+      </div>
+      <div className="min-w-0 lg:max-w-xl">{children}</div>
     </section>
   );
 }
@@ -154,8 +182,8 @@ export function StatCell({
 }) {
   const inside = (
     <>
-      <span className="block text-sm text-muted">{label}</span>
-      <span className="mt-1.5 flex min-h-8 items-center text-lg font-bold text-ink">
+      <span className="block text-[13px] text-muted">{label}</span>
+      <span className="tnum mt-0.5 flex min-h-7 items-center text-lg font-bold text-ink">
         {typeof value === 'number' ? <Num>{value}</Num> : value}
       </span>
       {note && <span className="mt-1 block text-caption text-muted">{note}</span>}
@@ -164,12 +192,12 @@ export function StatCell({
   return href ? (
     <Link
       href={href}
-      className="block bg-canvas p-4 transition-colors duration-150 -outline-offset-2 hover:bg-surface md:p-5"
+      className="block bg-canvas px-4 py-3.5 transition-colors duration-150 -outline-offset-2 hover:bg-surface md:px-5"
     >
       {inside}
     </Link>
   ) : (
-    <div className="bg-canvas p-4 md:p-5">{inside}</div>
+    <div className="bg-canvas px-4 py-3.5 md:px-5">{inside}</div>
   );
 }
 /** How much of a limit is used. */
@@ -250,7 +278,7 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
   return (
     <span
       className={cx(
-        'inline-flex items-center rounded-full px-2.5 py-1 text-caption font-bold whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-(--badge-radius) p-(--badge-pad) text-caption font-(weight:--badge-weight) whitespace-nowrap',
         TONE[tone],
       )}
     >
@@ -263,7 +291,7 @@ export function DemoBadge({ email, role }: { email: string; role: string }) {
   if (process.env.NODE_ENV !== 'development' || !email.endsWith('@demo.accountskit.local')) return null;
   return (
     // On a phone the top bar has no room for it.
-    <div className="max-md:fixed max-md:right-3 max-md:bottom-3">
+    <div className="pointer-events-none max-md:fixed max-md:bottom-1 max-md:left-3 max-md:z-10">
       <Badge tone="warning">Demo: {role}</Badge>
     </div>
   );
@@ -325,7 +353,12 @@ export function Code({ children }: { children: string }) {
 }
 export function Status({ value }: { value: string }) {
   const [label, tone] = STATUS[value] ?? [value, 'neutral' as const];
-  return <Badge tone={tone}>{label}</Badge>;
+  return (
+    <Badge tone={tone}>
+      <span className="size-1.5 rounded-full bg-current" aria-hidden />
+      {label}
+    </Badge>
+  );
 }
 
 export function Alert({
@@ -341,10 +374,10 @@ export function Alert({
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
-      className={cx('ak-rise flex gap-3 rounded-sm p-4 text-sm', TONE[tone])}
+      className={cx('ak-rise flex gap-2.5 rounded-sm px-3.5 py-3 text-sm', TONE[tone])}
     >
       <Icon
-        size={20}
+        size={18}
         className={cx('mt-px shrink-0', tone === 'danger' && 'ak-shake', tone === 'success' && 'ak-draw')}
         aria-hidden
       />
@@ -367,11 +400,11 @@ export function Empty({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center rounded-md border border-dashed border-hairline px-6 py-12 text-center">
-      <span className="grid size-12 place-items-center rounded-full bg-primary-light text-primary">
-        <Icon size={24} strokeWidth={1.75} aria-hidden />
+    <div className="flex flex-col items-center rounded-md border border-dashed border-hairline bg-canvas px-6 py-10 text-center">
+      <span className="grid size-11 place-items-center rounded-md bg-primary-light text-primary">
+        <Icon size={22} strokeWidth={1.75} aria-hidden />
       </span>
-      <h2 className="mt-4 text-md font-semibold">{title}</h2>
+      <h2 className="mt-3.5 text-md font-semibold">{title}</h2>
       {children && <div className="mt-1.5 max-w-md text-sm text-muted">{children}</div>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -385,7 +418,7 @@ export function Loading({ rows = 3 }: { rows?: number }) {
     <div role="status" className="space-y-3">
       <span className="sr-only">Loading</span>
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-16 w-full" />
+        <Skeleton key={i} className="h-14 w-full" />
       ))}
     </div>
   );
@@ -401,8 +434,9 @@ type CellProps = {
 };
 /**
  * On a phone each row becomes a card and each cell gets its column's name, so nothing has to be scrolled sideways.
- * From tablet width up it is an ordinary table that scrolls inside its own box if it must. The roles are written out
- * because browsers drop them from table elements that are not laid out as a table.
+ * From tablet width up it is an ordinary table that scrolls inside its own box if it must. Where there is room for
+ * every column it has no box to scroll in, and its head stays under the top bar while the page moves. The roles are
+ * written out because browsers drop them from table elements that are not laid out as a table.
  */
 export function Table({ label, head, children }: { label: string; head: Head[]; children: ReactNode }) {
   const names = head.map((h) => (typeof h === 'string' ? { label: h, numeric: false } : h));
@@ -421,37 +455,39 @@ export function Table({ label, head, children }: { label: string; head: Head[]; 
     });
   });
   return (
-    <div
-      className="relative overflow-x-auto rounded-md border border-hairline bg-canvas shadow-card"
-      tabIndex={0}
-      role="region"
-      aria-label={label}
-    >
-      <table role="table" className="w-full border-collapse text-left text-sm max-md:block md:min-w-[640px]">
-        <thead role="rowgroup" className="max-md:sr-only">
-          <tr role="row" className="border-b border-hairline bg-surface">
-            {names.map((c, i) => (
-              <th
-                key={i}
-                role="columnheader"
-                scope="col"
-                className={cx(
-                  'px-4 py-3 text-caption font-bold whitespace-nowrap text-muted first:pl-5 last:pr-5 md:max-xl:px-3',
-                  c.numeric && 'text-right',
-                )}
-              >
-                {c.label || <span className="sr-only">Actions</span>}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody
-          role="rowgroup"
-          className="max-md:block [&>tr]:border-b [&>tr]:border-hairline-soft [&>tr:last-child]:border-0"
+    <div className="@container">
+      <div
+        className="relative overflow-x-auto rounded-md border border-hairline bg-canvas shadow-card @min-[900px]:overflow-visible"
+        tabIndex={0}
+        role="region"
+        aria-label={label}
+      >
+        <table
+          role="table"
+          className="w-full border-separate border-spacing-0 text-left text-sm max-md:block md:min-w-[640px]"
         >
-          {rows}
-        </tbody>
-      </table>
+          <thead role="rowgroup" className="max-md:sr-only">
+            <tr role="row">
+              {names.map((c, i) => (
+                <th
+                  key={i}
+                  role="columnheader"
+                  scope="col"
+                  className={cx(
+                    'top-(--bar) z-10 border-b border-hairline bg-surface px-4 py-2.5 @min-[900px]:sticky text-caption font-semibold whitespace-nowrap text-muted first:rounded-tl-md first:pl-5 last:rounded-tr-md last:pr-5 md:max-xl:px-3',
+                    c.numeric && 'text-right',
+                  )}
+                >
+                  {c.label || <span className="sr-only">Actions</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody role="rowgroup" className="ak-rows max-md:block">
+            {rows}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -461,7 +497,7 @@ export function Td({ numeric, className, children, label, lead }: CellProps) {
     <td
       role="cell"
       className={cx(
-        'px-4 py-3 align-middle first:pl-5 last:pr-5 md:max-xl:px-3 max-md:block max-md:max-w-none! max-md:p-0! max-md:text-left!',
+        'px-4 py-2.5 align-middle first:pl-5 last:pr-5 md:max-xl:px-3 max-md:block max-md:max-w-none! max-md:p-0! max-md:text-left!',
         bare
           ? lead
             ? 'max-md:py-1!'

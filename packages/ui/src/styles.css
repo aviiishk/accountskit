@@ -46,7 +46,61 @@
     opacity: 1;
   }
 }
+/* The frame of the apps: the menu is fixed at the side, and the page scrolls with the browser's own scrollbar. */
+@layer components {
+  @media (width >= 64rem) {
+    .ak-shell {
+      padding-left: var(--side);
+      transition: padding-left var(--motion-normal) var(--ease-ak);
+    }
+    .ak-side {
+      width: var(--side);
+      transition: width var(--motion-normal) var(--ease-ak);
+    }
+    .ak-shell[data-folded] {
+      padding-left: var(--side-folded);
+      .ak-side {
+        width: var(--side-folded);
+      }
+    }
+  }
+}
+@layer components {
+  .ak-rows > tr:not(:last-child) {
+    @media (width >= 48rem) {
+      > td {
+        border-bottom: 1px solid var(--color-hairline-soft);
+      }
+    }
+    @media (width < 48rem) {
+      border-bottom: 1px solid var(--color-hairline-soft);
+    }
+  }
+}
 @layer utilities {
+  /* A page that is one workspace, such as a hosted tool, takes the area under the top bar and scrolls inside itself. */
+  .ak-main:has([data-fill]) {
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    height: calc(100dvh - var(--bar));
+    padding: 0;
+    overflow: hidden;
+    > .ak-trail {
+      margin: 0;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--color-hairline);
+      background: var(--color-canvas);
+    }
+  }
+  [data-fill] {
+    flex: 1;
+    min-height: 0;
+  }
+  html:has([data-fill]) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+  }
   .tnum {
     font-variant-numeric: tabular-nums;
   }

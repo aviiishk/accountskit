@@ -31,7 +31,6 @@ export function NoteForm<A extends string>({
         value={action}
         disabled={locked}
         onChange={(e) => setAction(e.target.value as A | '')}
-        className="h-11!"
       >
         <option value="">None</option>
         {Object.entries<string>(actions).map(([k, name]) => (

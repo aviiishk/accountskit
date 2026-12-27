@@ -1,11 +1,10 @@
 'use client';
-import { ChevronRight, LoaderCircle, PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react';
-import Link from 'next/link';
+import { LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { RequestError, useApi } from '@accountskit/auth/client';
 import type { Tool } from '@accountskit/contracts';
-import { Alert, Button, ButtonLink } from '@accountskit/ui';
+import { Alert, ButtonLink } from '@accountskit/ui';
 import { useWorkspace } from '@/components/workspace';
 
 /** Asks the server to launch the tool, then shows it in a frame. The server decides; this page only waits. */
@@ -14,13 +13,6 @@ export default function ToolHost() {
   const { ws, company } = useWorkspace();
   const [state, setState] = useState<{ src?: string; error?: string }>({});
   const [ready, setReady] = useState(false);
-  const [wide, setWide] = useState(() => localStorage.getItem('ak.wide') === '1');
-  // The menu belongs to the frame around this page, so the page tells it through the document.
-  useEffect(() => {
-    document.documentElement.toggleAttribute('data-wide', wide);
-    localStorage.setItem('ak.wide', wide ? '1' : '0');
-    return () => document.documentElement.removeAttribute('data-wide');
-  }, [wide]);
   const tools = useApi<Tool[]>(`/workspaces/${ws.id}/tools`);
   const name = tools.data?.find((t) => t.slug === slug)?.name ?? 'Tool';
   const companyId = company?.id ?? null;
@@ -50,38 +42,8 @@ export default function ToolHost() {
     return () => stop.abort();
   }, [slug, ws.id, companyId]);
   return (
-    <div className="fixed inset-x-0 top-16 bottom-0 z-30 flex flex-col bg-canvas lg:top-0 lg:left-64 lg:in-data-wide:left-0">
+    <div data-fill className="flex flex-col bg-canvas">
       <h1 className="sr-only">{name}</h1>
-      <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 border-b border-hairline bg-canvas px-4 md:px-6">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex items-center gap-1 text-sm">
-            <li>
-              <Link
-                href="/tools"
-                className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
-              >
-                My Tools
-              </Link>
-            </li>
-            <li aria-hidden>
-              <ChevronRight size={15} className="text-muted" />
-            </li>
-            <li aria-current="page" className="text-ink">
-              {company?.name ?? ws.name}
-            </li>
-          </ol>
-        </nav>
-        <div className="hidden items-center gap-3 md:flex">
-          <p className="flex items-center gap-1.5 text-caption text-muted">
-            <ShieldCheck size={15} aria-hidden />
-            Runs in your browser. Statements are not sent to AccountsKit.
-          </p>
-          <Button size="sm" variant="tertiary" className="max-lg:hidden" onClick={() => setWide(!wide)}>
-            {wide ? <PanelLeftOpen size={16} aria-hidden /> : <PanelLeftClose size={16} aria-hidden />}
-            {wide ? 'Show menu' : 'Hide menu'}
-          </Button>
-        </div>
-      </div>
       {state.error ? (
         <div className="mx-auto w-full max-w-lg space-y-4 p-6">
           <Alert tone="danger" title="This tool cannot be opened">
@@ -92,11 +54,11 @@ export default function ToolHost() {
           </ButtonLink>
         </div>
       ) : (
-        <div className="relative flex-1">
+        <div className="relative min-h-0 flex-1">
           {!ready && (
             <div
               role="status"
-              className="absolute inset-0 grid place-items-center bg-canvas text-sm text-muted"
+              className="absolute inset-0 grid place-content-center justify-items-center gap-3 bg-canvas px-6 text-center text-sm text-muted"
             >
               <span className="flex items-center gap-2.5">
                 <LoaderCircle size={20} className="ak-spin text-primary" aria-hidden />
@@ -118,6 +80,10 @@ export default function ToolHost() {
           )}
         </div>
       )}
+      <p className="flex min-h-7 shrink-0 items-center gap-1.5 border-t border-hairline bg-surface px-4 text-caption text-muted">
+        <ShieldCheck size={14} className="shrink-0" aria-hidden />
+        Runs in your browser. Statements are not sent to AccountsKit.
+      </p>
     </div>
   );
 }

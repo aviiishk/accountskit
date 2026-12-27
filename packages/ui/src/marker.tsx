@@ -56,12 +56,12 @@ export function Segmented<T extends string>({
   const id = useId();
   const place = usePlace();
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full bg-surface-sunken p-1">
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-sm bg-surface-sunken p-1">
       {options.map(([key, text]) => (
         <label
           key={key}
           className={cx(
-            'relative inline-flex min-h-9 cursor-pointer items-center rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary max-md:min-h-11',
+            'relative inline-flex min-h-7 cursor-pointer items-center rounded-[6px] px-3 text-[13px] font-semibold transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary max-md:min-h-11',
             key === value ? 'text-ink' : 'text-body hover:text-ink',
           )}
         >
@@ -73,7 +73,7 @@ export function Segmented<T extends string>({
             className="sr-only"
           />
           {key === value && (
-            <Marker place={place} className="rounded-full border border-hairline bg-canvas shadow-card" />
+            <Marker place={place} className="rounded-[6px] border border-hairline bg-canvas shadow-card" />
           )}
           <span className="relative">{text}</span>
         </label>

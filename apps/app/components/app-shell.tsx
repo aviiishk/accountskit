@@ -4,7 +4,6 @@ import {
   Blocks,
   BookOpen,
   Building2,
-  ChevronRight,
   CreditCard,
   FileText,
   History,
@@ -15,15 +14,19 @@ import {
   Settings,
   Users,
 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { Fragment, useCallback, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { Fragment, useCallback, useRef, useState, type ReactNode } from 'react';
 import { useApi } from '@accountskit/auth/client';
 import { CUSTOMER_ROLES, type Tool } from '@accountskit/contracts';
 import {
   Alert,
   CommandButton,
+  Crumbs,
+  cx,
   DemoBadge,
   ICON_BUTTON,
+  Initials,
   Logo,
   Shell,
   type NavGroup,
@@ -39,7 +42,9 @@ function Switcher({
   value,
   onChange,
   options,
+  folded,
 }: {
+  folded: boolean;
   label: string;
   icon: typeof Layers;
   value: string;
@@ -51,17 +56,25 @@ function Switcher({
       <Icon
         size={17}
         strokeWidth={1.75}
-        className="pointer-events-none absolute left-3 text-muted"
+        className={cx(
+          'pointer-events-none absolute text-muted',
+          folded ? 'left-1/2 -translate-x-1/2' : 'left-3',
+        )}
         aria-hidden
       />
       <select
         aria-label={label}
+        title={folded ? options.find((o) => o.id === value)?.name : undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="ak-select h-11 w-full truncate bg-transparent pr-9 pl-10 text-sm font-semibold text-ink -outline-offset-2 hover:bg-surface"
+        className={cx(
+          'h-11 w-full truncate rounded-[7px] text-sm font-semibold text-ink -outline-offset-2 hover:bg-surface lg:h-9',
+          // Folded, only the sign is left to press; the names are in the list that opens.
+          folded ? 'appearance-none bg-transparent text-transparent' : 'ak-select bg-transparent pr-9 pl-9',
+        )}
       >
         {options.map((o) => (
-          <option key={o.id} value={o.id}>
+          <option key={o.id} value={o.id} className="bg-canvas text-ink">
             {o.name}
           </option>
         ))}
@@ -70,12 +83,68 @@ function Switcher({
   );
 }
 
+/** Who is signed in, and the ways out. On a phone the same stands at the foot of the menu. */
+function AccountMenu() {
+  const { me, ws } = useWorkspace();
+  const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const row =
+    'flex h-10 w-full items-center gap-3 rounded-[6px] px-3 text-sm text-body transition-colors duration-150 -outline-offset-2 hover:bg-surface-sunken';
+  const name = me.user.fullName ?? me.user.email;
+  const close = () => box.current?.hidePopover();
+  return (
+    <>
+      <button type="button" popoverTarget="account" className="ml-1 rounded-full max-lg:hidden">
+        <Initials name={name} />
+        <span className="sr-only">Your account, {name}</span>
+      </button>
+      <div
+        ref={box}
+        id="account"
+        popover="auto"
+        role="dialog"
+        aria-label="Your account"
+        onToggle={(e) => setOpen(e.newState === 'open')}
+        className="ak-popover fixed top-[52px] right-4 w-64 origin-top-right rounded-md bg-canvas text-body shadow-pop md:right-6"
+      >
+        {open && (
+          <>
+            <div className="border-b border-hairline px-4 py-3">
+              <p className="truncate text-sm font-semibold text-ink">{name}</p>
+              {me.user.fullName && <p className="truncate text-caption text-muted">{me.user.email}</p>}
+              <p className="mt-1 truncate text-caption text-muted">
+                {CUSTOMER_ROLES[ws.role].name} in {ws.name}
+              </p>
+            </div>
+            <div className="p-1.5">
+              <Link href="/settings" onClick={close} className={row}>
+                <Settings size={17} strokeWidth={1.75} className="text-muted" aria-hidden /> Settings
+              </Link>
+              <Link href="/workspaces" onClick={close} className={row}>
+                <Layers size={17} strokeWidth={1.75} className="text-muted" aria-hidden /> Workspaces
+              </Link>
+              <button type="button" onClick={() => void signOut()} className={row}>
+                <LogOut size={17} strokeWidth={1.75} className="text-muted" aria-hidden /> Sign out
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
 function Frame({ children }: { children: ReactNode }) {
   const { me, ws, company, can, selectWorkspace, selectCompany } = useWorkspace();
   const router = useRouter();
   const [searching, setSearching] = useState(false);
   const search = useCallback(() => setSearching(true), []);
-  const tools = useApi<Tool[]>(searching && can('tools.read') ? `/workspaces/${ws.id}/tools` : null);
+  const path = usePathname();
+  const [, area = '', slug] = path.split('/');
+  const inTool = area === 'tools' && slug;
+  const tools = useApi<Tool[]>(
+    (searching || inTool) && can('tools.read') ? `/workspaces/${ws.id}/tools` : null,
+  );
   const show = (ok: boolean, item: NavItem) => (ok ? [item] : []);
   const groups: NavGroup[] = [
     {
@@ -97,7 +166,8 @@ function Frame({ children }: { children: ReactNode }) {
       ],
     },
     {
-      title: 'You',
+      title: 'Account',
+      own: true,
       items: [
         { href: '/settings', label: 'Settings', icon: Settings },
         { href: '/help', label: 'Help', icon: BookOpen },
@@ -105,25 +175,27 @@ function Frame({ children }: { children: ReactNode }) {
     },
   ];
   const active = ws.companies.filter((c) => c.status === 'active');
+  /** What the page shows belongs to one company. The other pages are about the workspace or the person. */
+  const ofCompany = area === '' || area === 'tools';
   const pages = [
     ...groups.flatMap((g) => g.items),
     { href: '/notifications', label: 'Notifications', icon: Bell },
+  ];
+  const page = pages.find((p) => p.href === `/${area}`);
+  const trail = [
+    { label: ws.name, minor: true },
+    ...(ofCompany && company ? [{ label: company.name, inSide: true }] : []),
+    ...(page ? [{ label: page.label, href: page.href }] : []),
+    ...(inTool
+      ? [{ label: tools.data?.find((t) => t.slug === slug)?.name ?? 'Tool', href: `/tools/${slug}` }]
+      : []),
   ];
   return (
     <Shell
       brand={<Logo />}
       groups={groups}
-      place={
-        <p className="flex min-w-0 items-center gap-1">
-          <span className="truncate">{ws.name}</span>
-          {company && (
-            <>
-              <ChevronRight size={15} className="shrink-0" aria-hidden />
-              <span className="truncate font-semibold text-ink">{company.name}</span>
-            </>
-          )}
-        </p>
-      }
+      place={<Crumbs items={trail} />}
+      trail={trail.length > 2 && <Crumbs items={trail} />}
       bar={
         <>
           <DemoBadge email={me.user.email} role={CUSTOMER_ROLES[ws.role].name} />
@@ -174,11 +246,13 @@ function Frame({ children }: { children: ReactNode }) {
             ]}
           />
           <NotificationBell />
+          <AccountMenu />
         </>
       }
-      context={
+      context={(folded) => (
         <div className="divide-y divide-hairline overflow-hidden rounded-sm border border-hairline">
           <Switcher
+            folded={folded}
             label="Workspace"
             icon={Layers}
             value={ws.id}
@@ -187,6 +261,7 @@ function Frame({ children }: { children: ReactNode }) {
           />
           {company && (
             <Switcher
+              folded={folded}
               label="Company"
               icon={Building2}
               value={company.id}
@@ -195,24 +270,31 @@ function Frame({ children }: { children: ReactNode }) {
             />
           )}
         </div>
-      }
-      footer={
-        <div className="flex items-center gap-2 pl-2">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-ink">{me.user.fullName ?? me.user.email}</p>
-            <p className="truncate text-caption text-muted">{CUSTOMER_ROLES[ws.role].name}</p>
-          </div>
+      )}
+      footer={(folded) => (
+        <div className={cx('flex items-center gap-2.5', folded ? 'justify-center' : 'pl-1')}>
+          {!folded && (
+            <>
+              <Initials name={me.user.fullName ?? me.user.email} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm leading-5 font-semibold text-ink">
+                  {me.user.fullName ?? me.user.email}
+                </p>
+                <p className="truncate text-caption text-muted">{CUSTOMER_ROLES[ws.role].name}</p>
+              </div>
+            </>
+          )}
           <button
             type="button"
             onClick={signOut}
             aria-label="Sign out"
             title="Sign out"
-            className={ICON_BUTTON}
+            className={cx(ICON_BUTTON, 'lg:size-9!')}
           >
-            <LogOut size={19} aria-hidden />
+            <LogOut size={18} strokeWidth={1.75} aria-hidden />
           </button>
         </div>
-      }
+      )}
     >
       {ws.status === 'suspended' && (
         <div className="mb-6">

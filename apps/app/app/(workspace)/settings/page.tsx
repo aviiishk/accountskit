@@ -6,7 +6,6 @@ import { api, authAction, useApi, useForm } from '@accountskit/auth/client';
 import {
   Alert,
   Button,
-  Card,
   CodeForm,
   Confirm,
   Dialog,
@@ -14,6 +13,8 @@ import {
   MfaSetup,
   PageHeader,
   PasswordInput,
+  Row,
+  Rows,
   Status,
   Switch,
   useToast,
@@ -50,9 +51,8 @@ export default function Settings() {
         title="Settings"
         description="Your own account. These settings follow you to every workspace."
       />
-      <div className="max-w-2xl space-y-5">
-        <Card>
-          <h2 className="mb-4 text-md font-semibold">Profile</h2>
+      <Rows>
+        <Row title="Profile" note="Your name, as the other members of your workspaces see it.">
           <form method="post" onSubmit={profile.onSubmit} className="space-y-5">
             {profile.message && <Alert tone="danger">{profile.message}</Alert>}
             <Input
@@ -68,13 +68,10 @@ export default function Settings() {
               Save
             </Button>
           </form>
-        </Card>
-        <Card>
+        </Row>
+        <Row title="Sign-in email" note="A new address counts once both mailboxes have confirmed it.">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-md font-semibold">Sign-in email</h2>
-              <p className="mt-1 text-sm break-words text-muted">{me.user.email}</p>
-            </div>
+            <p className="min-w-0 text-sm font-semibold break-words text-ink">{me.user.email}</p>
             {!changing && (
               <Button size="sm" variant="secondary" onClick={() => setChanging(true)}>
                 Change email
@@ -118,15 +115,9 @@ export default function Settings() {
               </div>
             </form>
           )}
-        </Card>
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-md font-semibold">Two-step verification</h2>
-              <p className="mt-1 text-sm text-muted">
-                Ask for a code from an authenticator app at every sign-in.
-              </p>
-            </div>
+        </Row>
+        <Row title="Two-step verification" note="Ask for a code from an authenticator app at every sign-in.">
+          <div className="flex min-h-9 flex-wrap items-center gap-3">
             {factors.data &&
               (factors.data.factorId ? (
                 <div className="flex items-center gap-2">
@@ -157,9 +148,8 @@ export default function Settings() {
               />
             </div>
           )}
-        </Card>
-        <Card>
-          <h2 className="mb-4 text-md font-semibold">Password</h2>
+        </Row>
+        <Row title="Password" note="Changing it signs out your other devices.">
           <form method="post" onSubmit={password.onSubmit} className="space-y-5">
             {password.message && <Alert tone="danger">{password.message}</Alert>}
             <input
@@ -196,19 +186,15 @@ export default function Settings() {
               </Button>
             </div>
           </form>
-        </Card>
-        <Card>
-          <h2 className="text-md font-semibold">Notifications</h2>
-          <p className="mt-1 mb-2 text-sm text-muted">
-            Shown inside AccountsKit. Security notices always arrive.
-          </p>
+        </Row>
+        <Row title="Notifications" note="Shown inside AccountsKit. Security notices always arrive.">
           {prefs.error && <p className="text-sm text-[#b91c1c]">{prefs.error.message}</p>}
           <ul>
             {prefs.data &&
               Object.entries(NOTIFICATION_TYPES).map(([type, label]) => (
                 <li
                   key={type}
-                  className="flex items-center justify-between gap-4 border-b border-hairline-soft py-1.5 text-sm last:border-0"
+                  className="flex items-center justify-between gap-4 border-b border-hairline-soft py-1.5 text-sm first:pt-0 last:border-0"
                 >
                   {label}
                   <Switch
@@ -226,8 +212,8 @@ export default function Settings() {
                 </li>
               ))}
           </ul>
-        </Card>
-      </div>
+        </Row>
+      </Rows>
       <Dialog
         open={turnOff}
         onClose={() => setTurnOff(false)}
