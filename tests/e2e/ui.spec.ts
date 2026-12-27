@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { newEmail, scriptSize, setUp, signUp, SITE } from './support.ts';
+import { newEmail, openTool, scriptSize, setUp, signUp, SITE } from './support.ts';
 
 /** How visible the faintest part marked for a scroll effect is. */
 const faintest = (page: Page) =>
@@ -156,9 +156,7 @@ test('the menu folds, table heads stay in sight, and Statement to Tally has one 
 
   // The tool: on a desk the rows scroll, on a phone the export opens over them.
   await page.setViewportSize({ width: 1360, height: 860 });
-  await page.goto('/tools/statement-to-tally');
-  const tool = page.frameLocator('iframe');
-  await expect(page.getByText('Opening the tool')).toHaveCount(0);
+  const tool = await openTool(page);
   await tool.locator('#file').setInputFiles('statement-to-tally/tests/synthetic/icici-like.pdf');
   await expect(tool.locator('#balBadge')).toContainText('Balanced', { timeout: 30_000 });
   await expect(tool.locator('#dlLedgers')).toBeVisible();
@@ -172,6 +170,19 @@ test('the menu folds, table heads stay in sight, and Statement to Tally has one 
     (await still()).every((n) => n <= 0),
     'neither the page nor the frame scrolls',
   ).toBe(true);
+  // A long statement: small turns of the wheel are small steps, and the rows are there after a click in one of them.
+  await tool.getByRole('button', { name: 'New statement' }).click();
+  await tool.locator('#file').setInputFiles('statement-to-tally/tests/synthetic/perf-60-pages.pdf');
+  await expect(tool.locator('#balBadge')).toContainText('3000 of 3000', { timeout: 30_000 });
+  const rows = tool.locator('#tablebox');
+  const top = () => rows.evaluate((e) => Math.round(e.scrollTop));
+  await tool.locator('#tb .pick').nth(2).check();
+  await rows.hover();
+  for (let i = 1; i <= 30; i++) {
+    await page.mouse.wheel(0, 100);
+    await expect.poll(top).toBe(i * 100);
+  }
+  await expect(tool.locator('#tb tr[aria-rowindex="70"]')).toBeInViewport();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(tool.locator('#side')).toBeHidden();
   expect(

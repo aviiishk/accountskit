@@ -70,11 +70,14 @@ button.pri:disabled:hover{background:var(--blue)}
 /* inputs */
 input,select{min-height:36px;width:100%;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background-color:var(--card);font-size:14px;transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease}
 input::placeholder{color:var(--slate);opacity:1}
-input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:var(--ring)}
+input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+input[type=checkbox]:focus{box-shadow:var(--ring)}
 select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:32px;background-image:var(--chev);background-repeat:no-repeat;background-position:right 10px center;background-size:16px;text-overflow:ellipsis}
 select option{background:var(--card);color:var(--navy)}
 input[type=checkbox]{width:16px;height:16px;min-height:0;padding:0;margin:0;accent-color:var(--blue);cursor:pointer;flex:none}
-input[type=search]::-webkit-search-cancel-button{cursor:pointer}
+input[type=search]{padding-right:10px;text-overflow:ellipsis}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;width:16px;height:16px;margin-left:8px;cursor:pointer;background:var(--slate);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+input[type=search]::-webkit-search-cancel-button:hover{background:var(--navy)}
 @media(pointer:coarse){button{min-height:44px}input,select{min-height:44px;font-size:16px}input[type=checkbox]{width:20px;height:20px}}
 label{display:block;font-size:13px;font-weight:500;color:var(--slate-strong);margin-bottom:4px}
 .hint{font-size:13px;color:var(--slate);line-height:1.5}
@@ -163,7 +166,7 @@ body.reviewing:not(.mapping-open){
 #msg.err{position:relative;width:100%;text-align:left;color:var(--navy);background:var(--red-50);border:1px solid var(--red-line);border-radius:8px;padding:12px 12px 12px 40px;font-size:14px;overflow-wrap:anywhere}
 #msg.err::before{content:"";position:absolute;left:12px;top:13px;width:18px;height:18px;background:var(--red);-webkit-mask:var(--i-alert) center/contain no-repeat;mask:var(--i-alert) center/contain no-repeat}
 #msg.err::after{content:"Tip: download the statement again from net banking as a text PDF, or use its Excel/CSV version.";display:block;margin-top:8px;font-size:13px;color:var(--slate)}
-:root{--i-alert:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5M12 16.5v.01'/%3E%3C/svg%3E");
+:root{--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");--i-alert:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5M12 16.5v.01'/%3E%3C/svg%3E");
 --i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12.5l2.5 2.5L16 9.5'/%3E%3C/svg%3E")}
 #banks{display:flex;flex-wrap:wrap;gap:4px 14px;max-width:1072px;margin:0 auto;border-top:1px solid var(--line);padding:16px 0 32px}
 #banks b{margin-right:4px}
@@ -191,7 +194,7 @@ body.reviewing:not(.mapping-open) .layout{flex:1 1 0;min-height:0}
 .stat small{margin-right:6px}
 .stat strong{display:block;font-size:16px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
 .stat.rows{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;column-gap:8px}
-.stat.rows small{grid-column:1/-1}
+.stat.rows small{grid-column:1/-1;line-height:21px}
 .verdict{display:flex;flex-wrap:wrap;gap:4px;padding:0 16px}
 #check{position:relative;flex:none;font-size:13px;padding:7px 16px 7px 40px;background:var(--card);border-bottom:1px solid var(--line);color:var(--slate-strong)}
 #check:empty{display:none}
@@ -200,6 +203,11 @@ body.reviewing:not(.mapping-open) .layout{flex:1 1 0;min-height:0}
 #check.bad::before,#check.warn::before,#check.look::before{top:10px;background:currentColor;-webkit-mask-image:var(--i-alert);mask-image:var(--i-alert)}
 #check.bad{background:var(--red-50);border-color:var(--red-line);color:var(--red-text)}
 #check.warn,#check.look{background:var(--amber-50);border-color:var(--amber-line);color:var(--amber-text)}
+@media(min-width:1000px) and (max-width:1199px){
+  .figs{grid-template-columns:repeat(4,minmax(0,1.2fr)) minmax(0,1fr)}
+  .stat{padding-inline:12px}
+  .stat:first-child{padding-left:16px}
+}
 @media(max-width:999px){
   .summary{flex-wrap:wrap}
   .figs{flex-basis:100%;border-bottom:1px solid var(--line)}
@@ -214,14 +222,21 @@ body.reviewing:not(.mapping-open) .layout{flex:1 1 0;min-height:0}
 
 /* review: the table and the side panel */
 .layout{display:grid;grid-template-columns:minmax(0,1fr)}
-.main{display:flex;flex-direction:column;min-height:0;background:var(--card)}
+.main{display:flex;flex-direction:column;min-height:0;background:var(--card);container:main/inline-size}
 .toolbar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line)}
-#q{flex:1 1 220px;max-width:380px;padding-left:36px;background:var(--card) var(--i-search) no-repeat 11px center/17px}
-#filter{flex:0 1 210px;margin-right:auto}
+#q{flex:1 1 240px;max-width:380px;padding-left:36px;background:var(--card) var(--i-search) no-repeat 11px center/17px}
+#filter{flex:0 1 180px;margin-right:auto}
 .toolbar button{flex:none}
+/* where the row is short, the search keeps its room and two buttons show their icon only */
+@container main (max-width:790px){
+  #party,#undo{width:40px;padding:0}
+  #party span,#undo span{display:none}
+}
 #sideClose{border-color:transparent;padding:0;width:36px;flex:none}
 
-.tablebox{flex:1 1 0;min-height:160px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;container-type:inline-size}
+/* The rows on screen are swapped while the table scrolls. With scroll anchoring the browser "corrects" the position
+   after each swap, which causes the next swap, and one turn of the wheel runs through the whole statement. */
+.tablebox{flex:1 1 0;min-height:160px;overflow:auto;overflow-anchor:none;scroll-padding-top:36px;overscroll-behavior:contain;scrollbar-gutter:stable;container-type:inline-size}
 #grid{border-collapse:separate;border-spacing:0;width:100%;min-width:660px;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}
 #grid th{position:sticky;top:0;z-index:2;height:36px;background:var(--bg);text-align:left;font-size:12px;font-weight:600;color:var(--slate-strong);padding:0 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 #grid td{padding:0 8px;border-bottom:1px solid var(--line-2);vertical-align:middle;background:var(--card);transition:background-color .15s ease}
@@ -490,7 +505,7 @@ body.mapping-open #drop,body.mapping-open #banks,body.mapping-open #review{displ
 .map-cols{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .map-cols .mc{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--slate);width:130px}
 .map-cols .mc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--navy)}
-.map-lines{margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:560px;background:var(--card)}
+.map-lines{margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:min(560px,70dvh);background:var(--card)}
 .map-lines.pdf .canvas{position:relative;font:11px/18px var(--font);padding-bottom:4px}
 .map-lines.pdf.mono .canvas{font:11px/18px var(--mono)}
 .map-lines .band{position:absolute;top:0;bottom:0;background:var(--blue-50);border-left:1px solid var(--blue-line);border-right:1px solid var(--blue-line);pointer-events:none}
@@ -519,7 +534,7 @@ body.mapping-open #drop,body.mapping-open #banks,body.mapping-open #review{displ
 .score.green{background:var(--green-50);color:var(--green-text);border-color:var(--green-line)}
 .score.amber{background:var(--amber-50);color:var(--amber-text);border-color:var(--amber-line)}
 .score.red{background:var(--red-50);color:var(--red-text);border-color:var(--red-line)}
-.map-rows{overflow:auto;max-height:560px}
+.map-rows{overflow-x:auto}
 .map-rows table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
 .map-rows th{text-align:left;color:var(--slate);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
 .map-rows td{padding:4px 6px;border-bottom:1px solid var(--line-2);vertical-align:top}

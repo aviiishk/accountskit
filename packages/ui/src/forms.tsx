@@ -195,7 +195,9 @@ export function SearchBar({
         placeholder={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-(--field) w-full rounded-sm border border-hairline bg-canvas pr-11 pl-10 text-(length:--field-text) text-ink transition-colors duration-150 hover:border-muted-soft focus:border-primary"
+        autoComplete="off"
+        spellCheck={false}
+        className="h-(--field) w-full text-ellipsis rounded-sm border border-hairline bg-canvas pr-11 pl-10 text-(length:--field-text) text-ink transition-colors duration-150 hover:border-muted-soft focus:border-primary"
       />
       {value && (
         <button

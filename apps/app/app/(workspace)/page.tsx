@@ -379,7 +379,7 @@ export default function Home() {
                 />
               )}
             </StatStrip>
-            <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="grid items-stretch gap-4 has-[details[open]]:items-start xl:grid-cols-[minmax(0,1fr)_340px]">
               {tools.data && (
                 <div className="flex min-w-0 xl:order-last [&>*]:flex-1">
                   <QuickStart tools={tools.data} usable={usable} />

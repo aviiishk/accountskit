@@ -64,7 +64,9 @@ export default function CommandPalette({
               >
                 <Search size={18} className="shrink-0 text-muted" aria-hidden />
                 <Input
-                  placeholder="Search pages, tools and companies"
+                  placeholder="Search or jump to"
+                  spellCheck={false}
+                  autoComplete="off"
                   className="h-full min-w-0 flex-1 bg-transparent text-base text-ink shadow-none! outline-none! [&::-webkit-search-cancel-button]:hidden"
                 />
                 <kbd className="rounded-[6px] border border-hairline px-1.5 py-0.5 font-sans text-caption text-muted">

@@ -735,7 +735,27 @@ function pads() {
   $('padTop').firstElementChild.style.height = (start * VIEW.rh) + 'px';
   $('padBot').firstElementChild.style.height = ((rows.length - end) * VIEW.rh) + 'px';
 }
-// redraw the window when the view nears its edge (not while a cell in it is being edited)
+// Moves the window to where the view is now. Rows that stay in it are not touched, so a cell keeps its focus and an
+// edit goes on while the grid scrolls. A cell that scrolls out of the window is left first, which saves its edit.
+function moveWindow() {
+  let [s, e] = windowOf(VIEW.rows.length);
+  if (s === VIEW.start && e === VIEW.end) return;
+  const tb = $('tb'), cell = tb.contains(document.activeElement) ? document.activeElement : null;
+  if (cell) {
+    const i = +cell.closest('tr').getAttribute('aria-rowindex') - 2;
+    if (i < s || i >= e) { cell.blur(); [s, e] = windowOf(VIEW.rows.length); }
+  }
+  const { rows, start, end } = VIEW, html = (a, b) => rows.slice(a, b).map((r, k) => rowHtml(r, a + k)).join('');
+  if (s >= end || e <= start) tb.innerHTML = html(s, e);
+  else {
+    for (let i = start; i < s; i++) tb.firstElementChild.remove();
+    for (let i = end; i > e; i--) tb.lastElementChild.remove();
+    if (s < start) tb.insertAdjacentHTML('afterbegin', html(s, start));
+    if (e > end) tb.insertAdjacentHTML('beforeend', html(end, e));
+  }
+  VIEW.start = s; VIEW.end = e;
+  pads();
+}
 let scrollQueued = false;
 $('tablebox').addEventListener('scroll', () => {
   if (scrollQueued || VIEW.rows.length <= VIRTUAL) return;
@@ -743,16 +763,9 @@ $('tablebox').addEventListener('scroll', () => {
   requestAnimationFrame(() => {
     scrollQueued = false;
     VIEW.top = $('tablebox').scrollTop;
-    if ($('tb').contains(document.activeElement)) return;
-    const [s, e] = windowOf(VIEW.rows.length);
-    if (s !== VIEW.start || e !== VIEW.end) renderRows();
+    moveWindow();
   });
 });
-$('tb').addEventListener('focusout', () => setTimeout(() => {
-  if (VIEW.rows.length <= VIRTUAL || $('tb').contains(document.activeElement)) return;
-  const [s, e] = windowOf(VIEW.rows.length);
-  if (s !== VIEW.start || e !== VIEW.end) renderRows();
-}));
 // Focus a cell of a row (drawing the row first when it is outside the window).
 const CELLS = ['pick', 'nar-in', 'led', 'vt'];
 function focusCell(id, cls) {

@@ -190,25 +190,30 @@ export default function Settings() {
         <Row title="Notifications" note="Shown inside AccountsKit. Security notices always arrive.">
           {prefs.error && <p className="text-sm text-[#b91c1c]">{prefs.error.message}</p>}
           <ul>
-            {prefs.data &&
+            {!prefs.error &&
               Object.entries(NOTIFICATION_TYPES).map(([type, label]) => (
                 <li
                   key={type}
                   className="flex items-center justify-between gap-4 border-b border-hairline-soft py-1.5 text-sm first:pt-0 last:border-0"
                 >
                   {label}
-                  <Switch
-                    label={label}
-                    checked={prefs.data![type] ?? true}
-                    onChange={async (inApp) => {
-                      try {
-                        await api('PUT', '/notifications/preferences', { type, inApp });
-                        await prefs.mutate();
-                      } catch (e) {
-                        toast((e as Error).message);
-                      }
-                    }}
-                  />
+                  {/* The row is there before its switch, so the page does not grow while it is scrolled. */}
+                  <span className="h-11 w-14 shrink-0">
+                    {prefs.data && (
+                      <Switch
+                        label={label}
+                        checked={prefs.data[type] ?? true}
+                        onChange={async (inApp) => {
+                          try {
+                            await api('PUT', '/notifications/preferences', { type, inApp });
+                            await prefs.mutate();
+                          } catch (e) {
+                            toast((e as Error).message);
+                          }
+                        }}
+                      />
+                    )}
+                  </span>
                 </li>
               ))}
           </ul>

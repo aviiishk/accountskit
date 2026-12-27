@@ -182,10 +182,44 @@ module.exports = async function run() {
       await page.type('#q', 'UPI'); await sleep(50);
       t.ok(`search over 3,000 rows redraws quickly (${Date.now() - t0} ms)`, Date.now() - t0 < 1500);
       await page.$eval('#q', e => { e.value = ''; e.dispatchEvent(new Event('input')); });
+      // one turn of the wheel is one small step, also where the rows on screen are swapped
+      const top = () => page.$eval('#tablebox', e => Math.round(e.scrollTop));
+      const inView = () => page.evaluate(() => { const b = document.getElementById('tablebox').getBoundingClientRect(); let y = b.top + 40, n = 0; for (; y < b.bottom - 4; y += 20) if (document.elementFromPoint(b.left + 300, y).closest('#tb tr')) n++; return n / Math.floor((b.height - 44) / 20 + 1); });
+      const wheel = async (by, times) => {
+        const from = await top(); let last = from, longest = 0;
+        for (let i = 0; i < times; i++) { await page.mouse.wheel({ deltaY: by }); await sleep(30); const y = await top(); longest = Math.max(longest, Math.abs(y - last)); last = y; }
+        for (let i = 0, same = 0; i < 40 && same < 5; i++) { await sleep(20); const y = await top(); longest = Math.max(longest, Math.abs(y - last)); same = y === last ? same + 1 : 0; last = y; }
+        return { moved: last - from, longest };
+      };
+      const over = async () => { const b = await (await page.$('#tablebox')).boundingBox(); await page.mouse.move(b.x + 250, b.y + b.height / 2); };
+      await over();
+      const down = await wheel(100, 40), up = await wheel(-30, 40);
+      t.ok(`wheel: 40 steps down move 4,000 px, none jumps (${down.moved}, longest ${down.longest})`, down.moved === 4000 && down.longest <= 400);
+      t.ok(`wheel: 40 small steps up move 1,200 px (${up.moved}, longest ${up.longest})`, up.moved === -1200 && up.longest <= 120);
+      // a ticked row or an open edit does not stop the rows from being drawn
+      const cell = c => page.evaluateHandle(c => { const b = document.getElementById('tablebox').getBoundingClientRect(); return document.elementFromPoint(b.left + 300, b.top + b.height / 2).closest('tr').querySelector(c); }, c);
+      await (await cell('.pick')).click(); await over();
+      const ticked = await wheel(100, 30);
+      t.ok(`a ticked row, then the wheel: the rows are there (${ticked.moved} px)`, ticked.moved === 3000 && (await inView()) === 1);
+      const led = await cell('.led'); const id = await led.evaluate(e => e.closest('tr').dataset.id);
+      await led.click({ clickCount: 3 }); await page.keyboard.type('Half typed'); await over(); await wheel(100, 6);
+      t.ok('an edit goes on while the rows scroll', await page.evaluate(id => document.activeElement.value === 'Half typed' && document.activeElement.closest('tr').dataset.id === id, id) && (await inView()) === 1);
+      await wheel(100, 25);
+      const filled = await inView();
+      const find = v => page.$eval('#q', (e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }, v);
+      await find('Half typed');
+      t.ok('scrolled far away, the edit is saved and the rows are there', filled === 1 && await page.evaluate(id => document.querySelector(`#tb tr[data-id="${id}"] .led`)?.value, id) === 'Half typed');
+      await find('');
+      await page.click('#bulkClear'); await page.$eval('#tablebox', e => { e.scrollTop = 6000; }); await sleep(200);
+      await (await cell('.pick')).focus(); for (let i = 0; i < 25; i++) await page.keyboard.press('ArrowUp'); await sleep(100);
+      t.ok('↑ 25 times: the row is not under the head', await page.evaluate(() => document.activeElement.closest('tr').getBoundingClientRect().top >= document.querySelector('#grid th').getBoundingClientRect().bottom - 1));
       // the cards of a phone have another height: the spacers must follow it
       await page.setViewport({ width: 390, height: 800 }); await sleep(300);
       await page.$eval('#tablebox', e => { e.scrollTop = e.scrollHeight; }); await sleep(400);
       t.ok('phone: scrolled to the end, the last row is drawn and in view', await page.evaluate(n => { const r = document.querySelector(`#tb tr[aria-rowindex="${n + 1}"]`), b = document.getElementById('tablebox').getBoundingClientRect(); return !!r && Math.abs(r.getBoundingClientRect().bottom - b.bottom) < 4; }, n));
+      await page.$eval('#tablebox', e => { e.scrollTop = 0; }); await over();
+      const cards = await wheel(100, 40);
+      t.ok(`phone: 40 steps move 4,000 px (${cards.moved}, longest ${cards.longest})`, cards.moved === 4000 && cards.longest <= 400 && (await inView()) > 0.9);
       await page.setViewport({ width: 1440, height: 1000 }); await sleep(300);
       // the keyboard reaches a row outside the drawn window
       await page.$eval('#tablebox', e => { e.scrollTop = 0; });

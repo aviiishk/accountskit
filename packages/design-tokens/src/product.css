@@ -42,6 +42,11 @@
   html {
     scrollbar-gutter: stable;
   }
+  /* One line around the field that is typed in, on its border. A gap and a halo would be three. */
+  :is(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea):focus-visible {
+    outline-offset: -1px;
+    box-shadow: none;
+  }
 }
 /* A finger needs 44 px, and iOS zooms into a field whose text is under 16 px. */
 @media (pointer: coarse), (max-width: 767px) {

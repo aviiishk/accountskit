@@ -387,7 +387,7 @@ export function CommandButton({
         className="flex size-11 items-center justify-center gap-2.5 rounded-sm text-sm text-muted transition-colors duration-150 hover:bg-surface-sunken md:h-9 md:w-60 md:justify-start md:border md:border-hairline md:bg-surface md:px-3 md:hover:border-muted-soft md:hover:bg-canvas"
       >
         <Search size={17} className="max-md:size-5 max-md:text-body" aria-hidden />
-        <span className="flex-1 text-left max-md:sr-only">Search or jump to</span>
+        <span className="flex-1 truncate text-left max-md:sr-only">Search or jump to</span>
         <kbd className="rounded-[4px] border border-hairline bg-canvas px-1.5 py-0.5 font-sans text-caption max-md:hidden">
           Ctrl K
         </kbd>

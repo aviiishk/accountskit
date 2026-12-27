@@ -68,7 +68,7 @@
   <div class="layout">
     <div class="main">
       <div class="toolbar">
-        <input id="q" type="search" placeholder="Search narration, ref or ledger" aria-label="Search rows">
+        <input id="q" type="search" spellcheck="false" autocomplete="off" placeholder="Search narration, ref or ledger" aria-label="Search rows">
         <select id="filter" aria-label="Show">
           <option value="all">All rows</option><option value="map">Mapped</option><option value="sus">Unmapped</option>
           <option value="mis">Balance mismatches</option><option value="dr">Withdrawals</option><option value="cr">Deposits</option><option value="skip">Skipped</option>
@@ -140,7 +140,7 @@
         <div class="pane" role="tabpanel" id="ledgerPanel" aria-labelledby="tab-ledgers" hidden>
           <p class="hint">Ticked ledgers are created in Tally under their group. Untick one that already exists. Rows with no name in the narration stay in Suspense.</p>
           <select id="groupAll" aria-label="Move all party ledgers to a group"></select>
-          <input id="ledSearch" type="search" placeholder="Find a ledger" aria-label="Find a ledger" hidden>
+          <input id="ledSearch" type="search" spellcheck="false" autocomplete="off" placeholder="Find a ledger" aria-label="Find a ledger" hidden>
           <div class="ledgers" id="ledgers"></div>
           <div class="others">
             <h3>Party names</h3>

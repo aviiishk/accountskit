@@ -72,14 +72,14 @@ export function BarTrend({
             <span className="group-open:hidden">Show the numbers</span>
             <span className="hidden group-open:inline">Hide the numbers</span>
           </summary>
+          {/* As long as it is: a list that scrolls inside the page would catch the wheel. */}
           <div
-            tabIndex={0}
             role="region"
             aria-label={`${name}, as a table`}
-            className="mt-1 max-h-56 overflow-y-auto rounded-sm border border-hairline"
+            className="mt-1 overflow-hidden rounded-sm border border-hairline"
           >
             <table className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-surface text-caption text-muted">
+              <thead className="bg-surface text-caption text-muted">
                 <tr>
                   <th scope="col" className="px-4 py-2 font-bold">
                     Period
