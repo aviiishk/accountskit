@@ -185,6 +185,132 @@ export const ledgerCleanup = z
     'A ledger is in the list twice.',
   );
 
+const partySide = z.strictObject({
+  source: text(200),
+  opening: z.int().min(-LIMIT).max(LIMIT),
+  /** The balance that the file itself names, without a side. */
+  closing: z.int().min(-LIMIT).max(LIMIT).nullable(),
+  entries: z
+    .array(
+      z.strictObject({
+        date: z.iso.date(),
+        text: text(300),
+        ref: text(60),
+        /** Above zero: the party owes us more. */
+        amount: z
+          .int()
+          .min(-BANK_LIMIT)
+          .max(BANK_LIMIT)
+          .refine((n) => n !== 0),
+      }),
+    )
+    .max(5_000),
+});
+export const partyReconciliation = z
+  .strictObject({
+    party: text(120).min(1),
+    from: z.iso.date(),
+    to: z.iso.date(),
+    days: z.int().min(0).max(60),
+    tolerance: z.int().min(0).max(100_00),
+    ours: partySide,
+    theirs: partySide,
+    groups: z
+      .array(z.strictObject({ ours: z.array(key).min(1).max(100), theirs: z.array(key).min(1).max(100) }))
+      .max(5_000),
+    rejected: pairs,
+    notes: z.record(
+      key,
+      z.strictObject({
+        action: z.enum(['enter', 'correct', 'ask', 'send', 'wait', 'settled']).nullable(),
+        text: text(500),
+      }),
+    ),
+  })
+  .refine((d) => d.from <= d.to, 'The first day comes after the last day.');
+
+const fileRow = z.int().min(1).max(2_000_000);
+export const duplicateInvoices = z
+  .strictObject({
+    source: text(200),
+    side: z.enum(['purchase', 'sales']),
+    /** Equal amounts on different days are looked at up to this distance. */
+    days: z.int().min(0).max(31),
+    docs: z
+      .array(
+        z.strictObject({
+          row: fileRow,
+          name: text(200),
+          gstin: text(20),
+          number: text(60),
+          date: day,
+          total: z.int().min(-LIMIT).max(LIMIT),
+        }),
+      )
+      .min(1)
+      .max(10_000),
+    choices: z.record(key, z.strictObject({ do: z.enum(['duplicate', 'separate']), text: text(500) })),
+  })
+  .refine((d) => new Set(d.docs.map((x) => x.row)).size === d.docs.length, 'A row is in the list twice.');
+
+export const trialBalance = z
+  .strictObject({
+    source: text(200),
+    asOf: z.iso.date(),
+    lines: z
+      .array(
+        z.strictObject({
+          name: text(200).min(1),
+          group: text(120),
+          main: text(40),
+          opening: balance,
+          closing: balance,
+        }),
+      )
+      .min(1)
+      .max(10_000),
+    notes: z.record(
+      z.string().min(1).max(220),
+      z.strictObject({ action: z.enum(['explained', 'correct', 'ask']).nullable(), text: text(500) }),
+    ),
+  })
+  .refine(
+    (d) => new Set(d.lines.map((l) => l.name.toLowerCase())).size === d.lines.length,
+    'A ledger is in the list twice.',
+  );
+
+const registerDoc = z.strictObject({
+  row: fileRow,
+  date: day,
+  name: text(200),
+  gstin: text(20),
+  number: text(60),
+  note: z.boolean(),
+  taxable: amount,
+  igst: amount,
+  cgst: amount,
+  sgst: amount,
+  cess: amount,
+  total: amount.nullable(),
+});
+export const registerAnalyzer = z
+  .strictObject({
+    source: text(200),
+    side: z.enum(['sales', 'purchase']),
+    /** Our own GSTIN. Without it nobody can say which kind of tax is right. */
+    gstin: z.string().length(15).or(z.literal('')),
+    from: z.iso.date(),
+    to: z.iso.date(),
+    tolerance: z.int().min(0).max(100_00),
+    docs: z.array(registerDoc).min(1).max(10_000),
+    /** Corrected values, by line. The values of the file stay in `docs`. */
+    fixes: z.record(key, registerDoc.omit({ row: true, note: true }).partial()),
+    /** Lines that stay as they are, with the reason. */
+    accepted: z.record(key, text(500)),
+  })
+  .refine((d) => d.from <= d.to, 'The first day comes after the last day.')
+  .refine((d) => new Set(d.docs.map((x) => x.row)).size === d.docs.length, 'A row is in the list twice.');
+
 const title = text(120).min(1);
 /** What each tool keeps in a working paper. A new assistant tool is one more line. */
 export const WORKPAPER_DATA = {
@@ -192,6 +318,10 @@ export const WORKPAPER_DATA = {
   'bank-reconciliation': bankReconciliation,
   'tds-assistant': tdsAssistant,
   'ledger-cleanup': ledgerCleanup,
+  'party-reconciliation': partyReconciliation,
+  'duplicate-invoices': duplicateInvoices,
+  'trial-balance': trialBalance,
+  'register-analyzer': registerAnalyzer,
 } as const;
 export type WorkpaperTool = keyof typeof WORKPAPER_DATA;
 export const WORKPAPER_TOOLS = Object.keys(WORKPAPER_DATA) as [WorkpaperTool, ...WorkpaperTool[]];
@@ -202,6 +332,10 @@ export const createWorkpaper = z.discriminatedUnion('tool', [
   z.strictObject({ tool: z.literal('bank-reconciliation'), title, data: bankReconciliation }),
   z.strictObject({ tool: z.literal('tds-assistant'), title, data: tdsAssistant }),
   z.strictObject({ tool: z.literal('ledger-cleanup'), title, data: ledgerCleanup }),
+  z.strictObject({ tool: z.literal('party-reconciliation'), title, data: partyReconciliation }),
+  z.strictObject({ tool: z.literal('duplicate-invoices'), title, data: duplicateInvoices }),
+  z.strictObject({ tool: z.literal('trial-balance'), title, data: trialBalance }),
+  z.strictObject({ tool: z.literal('register-analyzer'), title, data: registerAnalyzer }),
 ]);
 export const updateWorkpaper = z.strictObject({
   version: z.int(),
@@ -210,7 +344,8 @@ export const updateWorkpaper = z.strictObject({
   data: z.record(z.string().max(40), z.unknown()).default({}),
 });
 export const workpaperVersion = z.strictObject({ version: z.int() });
-export const workpaperQuery = page.extend({ tool: z.enum(WORKPAPER_TOOLS) });
+/** Without a tool, the papers of all tools. */
+export const workpaperQuery = page.extend({ tool: z.enum(WORKPAPER_TOOLS).optional() });
 export const registerQuery = z.strictObject({
   from: z.iso.date(),
   to: z.iso.date(),
@@ -221,6 +356,7 @@ export const registerQuery = z.strictObject({
 export type WorkpaperStatus = 'open' | 'done';
 export interface WorkpaperItem {
   id: string;
+  tool: WorkpaperTool;
   title: string;
   status: WorkpaperStatus;
   summary: Record<string, number | string>;

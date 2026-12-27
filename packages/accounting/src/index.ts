@@ -10,3 +10,7 @@ export * from './gst-reconcile.ts';
 export * from './bank-reconcile.ts';
 export * from './tds.ts';
 export * from './ledgers.ts';
+export * from './party.ts';
+export * from './duplicates.ts';
+export * from './trial.ts';
+export * from './register.ts';

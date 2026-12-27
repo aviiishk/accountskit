@@ -2,7 +2,12 @@ import {
   bankCsv,
   bankStatement,
   bankStatementCsv,
+  checkRegister,
   checkTds,
+  cleanRegisterCsv,
+  duplicatesCsv,
+  duplicateTotals,
+  findDuplicates,
   gstCsv,
   gstSuppliersCsv,
   gstTotals,
@@ -11,14 +16,26 @@ import {
   ledgersAfterCsv,
   ledgerTotals,
   missingInBooksCsv,
+  partyBridge,
+  partyCsv,
+  partyStatementCsv,
   planLedgers,
   reconcileBank,
   reconcileGst,
+  reconcileParty,
+  registerChangesCsv,
+  registerFindingsCsv,
+  registerTotals,
+  reviewTrial,
   tdsMonthsCsv,
   tdsPayeesCsv,
   tdsPaymentsCsv,
   tdsTotals,
   taxYearName,
+  trialBalanceCsv,
+  trialFindingsCsv,
+  trialTotals,
+  withoutDuplicatesCsv,
   type GstDoc,
 } from '@accountskit/accounting';
 import { WORKPAPER_DATA } from '@accountskit/contracts';
@@ -48,6 +65,11 @@ interface Kind<T extends WorkpaperTool> {
   files(d: WorkpaperData[T], day: string): ExportFile[];
 }
 const CSV = 'text/csv;charset=utf-8';
+const csvFile = (name: string, day: string, content: string): ExportFile => ({
+  name: `${name}-${day}.csv`,
+  type: CSV,
+  content,
+});
 const KINDS: { [T in WorkpaperTool]: Kind<T> } = {
   'gst-reconciliation': {
     summary: (d) => {
@@ -127,6 +149,76 @@ const KINDS: { [T in WorkpaperTool]: Kind<T> } = {
       ];
     },
   },
+  'party-reconciliation': {
+    summary: (d) => {
+      const list = reconcileParty(d);
+      const b = partyBridge(d, list);
+      const matched = list.filter((r) => r.status === 'match').length;
+      return {
+        party: d.party,
+        from: d.from,
+        to: d.to,
+        ours: b.ours,
+        theirs: b.theirs,
+        difference: b.difference,
+        open: list.length - matched,
+      };
+    },
+    files: (d, day) => {
+      const list = reconcileParty(d);
+      return [
+        csvFile('party-reconciliation', day, partyStatementCsv(partyBridge(d, list), d.party, d.from, d.to)),
+        csvFile('party-entries', day, partyCsv(list, d.notes)),
+      ];
+    },
+  },
+  'duplicate-invoices': {
+    summary: (d) => ({
+      source: d.source,
+      side: d.side,
+      ...duplicateTotals(d.docs, findDuplicates(d.docs, d.days), d.choices),
+    }),
+    files: (d, day) => {
+      const list = findDuplicates(d.docs, d.days);
+      return [
+        csvFile('duplicate-invoices', day, duplicatesCsv(list, d.choices)),
+        csvFile('invoices-without-duplicates', day, withoutDuplicatesCsv(d.docs, list, d.choices)),
+      ];
+    },
+  },
+  'trial-balance': {
+    summary: (d) => {
+      const { ledgers, debit, credit, difference } = trialTotals(d.lines);
+      const open = reviewTrial(d.lines).filter((f) => !d.notes[f.key]?.action).length;
+      return { asOf: d.asOf, ledgers, debit, credit, difference, open };
+    },
+    files: (d, day) => [
+      csvFile('trial-balance-review', day, trialFindingsCsv(reviewTrial(d.lines), d.notes)),
+      csvFile('trial-balance-grouped', day, trialBalanceCsv(d.lines)),
+    ],
+  },
+  'register-analyzer': {
+    summary: (d) => {
+      const t = registerTotals(checkRegister(d));
+      return {
+        side: d.side,
+        from: d.from,
+        to: d.to,
+        invoices: t.all.count,
+        taxable: t.all.taxable,
+        open: t.open,
+        corrected: t.corrected,
+      };
+    },
+    files: (d, day) => {
+      const list = checkRegister(d);
+      return [
+        csvFile(`${d.side}-register-checked`, day, cleanRegisterCsv(list)),
+        csvFile('register-findings', day, registerFindingsCsv(list, d.accepted)),
+        csvFile('register-changes', day, registerChangesCsv(list)),
+      ];
+    },
+  },
 };
 const kind = (tool: WorkpaperTool) => KINDS[tool] as Kind<WorkpaperTool>;
 
@@ -194,13 +286,13 @@ export async function listWorkpapers(
   return toPage(
     await rows<WorkpaperItem & { cursorTime: string }>(
       db,
-      `select w.id, w.title, w.status, w.summary, w.created_at as "createdAt", w.updated_at as "updatedAt",
+      `select w.id, w.tool, w.title, w.status, w.summary, w.created_at as "createdAt", w.updated_at as "updatedAt",
          coalesce(p.full_name, p.email, 'A former member') as "updatedBy", w.created_at::text as "cursorTime"
        from ak.workpapers w left join ak.profiles p on p.id = w.updated_by
-       where w.workspace_id = $1 and w.company_id = $2 and w.tool = $3 and w.status <> 'deleted'
+       where w.workspace_id = $1 and w.company_id = $2 and ($3::text is null or w.tool = $3) and w.status <> 'deleted'
          and ($4::timestamptz is null or (w.created_at, w.id) < ($4::timestamptz, $5::uuid))
        order by w.created_at desc, w.id desc limit $6`,
-      [ws, company, q.tool, ...decodeCursor(q.cursor), q.limit + 1],
+      [ws, company, q.tool ?? null, ...decodeCursor(q.cursor), q.limit + 1],
     ),
     q.limit,
   );

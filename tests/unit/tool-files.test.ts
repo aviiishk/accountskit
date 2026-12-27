@@ -108,14 +108,20 @@ it('gives the invoice tool its reader and the shared libraries, and nothing else
     expect(await get(name, token), name).toBeNull();
 });
 
-it.each(['gst-reconciliation', 'bank-reconciliation', 'tds-assistant', 'ledger-cleanup'])(
-  'gives %s the spreadsheet reader and nothing of the others',
-  async (slug) => {
-    const token = await ticket({}, '1h', `tool:${slug}`);
-    for (const name of ['reader.js', 'lib/xlsx.full.min.js'])
-      expect((await get(name, token))?.status, name).toBe(200);
-    expect((await get('index.html', token))?.status).toBe(200);
-    for (const name of ['lib/pdf.min.js', 'js/app/app.js', 'lib/../js/app/app.js'])
-      expect(await get(name, token), name).toBeNull();
-  },
-);
+it.each([
+  'gst-reconciliation',
+  'bank-reconciliation',
+  'tds-assistant',
+  'ledger-cleanup',
+  'party-reconciliation',
+  'duplicate-invoices',
+  'trial-balance',
+  'register-analyzer',
+])('gives %s the spreadsheet reader and nothing of the others', async (slug) => {
+  const token = await ticket({}, '1h', `tool:${slug}`);
+  for (const name of ['reader.js', 'lib/xlsx.full.min.js'])
+    expect((await get(name, token))?.status, name).toBe(200);
+  expect((await get('index.html', token))?.status).toBe(200);
+  for (const name of ['lib/pdf.min.js', 'js/app/app.js', 'lib/../js/app/app.js'])
+    expect(await get(name, token), name).toBeNull();
+});
