@@ -210,7 +210,7 @@ export function Intro({
 }) {
   return (
     <div className="ak-paper border-b border-hairline py-14 md:py-20">
-      <Wrap className={cx(aside && 'grid items-end gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-20')}>
+      <Wrap className={cx(!!aside && 'grid items-end gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-20')}>
         <div>
           <h1 className="max-w-4xl text-section font-bold tracking-[-0.025em]">{title}</h1>
           {children && <div className="mt-5 max-w-2xl text-md leading-relaxed text-body">{children}</div>}

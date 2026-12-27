@@ -251,6 +251,7 @@ export function PaperPage<T extends WorkpaperTool>({
                   )}
                   <Button
                     size="sm"
+                    className="max-sm:order-first max-sm:w-full"
                     busy={busy === 'export'}
                     disabled={busy !== null}
                     onClick={() =>

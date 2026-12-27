@@ -103,7 +103,7 @@ export default function Security() {
           {GUARDS.map(([t, b], i) => (
             <section
               key={t}
-              className={cx('border-b border-white/15 py-7 md:pr-8', i % 3 && 'lg:border-l lg:pl-8')}
+              className={cx('border-b border-white/15 py-7 md:pr-8', i % 3 !== 0 && 'lg:border-l lg:pl-8')}
             >
               <h3 className="text-md font-bold text-white!">{t}</h3>
               <p className="mt-2 leading-relaxed">{b}</p>
