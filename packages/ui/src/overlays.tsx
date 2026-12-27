@@ -44,7 +44,7 @@ export function Dialog({
       {open && (
         <div className="p-5 md:p-6">
           <div className="mb-4 flex items-start justify-between gap-4">
-            <div>
+            <div className="min-w-0 wrap-anywhere">
               <h2 id={id} className="text-lg font-semibold">
                 {title}
               </h2>

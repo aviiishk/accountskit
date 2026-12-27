@@ -50,8 +50,11 @@ export default function WorkspacePage() {
         const owner = members.find((m) => m.role === 'workspace_owner' && m.status === 'active');
         const override = (key: string, granted: boolean | null, title: string): Ask => ({
           title,
-          body: 'This is an exception to the plan, for this workspace only.',
-          action: 'Save',
+          body:
+            granted === null
+              ? 'The plan decides again whether this workspace has it.'
+              : 'This is an exception to the plan, for this workspace only.',
+          action: granted === null ? 'Remove exception' : granted ? 'Grant' : 'Withdraw',
           danger: granted === false,
           run: (reason) => api('PUT', `${base}/entitlements`, { key, granted, reason, expiresAt: null }),
         });
