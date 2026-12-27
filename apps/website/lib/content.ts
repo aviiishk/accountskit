@@ -11,12 +11,31 @@ export const SITE = address('NEXT_PUBLIC_SITE_URL', process.env.NEXT_PUBLIC_SITE
 export const APP = address('NEXT_PUBLIC_APP_URL', process.env.NEXT_PUBLIC_APP_URL);
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || null;
 
+export type Moment = 'papers' | 'balances' | 'returns' | 'close';
+/** The tools stand in the order in which the work of a month brings them up. */
+export const MOMENTS: [Moment, string, string][] = [
+  ['papers', 'When the papers arrive', 'Statements and bills become entries.'],
+  ['balances', 'When two balances disagree', 'Yours and the bank’s, yours and a customer’s.'],
+  ['returns', 'Before a return is filed', 'GST and TDS, checked while there is still time.'],
+  ['close', 'Before the year is closed', 'Ledgers and balances that a reviewer would ask about.'],
+];
 export interface ToolPage {
   slug: string;
   name: string;
+  /** Its number in the catalogue. */
+  no: string;
+  moment: Moment;
   icon: string;
   category: string;
   line: string;
+  /** The first line of its page. */
+  headline: string;
+  /** A working day before the tool, and who has it. */
+  problem: { title: string; body: string; who: string };
+  reads: string[];
+  gives: string[];
+  /** Where the content of the files is kept. */
+  keeps: string;
   summary: string;
   facts: [string, string][];
   steps: [string, string][];
@@ -25,6 +44,18 @@ export interface ToolPage {
 export const TOOLS: ToolPage[] = [
   {
     slug: 'statement-to-tally',
+    no: '01',
+    moment: 'papers',
+    headline: 'Stop typing bank statements.',
+    problem: {
+      title: 'Four hundred lines, typed one by one',
+      body: 'The client sends the statement as a PDF. Someone types it into Tally, guesses the party from UPI/DR/4098, and at eleven at night looks for the one figure that is wrong.',
+      who: 'Accountants and bookkeepers who enter bank transactions in Tally for several clients.',
+    },
+    reads: ['PDF, also with a password', 'Scanned pages', 'XLSX, XLS and CSV'],
+    gives: ['Tally XML for ledgers', 'Tally XML for vouchers', 'Excel and CSV'],
+    keeps:
+      'The statement never leaves your computer. It is read inside your browser, in a page that is not allowed to send data anywhere. AccountsKit records that the tool was opened, by whom and for which company.',
     name: 'Statement to Tally',
     icon: 'file-spreadsheet',
     category: 'Accounting',
@@ -74,6 +105,18 @@ export const TOOLS: ToolPage[] = [
   },
   {
     slug: 'invoice-to-accounting',
+    no: '02',
+    moment: 'papers',
+    headline: 'Every bill, beside its entry.',
+    problem: {
+      title: 'Five amounts, two taxes and a number',
+      body: 'Someone reads the supplier, the invoice number and the GST from a photo on WhatsApp, types them into a voucher, and hopes that nothing was swapped on the way.',
+      who: 'Firms and businesses that book purchase invoices every week.',
+    },
+    reads: ['PDF', 'Scans', 'PNG and JPG photos'],
+    gives: ['Tally XML for ledgers', 'Tally XML for vouchers', 'CSV'],
+    keeps:
+      'The document and its figures are stored in your workspace, so that a colleague can check them later. Only members with access to that company can open them.',
     name: 'Invoice to Accounting',
     icon: 'receipt',
     category: 'Accounting',
@@ -124,6 +167,22 @@ export const TOOLS: ToolPage[] = [
   },
   {
     slug: 'gst-reconciliation',
+    no: '03',
+    moment: 'returns',
+    headline: 'Your purchases, line against line with GSTR-2B.',
+    problem: {
+      title: 'Two spreadsheets, side by side, on the fourteenth',
+      body: 'One says INV/26-27/007 and the other inv 26 27 007. By evening there is a list of suppliers to call, and nobody remembers which ones were called last month.',
+      who: 'People who prepare GSTR-3B and answer for the input tax credit in it.',
+    },
+    reads: [
+      'GSTR-2B from the portal, JSON or Excel',
+      'Purchase register, Excel or CSV',
+      'Invoices approved in AccountsKit',
+    ],
+    gives: ['Every document with its result, CSV', 'A list for each supplier, CSV'],
+    keeps:
+      'The files are read in your browser. The documents in them are saved in your workspace, for members with access to that company, so that a colleague can continue. The files themselves are not kept.',
     name: 'GST Reconciliation Assistant',
     icon: 'scale',
     category: 'Tax',
@@ -174,6 +233,22 @@ export const TOOLS: ToolPage[] = [
   },
   {
     slug: 'bank-reconciliation',
+    no: '04',
+    moment: 'balances',
+    headline: 'Down to a difference of zero.',
+    problem: {
+      title: 'The bank says one thing, the books another',
+      body: 'The difference is 4,312. Somewhere in ninety lines is a cheque that has not been presented, a charge nobody booked, or both. You tick with a pencil until the pencil runs out.',
+      who: 'Anyone who signs off a bank balance at the end of the month.',
+    },
+    reads: ['Bank statement, Excel or CSV', 'Bank ledger from Tally or other books'],
+    gives: [
+      'Reconciliation statement, CSV',
+      'All entries with their match, CSV',
+      'Missing entries, ready for Statement to Tally',
+    ],
+    keeps:
+      'The files are read in your browser. The entries in them are saved in your workspace, for members with access to that company, so that a colleague can continue. The files themselves are not kept.',
     name: 'Bank Reconciliation',
     icon: 'landmark',
     category: 'Accounting',
@@ -226,6 +301,22 @@ export const TOOLS: ToolPage[] = [
   },
   {
     slug: 'tds-assistant',
+    no: '05',
+    moment: 'returns',
+    headline: 'TDS, worked out where you can see it.',
+    problem: {
+      title: 'The limit was passed in August. It is noticed in March.',
+      body: 'A contractor sends small bills. None of them needs TDS, until together they do. By then the money is paid and the interest has started.',
+      who: 'Businesses that deduct TDS, and the accountants who check it before the return.',
+    },
+    reads: ['Payments or bills, Excel or CSV', 'Invoices approved in AccountsKit'],
+    gives: [
+      'Payees with the tax due, CSV',
+      'Payments with the rule that applies, CSV',
+      'Months and due dates, CSV',
+    ],
+    keeps:
+      'The files are read in your browser. The payments and PANs in them are saved in your workspace, for members with access to that company, so that a colleague can continue. The files themselves are not kept.',
     name: 'TDS Assistant',
     icon: 'calculator',
     category: 'Tax',
@@ -275,6 +366,18 @@ export const TOOLS: ToolPage[] = [
   },
   {
     slug: 'ledger-cleanup',
+    no: '06',
+    moment: 'close',
+    headline: 'One party. One ledger.',
+    problem: {
+      title: 'M/s Rao Traders, RAO TRADERS and Rao Trader',
+      body: 'Three people entered bills over three years. The supplier has three ledgers, each with a part of the balance, and none of them agrees with the supplier’s own.',
+      who: 'Firms that take over books from somebody else, or clean up before an audit.',
+    },
+    reads: ['List of ledgers, Excel or CSV', 'List of accounts from Tally, XML'],
+    gives: ['The plan, step by step, CSV', 'What was found, CSV', 'The list as it will be afterwards, CSV'],
+    keeps:
+      'The files are read in your browser. The ledgers and balances in them are saved in your workspace, for members with access to that company, so that a colleague can continue. The files themselves are not kept.',
     name: 'Ledger Cleanup Assistant',
     icon: 'list-checks',
     category: 'Accounting',
@@ -318,6 +421,244 @@ export const TOOLS: ToolPage[] = [
       'Groups are checked by the names that Tally uses. Groups of your own are only understood in the XML from Tally.',
       'It has been tested with made-up lists, not yet with an export from a real Tally Prime.',
       'The ledgers in your list, with their balances, are stored in your workspace, for members with access to that company.',
+    ],
+  },
+  {
+    slug: 'party-reconciliation',
+    no: '07',
+    moment: 'balances',
+    headline: 'Two ledgers, two balances. See why.',
+    problem: {
+      title: 'Two balances and a long phone call',
+      body: 'The customer’s statement says 1,28,700. Your ledger says 2,11,900. You read invoice numbers to each other for forty minutes and are both a little annoyed at the end.',
+      who: 'Anyone who confirms balances with customers and suppliers, for a payment run or for an audit.',
+    },
+    reads: ['Your ledger of the party, Excel or CSV', 'Their ledger of you, Excel or CSV'],
+    gives: ['Reconciliation between both balances, CSV', 'All entries with their match and notes, CSV'],
+    keeps:
+      'The files are read in your browser. The entries in them are saved in your workspace, for members with access to that company, so that a colleague can continue. The files themselves are not kept.',
+    name: 'Party Ledger Reconciliation',
+    icon: 'handshake',
+    category: 'Accounting',
+    line: 'Your ledger and theirs, and what lies between.',
+    summary:
+      'Compares your ledger of a customer or supplier with the one they sent. It finds what agrees, what differs and what is missing, and explains the whole difference between the two balances.',
+    facts: [
+      [
+        'Their debit is your credit',
+        'A print of their books has the sides the other way round. The tool sees that by itself, and also notices when they sent a copy of yours.',
+      ],
+      [
+        'Numbers in every spelling',
+        'DM/26-27/0326 in your sales and “Purchase 326” in their books are one invoice. When the amounts under it differ, you see by how much.',
+      ],
+      [
+        'TDS is recognised',
+        'A receipt that is short by 2% is often no mistake. The tool says when a difference is a usual rate of TDS.',
+      ],
+      [
+        'Part payments',
+        'One receipt of 1,50,000 here and two payments of 90,000 and 60,000 there are put together, and you confirm it.',
+      ],
+      [
+        'A difference that is fully explained',
+        'Every entry stands in one row, so the steps from your balance to theirs always add up. Nothing is left as “other”.',
+      ],
+      [
+        'A next step for each',
+        'Enter it, correct it, ask for a copy or send one, with a note for the colleague who makes the call.',
+      ],
+    ],
+    steps: [
+      ['Add both ledgers', 'Your ledger of the party, and the statement they sent, as Excel or CSV.'],
+      [
+        'Go through what is open',
+        'Differences first, then what only one side has. Confirm part payments, or match entries yourself.',
+      ],
+      ['Export', 'A short reconciliation to send to the party, and a list of all entries.'],
+    ],
+    limits: [
+      'It changes nothing in your books. What is missing has to be entered or corrected there.',
+      'A statement on paper or as a PDF has to be turned into Excel or CSV first.',
+      'It reads two ledgers at a time, with up to 5,000 entries on each side.',
+      'It has been tested with made-up ledgers, not yet with exports of many real companies. If a column is not recognised, you choose it.',
+    ],
+  },
+  {
+    slug: 'duplicate-invoices',
+    no: '08',
+    moment: 'papers',
+    headline: 'Before it is paid twice.',
+    problem: {
+      title: 'Once by email, once by post',
+      body: 'The bill came as a PDF on the third and on paper on the ninth. Two people booked it, each correctly. The supplier was paid twice and did not say anything.',
+      who: 'Businesses with many supplier bills, and firms that check a client’s purchases.',
+    },
+    reads: ['Purchase register, Excel or CSV', 'Sales register, Excel or CSV'],
+    gives: ['Pairs with your decision, CSV', 'The register without duplicates, CSV'],
+    keeps:
+      'The files are read in your browser. The invoices in them are saved in your workspace, for members with access to that company, so that a colleague can continue. The files themselves are not kept.',
+    name: 'Duplicate Invoice Detector',
+    icon: 'copy',
+    category: 'Accounting',
+    line: 'The same bill, before it is paid twice.',
+    summary:
+      'Goes through a register of purchase or sales invoices and finds the ones that were entered twice, also when the number or the name was typed a little differently.',
+    facts: [
+      [
+        'Typed differently, still found',
+        'SS/26-27/0148 and ss 26-27 0148. GT-1902 and GT-19O2, with the letter O. Nandi Packaging and Nandi Packaging Bengaluru.',
+      ],
+      [
+        'Rent is not a duplicate',
+        'The same amount every month is ordinary. An equal amount alone is never enough: number, party or date has to agree as well.',
+      ],
+      [
+        'It says why',
+        'Each pair lists what agrees and what does not, so that you can decide in a few seconds.',
+      ],
+      [
+        'Three degrees of certainty',
+        'The same invoice twice, very likely the same, and worth a look. The sure ones come first.',
+      ],
+      [
+        'Returns stay apart',
+        'A credit note is not its invoice again. Another GSTIN of the same company is another registration.',
+      ],
+      ['You decide', 'Nothing is removed until you say so. The new list leaves out only what you confirmed.'],
+    ],
+    steps: [
+      [
+        'Add the register',
+        'A purchase or sales register as Excel or CSV, with party, number, date and total.',
+      ],
+      [
+        'Compare each pair',
+        'Both invoices stand next to each other. Say that it is a duplicate, or that there are two.',
+      ],
+      ['Export', 'Your decisions, and the register without the confirmed duplicates.'],
+    ],
+    limits: [
+      'It compares what the register says. It does not see the invoices themselves.',
+      'It does not know whether an invoice was paid.',
+      'One register at a time, with up to 10,000 invoices.',
+      'It changes nothing in your books. A duplicate has to be deleted there.',
+    ],
+  },
+  {
+    slug: 'trial-balance',
+    no: '09',
+    moment: 'close',
+    headline: 'It has to agree. Then it has to be right.',
+    problem: {
+      title: 'Two equal totals prove very little',
+      body: 'The columns match, so the file goes to the partner. It comes back with eleven questions, and most of them were visible on the first page.',
+      who: 'Senior accountants and CAs who review books before the accounts are drawn up.',
+    },
+    reads: ['Trial balance with ledgers, Excel or CSV'],
+    gives: ['Questions with your answers, CSV', 'Trial balance by group, CSV'],
+    keeps:
+      'The files are read in your browser. The ledgers and balances in them are saved in your workspace, for members with access to that company, so that a colleague can continue. The files themselves are not kept.',
+    name: 'Trial Balance Analyzer',
+    icon: 'columns',
+    category: 'Accounting',
+    line: 'What a reviewer would ask about, before they do.',
+    summary:
+      'Checks whether a trial balance agrees, shows what it consists of, and lists the balances that need a word of explanation.',
+    facts: [
+      [
+        'If it does not agree, where to look',
+        'Half of the difference is the balance of one ledger? Then it probably stands in the wrong column. A multiple of nine points at swapped figures.',
+      ],
+      [
+        'Unusual, not wrong',
+        'A customer with a credit balance may have paid in advance. Every finding says what might explain it, and leaves the judgement to you.',
+      ],
+      [
+        'Suspense and cash first',
+        'What still waits in suspense, and cash that has gone below zero, stand on top.',
+      ],
+      [
+        'Balances that never move',
+        'A debtor with the same balance as a year ago is a question worth asking.',
+      ],
+      [
+        'Grouped the way you read it',
+        'Assets, liabilities, income and expenses with their groups, and the surplus as the books stand.',
+      ],
+      [
+        'Answers stay with the question',
+        'Write down the explanation once. It is there for the partner who reviews it, and for next year.',
+      ],
+    ],
+    steps: [
+      [
+        'Add the trial balance',
+        'With ledgers, as Excel or CSV from your books. The group of each ledger helps.',
+      ],
+      ['Go through the questions', 'Explained, needs a correction, or ask the client, each with a note.'],
+      ['Export', 'The review with your notes, and the trial balance by group.'],
+    ],
+    limits: [
+      'It looks at balances, not at the entries behind them.',
+      'It does not say that a balance is wrong, and it is no audit.',
+      'Groups are recognised by the names that Tally uses. Groups of your own are shown, but not judged.',
+      'The surplus is income less expenses as the books stand, without closing stock or year-end entries that are not booked yet.',
+    ],
+  },
+  {
+    slug: 'register-analyzer',
+    no: '10',
+    moment: 'returns',
+    headline: 'Clean the register before the portal sees it.',
+    problem: {
+      title: 'One wrong character in a GSTIN',
+      body: 'The return was filed on time. Three weeks later the customer calls: the credit is not there. The error was in line 212, and it had been there all along.',
+      who: 'People who file GSTR-1 and GSTR-3B from a register that others typed.',
+    },
+    reads: ['Sales register, Excel or CSV', 'Purchase register, Excel or CSV'],
+    gives: ['The corrected register, CSV', 'Findings, CSV', 'Changes with old and new values, CSV'],
+    keeps:
+      'The files are read in your browser. The lines in them are saved in your workspace, for members with access to that company, so that a colleague can continue. The files themselves are not kept.',
+    name: 'Sales & Purchase Register Analyzer',
+    icon: 'table',
+    category: 'Tax',
+    line: 'Find the wrong line before the return does.',
+    summary:
+      'Checks every line of a sales or purchase register: missing fields, GSTINs, numbers used twice, sums, tax rates and the kind of GST. Then it writes a corrected register.',
+    facts: [
+      [
+        'Every line is added up again',
+        'Taxable amount and taxes have to give the total. A figure with two digits swapped is found at once.',
+      ],
+      [
+        'GSTIN by its check digit',
+        'One wrong character makes the last one wrong. The tool finds it without asking the portal.',
+      ],
+      [
+        'IGST, or CGST and SGST',
+        'The first two digits of both GSTINs say which one is usual. The place of supply can make it different, and the tool says so.',
+      ],
+      ['Rates that are none', 'A tax of 14.2% is no GST rate. Often it is an amount in the wrong column.'],
+      [
+        'Corrections beside the original',
+        'The value of the file is never overwritten. Old and new stand together, and a list of changes tells you what to correct in your books.',
+      ],
+      ['Totals by rate and by month', 'To compare with the return before you file it.'],
+    ],
+    steps: [
+      [
+        'Add the register',
+        'Sales or purchases, as Excel or CSV. Your own GSTIN helps to check the kind of tax.',
+      ],
+      ['Correct or accept', 'Go through the lines with a finding. Change a value, or keep it and say why.'],
+      ['Export', 'The corrected register, the findings, and every change with its old value.'],
+    ],
+    limits: [
+      'It checks a GSTIN for its form only. Whether it is active, only the GST portal knows.',
+      'It does not decide the place of supply, the right rate or the classification of goods.',
+      'It files nothing and does not sign in to the portal.',
+      'One register at a time, with up to 10,000 lines.',
     ],
   },
 ];
@@ -368,7 +709,7 @@ export const FAQ: [string, string][] = [
   ],
   [
     'And my invoices?',
-    'Yes, those are. Invoice to Accounting stores the document and its figures in your workspace, so that a colleague can check them later. Only members with access to that company can open them. The entries that you compare in GST Reconciliation Assistant and Bank Reconciliation, the payments you check in TDS Assistant and the ledgers in Ledger Cleanup Assistant, are stored in the same way.',
+    'Yes, those are. Invoice to Accounting stores the document and its figures in your workspace, so that a colleague can check them later. Only members with access to that company can open them. Every other tool except Statement to Tally works in the same way: it reads your files in the browser, and saves the entries that you compare or check in your workspace.',
   ],
   [
     'Which banks work?',
@@ -389,6 +730,10 @@ export const FAQ: [string, string][] = [
   [
     'Can I use it for several clients?',
     'Yes. Add each client as a company. Tool rules and ledger names are kept apart for each one.',
+  ],
+  [
+    'Do the tools decide for me?',
+    'No. They find, compare and suggest. What is unclear is shown to you with the reason, and nothing in your books changes until you import a file or correct an entry yourself.',
   ],
   [
     'Does it work on a phone?',

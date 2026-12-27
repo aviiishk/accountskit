@@ -104,6 +104,20 @@
   .tnum {
     font-variant-numeric: tabular-nums;
   }
+  /* A ruled sheet, the background that belongs to AccountsKit. The rules carry nothing, so they are not read out. */
+  .ak-paper {
+    background:
+      repeating-linear-gradient(
+        transparent 0 calc(var(--rule-gap) - 1px),
+        var(--rule-line) 0 var(--rule-gap)
+      ),
+      var(--paper);
+  }
+  /* A final total, as accountants write it: one line above, two below. */
+  .ak-total {
+    border-top: 1px solid var(--color-ink);
+    border-bottom: 3px double var(--color-ink);
+  }
   /* A chevron in the muted text colour, with room around it; the browser's own arrow touches the pill's edge. */
   .ak-select {
     appearance: none;

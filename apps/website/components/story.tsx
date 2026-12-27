@@ -1,8 +1,6 @@
-'use client';
 import { Check, FileCode2, TriangleAlert } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { cx } from '@accountskit/ui';
-import { onWide } from '@/lib/scroll';
 import { before, money, ROWS } from '@/lib/sample';
 
 const cell = 'px-3 py-2.5 md:px-4';
@@ -167,96 +165,34 @@ const STEPS: { title: string; text: string; show: () => ReactNode; label: string
   },
 ];
 
-/**
- * On a wide screen the picture stays beside the text and changes with it; the page itself scrolls as usual. On a small
- * screen each picture simply follows its text.
- */
+/** The four things that happen to a statement, on one sheet. */
 export function Story() {
-  const box = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
-  useEffect(
-    () =>
-      onWide(({ gsap, ScrollTrigger }) => {
-        const ctx = gsap.context(() => {
-          gsap.utils.toArray<HTMLElement>('[data-step]').forEach((el, i) =>
-            ScrollTrigger.create({
-              trigger: el,
-              start: 'top 55%',
-              end: 'bottom 55%',
-              onToggle: (t) => t.isActive && setActive(i),
-              onLeaveBack: () => setActive(Math.max(0, i - 1)), // also after a jump to the top
-            }),
-          );
-          gsap.fromTo(
-            '[data-rail]',
-            { scaleY: 0 },
-            {
-              scaleY: 1,
-              ease: 'none',
-              scrollTrigger: { trigger: '[data-steps]', start: 'top 55%', end: 'bottom 55%', scrub: true },
-            },
-          );
-        }, box);
-        return () => ctx.revert();
-      }),
-    [],
-  );
   return (
-    <div ref={box} className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-20">
-      <div className="relative" data-steps>
-        <span
-          className="absolute inset-y-0 left-0 hidden w-0.5 rounded-full bg-hairline lg:block"
-          aria-hidden
+    <ol className="grid border-t border-ink lg:grid-cols-12">
+      {STEPS.map(({ title, text, show: Show, label }, i) => (
+        <li
+          key={title}
+          data-reveal
+          className={cx(
+            'flex min-w-0 flex-col border-hairline py-8 max-lg:border-b lg:py-12',
+            i % 4 === 0 || i % 4 === 3 ? 'lg:col-span-7' : 'lg:col-span-5',
+            i % 2 ? 'lg:pl-10' : 'lg:border-r lg:pr-10',
+            i < 2 && 'lg:border-b',
+          )}
         >
-          <span data-rail className="block h-full origin-top rounded-full bg-primary" />
-        </span>
-        {STEPS.map(({ title, text, show: Show, label }, i) => (
+          <h3 className="text-xl font-bold tracking-tight">{title}</h3>
+          <p className="mt-2 max-w-lg leading-relaxed">{text}</p>
           <div
-            key={title}
-            data-step
-            className="max-lg:mb-16 max-lg:last:mb-0 lg:flex lg:min-h-[62vh] lg:flex-col lg:justify-center lg:pl-10"
+            role="img"
+            aria-label={label}
+            className="mt-6 flex-1 overflow-hidden rounded-md border border-hairline bg-canvas"
           >
-            <h3
-              className={cx(
-                'text-xl font-bold tracking-tight transition-colors duration-300',
-                active !== i && 'lg:text-muted!',
-              )}
-            >
-              {title}
-            </h3>
-            <p className="mt-3 max-w-md text-md leading-relaxed text-muted">{text}</p>
-            <div
-              role="img"
-              aria-label={label}
-              className="mt-7 overflow-hidden rounded-lg border border-hairline bg-canvas shadow-card lg:hidden"
-            >
-              <div aria-hidden>
-                <Show />
-              </div>
+            <div aria-hidden>
+              <Show />
             </div>
           </div>
-        ))}
-      </div>
-      <div className="hidden lg:block">
-        <div className="sticky top-[calc(50vh-220px)] h-[440px]">
-          {STEPS.map(({ title, show: Show }, i) => (
-            <div
-              key={title}
-              aria-hidden
-              className={cx(
-                'absolute inset-0 flex flex-col justify-center transition-[opacity,translate,scale] duration-500 ease-ak',
-                active === i ? 'opacity-100' : 'pointer-events-none scale-[0.97] opacity-0',
-                active < i && 'translate-y-6',
-                active > i && '-translate-y-6',
-              )}
-            >
-              <div className="overflow-hidden rounded-lg border border-hairline bg-canvas shadow-modal">
-                <Show />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+        </li>
+      ))}
+    </ol>
   );
 }

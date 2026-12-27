@@ -10,6 +10,7 @@ export default function Terms() {
   return (
     <Legal
       title="Terms"
+      lead="What you can expect from us, and what we expect from you."
       sections={[
         ['Who the agreement is with', 'To be completed by the owner: legal name, registration and address.'],
         [

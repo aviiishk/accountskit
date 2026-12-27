@@ -32,7 +32,7 @@ export function NarrationLab() {
         ? [UserRound, 'A party, found in the narration', 'text-ink']
         : [CircleHelp, 'No name in it, so you decide', 'text-warning-deep'];
   return (
-    <div className="rounded-lg border border-hairline bg-canvas p-5 shadow-card md:p-8">
+    <div className="ak-paper rounded-md border border-hairline p-5 md:p-10">
       <label htmlFor="narration" className="text-sm font-semibold text-ink">
         A narration from a bank statement
       </label>
@@ -44,12 +44,12 @@ export function NarrationLab() {
           maxLength={200}
           spellCheck={false}
           autoComplete="off"
-          className="h-16 w-full rounded-sm border border-hairline bg-surface px-4 font-mono text-sm text-ink hover:border-muted-soft"
+          className="h-16 w-full rounded-sm border border-hairline bg-canvas px-4 font-mono text-sm text-ink md:text-base hover:border-muted-soft"
         />
         <ArrowRight size={22} className="hidden text-primary lg:block" aria-hidden />
         <output
           htmlFor="narration"
-          className="flex min-h-16 items-center gap-3 rounded-sm bg-primary-light px-4 py-3"
+          className="flex min-h-16 items-center gap-3 rounded-sm bg-canvas px-4 py-3 shadow-card"
         >
           <Icon size={22} strokeWidth={1.75} className="shrink-0 text-primary" aria-hidden />
           <span key={ledger + note} className="ak-rise min-w-0">
@@ -60,7 +60,7 @@ export function NarrationLab() {
           </span>
         </output>
       </div>
-      <p className="mt-6 text-caption font-bold text-muted">Or try one of these</p>
+      <p className="mt-6 text-caption font-bold text-body">Or try one of these</p>
       <ul className="mt-2 flex flex-wrap gap-2">
         {TRY.map((n) => (
           <li key={n} className="max-w-full">
@@ -69,10 +69,10 @@ export function NarrationLab() {
               aria-pressed={n === text}
               onClick={() => void ask(n)}
               className={cx(
-                'min-h-11 max-w-full truncate rounded-full border px-4 font-mono text-[12px] transition-colors duration-150 md:min-h-10',
+                'min-h-11 max-w-full truncate rounded-sm border px-4 font-mono text-[12px] transition-colors duration-150 md:min-h-10',
                 n === text
-                  ? 'border-primary bg-primary-light text-primary-pressed'
-                  : 'border-hairline text-body hover:border-muted-soft',
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-hairline bg-canvas text-body hover:border-muted-soft',
               )}
             >
               {n}

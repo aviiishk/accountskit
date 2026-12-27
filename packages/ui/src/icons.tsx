@@ -1,12 +1,16 @@
 import {
   Boxes,
   Calculator,
+  Columns2,
+  Copy,
   FileSpreadsheet,
   FileText,
   Landmark,
+  Handshake,
   ListChecks,
   Receipt,
   Scale,
+  Table2,
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
@@ -20,6 +24,10 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
   calculator: Calculator,
   landmark: Landmark,
   'list-checks': ListChecks,
+  handshake: Handshake,
+  copy: Copy,
+  columns: Columns2,
+  table: Table2,
   wrench: Wrench,
 };
 export const TOOL_ICON_KEYS = Object.keys(TOOL_ICONS);

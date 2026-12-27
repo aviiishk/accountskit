@@ -1,16 +1,40 @@
 import type { Metadata } from 'next';
-import { ButtonLink } from '@accountskit/ui';
-import { Wrap } from '@/components/site';
+import Link from 'next/link';
+import { buttonClass } from '@accountskit/ui';
+import { More, Wrap } from '@/components/site';
 
 export const metadata: Metadata = { title: 'Page not found' };
 export default function NotFound() {
   return (
-    <Wrap className="py-32 text-center">
-      <h1 className="text-section font-bold tracking-tight">This page does not exist</h1>
-      <p className="mt-4 text-muted">The address may be mistyped, or the page may have moved.</p>
-      <div className="mt-8">
-        <ButtonLink href="/">Go to the home page</ButtonLink>
-      </div>
-    </Wrap>
+    <div className="ak-paper">
+      <Wrap className="grid min-h-[60vh] content-center gap-12 py-20 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-20">
+        <div>
+          <h1 className="text-section font-bold tracking-[-0.025em]">This page does not balance</h1>
+          <p className="mt-5 max-w-xl text-md leading-relaxed">
+            You asked for an address that we have no entry for. It may be mistyped, or the page has moved.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link href="/" className={buttonClass('primary')}>
+              Go to the home page
+            </Link>
+            <More href="/tools">See all tools</More>
+          </div>
+        </div>
+        <div
+          aria-hidden
+          className="tnum rounded-md border border-hairline bg-canvas p-6 text-md shadow-modal md:p-8"
+        >
+          <p className="flex justify-between border-b border-hairline-soft py-2.5">
+            Pages asked for <span>1</span>
+          </p>
+          <p className="flex justify-between border-b border-hairline-soft py-2.5">
+            Pages found <span>0</span>
+          </p>
+          <p className="flex items-center justify-between pt-3 font-bold text-ink">
+            Difference <span className="ak-total py-1">404</span>
+          </p>
+        </div>
+      </Wrap>
+    </div>
   );
 }

@@ -47,3 +47,28 @@
     opacity: 0;
   }
 }
+/* The list of tools under the header. It opens downwards, as a drawer of the header. */
+.site-menu {
+  opacity: 0;
+  translate: 0 -8px;
+  transition:
+    opacity var(--motion-normal) var(--ease-ak),
+    translate var(--motion-normal) var(--ease-ak),
+    overlay var(--motion-normal) allow-discrete,
+    display var(--motion-normal) allow-discrete;
+}
+.site-menu:popover-open {
+  opacity: 1;
+  translate: 0 0;
+}
+@starting-style {
+  .site-menu:popover-open {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-menu {
+    transition: none;
+  }
+}

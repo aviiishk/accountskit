@@ -1,127 +1,126 @@
-import {
-  Building2,
-  Cloud,
-  Laptop,
-  Lock,
-  MonitorCheck,
-  ScrollText,
-  ShieldCheck,
-  UserRound,
-  Users,
-  Wrench,
-} from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Badge, buttonClass, cx } from '@accountskit/ui';
+import { buttonClass, cx } from '@accountskit/ui';
+import { DEMOS } from '@/components/demos';
 import { HeroDemo } from '@/components/hero-demo';
 import { NarrationLab } from '@/components/narration-lab';
-import { ClosingCta, Faq, Heading, More, Section, Shot, SignUp, ToolRow, Wrap } from '@/components/site';
+import { ClosingCta, Faq, Heading, More, Section, Shot, SignUp, Wrap } from '@/components/site';
 import { SiteMotion } from '@/components/site-motion';
 import { Story } from '@/components/story';
+import { ToolStage } from '@/components/tool-stage';
 import { Clients, Files, Log, Roles } from '@/components/vignettes';
-import { FAQ, FEATURES, TOOLS } from '@/lib/content';
-import overview from '@/public/shots/overview.png';
+import { VoucherXml } from '@/components/voucher-xml';
+import { FAQ, FEATURES, MOMENTS, TOOLS } from '@/lib/content';
 import review from '@/public/shots/statement-review.png';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
-const tool = TOOLS[0]!;
-const LAYERS = [
-  [UserRound, 'You', 'One account, with optional two-step verification'],
-  [Users, 'Workspace', 'Your firm: people, roles, plan and activity log'],
-  [Building2, 'Company', 'Each client, with its own currency and financial year'],
-  [Wrench, 'Tool', 'Opens for the company you have chosen'],
-] as const;
-const TRUST = [
-  [
-    MonitorCheck,
-    'Statements stay with you',
-    'The statement tool runs in your browser. The page it runs in is not allowed to send data to any other site.',
-  ],
-  [
-    Lock,
-    'Workspaces are kept apart',
-    'The database itself checks, on every query, that you belong to the workspace you are asking about.',
-  ],
-  [
-    ShieldCheck,
-    'Staff cannot browse your files',
-    'Our staff see account details, not your documents. Staff actions on your workspace appear in your log.',
-  ],
-  [
-    ScrollText,
-    'The log cannot be rewritten',
-    'Entries can be added but not edited or deleted in AccountsKit, by you or by our staff.',
-  ],
-] as const;
-
 const VIGNETTES = [Clients, Roles, Files, Log];
-const STAYS = ['The statement file', 'Dates, narrations and amounts', 'Balances', 'Your ledger rules'];
-const RECORDED = ['That the tool was opened', 'By whom', 'For which company', 'When'];
+const PLACES: [string, string, string][] = [
+  ['The statement file', 'Your browser', 'Never sent'],
+  ['Dates, narrations, amounts, balances', 'Your browser', 'Never sent'],
+  ['Your rules and ledger names', 'Your browser', 'Never sent'],
+  ['That the tool was opened, by whom, for which company', 'Your workspace', 'In your log'],
+];
+const NOT: [string, string][] = [
+  [
+    'It does not guess and stay quiet',
+    'What it cannot name goes to Suspense. What does not add up is marked. Both wait for you.',
+  ],
+  [
+    'It does not touch your books',
+    'You get files and a list of what to correct. Whether they go into Tally, and when, is up to you.',
+  ],
+  [
+    'It does not file anything',
+    'No tool signs in to the GST portal, your bank or Tally. There are no live connections today.',
+  ],
+  [
+    'It does not replace your judgement',
+    'A customer with a credit balance is a question. Only you know that they paid in advance.',
+  ],
+];
 
 export default function Home() {
+  const groups = MOMENTS.map(([key, title]) => ({
+    title,
+    tools: TOOLS.filter((t) => t.moment === key).map((t) => ({
+      slug: t.slug,
+      no: t.no,
+      name: t.name,
+      line: t.line,
+      demo: DEMOS[t.slug]!.demo,
+    })),
+  }));
   return (
     <>
       <SiteMotion />
-      <section className="overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28">
+      <section className="ak-paper relative overflow-hidden pt-10 pb-14 md:pt-16 md:pb-20">
         <Wrap>
-          <h1 className="text-hero font-bold tracking-[-0.03em]">
-            <span className="block">Bank statements in.</span>{' '}
-            <span className="block">Tally vouchers out.</span>
+          <h1 className="text-hero font-bold tracking-[-0.035em]">
+            <span className="block">We do the typing.</span>{' '}
+            <span className="block">You do the accounting.</span>
           </h1>
-          <div className="mt-6 flex flex-col gap-7 lg:mt-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
-            <p className="max-w-xl text-md leading-relaxed text-muted">
-              Drop in a PDF, a scan or a spreadsheet. AccountsKit reads it in your browser, checks every
-              balance and writes the files that Tally imports.
+          <div className="mt-6 grid gap-7 md:mt-9 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-16">
+            <p className="max-w-2xl text-md leading-relaxed text-body md:text-lg md:leading-relaxed">
+              Ten tools for people who keep books in India. They turn statements and bills into Tally entries,
+              and show you what does not agree, before a client, a bank or an auditor does.
             </p>
-            <div className="shrink-0">
-              <div className="flex flex-wrap items-center gap-3">
-                <SignUp />
-                <Link href={`/tools/${tool.slug}`} className={buttonClass('secondary')}>
-                  See how it works
-                </Link>
-              </div>
-              <p className="mt-3 text-sm text-muted">In early access. No payment details needed.</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <SignUp />
+              <Link href="/tools" className={buttonClass('secondary')}>
+                See the ten tools
+              </Link>
             </div>
           </div>
-          <div className="mt-12 md:mt-14">
+          <div className="mt-10 md:mt-14">
             <HeroDemo />
           </div>
         </Wrap>
       </section>
 
-      <Section tone="surface">
-        <Heading title="It shows its working">
-          A converter that is wrong once costs more time than it saves. This one proves each row against the
-          bank’s own balance.
-        </Heading>
-        <div className="mt-14 lg:mt-4">
-          <Story />
-        </div>
-      </Section>
-
       <Section>
-        <div className="grid items-end gap-6 md:grid-cols-[2fr_1fr]">
-          <Heading title="Try it on one line">
-            This box runs the naming code from {tool.name}, here on this page. Nothing you type is sent
-            anywhere.
-          </Heading>
+        <div className="grid gap-x-20 gap-y-8 lg:grid-cols-[1.25fr_1fr]">
+          <Heading title="The bank writes TRF 88120. Your client asks who that was." />
+          <p className="max-w-xl self-end text-md leading-relaxed">
+            Between a statement and a finished set of books lie hundreds of small decisions, most of them the
+            same as last month. That is where the evenings go. The tools make the ones that are clear, and
+            hand you the rest with the reason.
+          </p>
         </div>
-        <div className="mt-10" data-reveal>
+        <div className="mt-10 md:mt-14">
           <NarrationLab />
         </div>
       </Section>
 
-      <Section tone="surface" className="overflow-hidden">
-        <div className="grid items-end gap-6 md:grid-cols-[2fr_1fr]">
-          <Heading title="The whole statement, before you export">
-            Totals, the balance check and every row are on one screen. Change a ledger once and use it for
-            every row like it.
-          </Heading>
-          <div className="md:text-right">
-            <More href={`/tools/${tool.slug}`}>About {tool.name}</More>
+      <Section tone="surface">
+        <Heading title="It shows its working">
+          A converter that is wrong once costs more time than it saves. So every row is proved against the
+          bank’s own balance, and you can see how.
+        </Heading>
+        <div className="mt-10 md:mt-14">
+          <Story />
+        </div>
+      </Section>
+
+      <Section className="[overflow-x:clip]">
+        <div className="mb-10 grid items-end gap-6 md:mb-14 lg:grid-cols-[2fr_1fr]">
+          <Heading title="Ten jobs that come back every month" />
+          <div className="lg:text-right">
+            <More href="/tools">Compare all ten</More>
           </div>
         </div>
-        <div className="mt-12" data-settle>
+        <ToolStage groups={groups} />
+      </Section>
+
+      <Section tone="paper" className="overflow-hidden">
+        <div className="grid items-end gap-6 lg:grid-cols-[1.25fr_1fr] lg:gap-20">
+          <Heading title="The whole statement, before you export" />
+          <p className="max-w-xl text-md leading-relaxed">
+            This is Statement to Tally with a statement of 34 rows. Totals, the balance check and every row
+            are on one screen. Change a ledger once, and every row like it follows.
+          </p>
+        </div>
+        <div className="mt-10 md:mt-14" data-settle>
           <Shot
             src={review}
             alt="Statement to Tally showing a 34-row statement. Opening balance, withdrawals, deposits and closing balance are listed above the transactions, with the message: Balanced, 34 of 34 rows match."
@@ -130,171 +129,122 @@ export default function Home() {
       </Section>
 
       <Section>
-        <div className="grid items-end gap-6 md:grid-cols-[2fr_1fr]">
-          <Heading title="Built for a firm, not one login">
-            Clients, people, documents and tools sit in one workspace. Choose a company and everything follows
-            it.
-          </Heading>
-          <div className="md:text-right">
-            <More href="/features">All features</More>
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-20">
+          <div className="self-start lg:sticky lg:top-28">
+            <Heading title="Made for a practice, not for one login">
+              You have clients, juniors, a partner who signs, and an auditor who only looks. They all work in
+              one place, and each of them sees what they should.
+            </Heading>
+            <div className="mt-6">
+              <More href="/features">More about the workspace</More>
+            </div>
           </div>
-        </div>
-        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12">
-          {FEATURES.map((f, i) => {
-            const Picture = VIGNETTES[i]!;
-            return (
-              <article
-                key={f.title}
-                data-reveal
-                className={cx(
-                  'flex flex-col justify-between gap-8 rounded-lg bg-surface p-6 md:p-8',
-                  i % 4 === 0 || i % 4 === 3 ? 'lg:col-span-7' : 'lg:col-span-5',
-                )}
-              >
-                <div>
-                  <h3 className="text-lg font-semibold">{f.title}</h3>
-                  <p className="mt-2 max-w-md leading-relaxed text-muted">{f.body}</p>
-                </div>
-                <Picture />
-              </article>
-            );
-          })}
-        </div>
-        <div className="mt-16" data-settle>
-          <Shot
-            src={overview}
-            alt="The AccountsKit overview for a workspace called Rao and Associates: how often tools were opened over 30 days, by company, with counts of members, documents and integrations. Example data."
-          />
+          <div className="border-t border-ink">
+            {FEATURES.map((f, i) => {
+              const Picture = VIGNETTES[i]!;
+              return (
+                <article
+                  key={f.title}
+                  data-reveal
+                  className="grid gap-6 border-b border-hairline py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-10"
+                >
+                  <div>
+                    <h3 className="text-lg font-bold">{f.title}</h3>
+                    <p className="mt-2 leading-relaxed">{f.body}</p>
+                  </div>
+                  <Picture />
+                </article>
+              );
+            })}
+          </div>
         </div>
       </Section>
 
       <Section tone="surface">
-        <div className="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-20">
           <div>
-            <Heading title="One set-up for all of your tools">
-              Accounts, roles and companies belong to the platform, not to a single tool. When a new tool
-              arrives, your team and clients are already there.
+            <Heading title="Into Tally by its own front door">
+              A bill becomes the XML that TallyPrime and Tally ERP 9 import from their own menu. You can open
+              the file and read it. You decide when it goes in.
             </Heading>
+            <ol className="mt-8 border-t border-ink">
+              {[
+                ['Masters first', 'Ledgers that Tally already has are skipped.'],
+                ['Then the vouchers', 'Each has a fixed ID. Import the file again, and nothing is doubled.'],
+                ['Excel and CSV too', 'For a client who does not use Tally, or for your working papers.'],
+              ].map(([t, b]) => (
+                <li key={t} className="border-b border-hairline py-4">
+                  <b className="font-semibold text-ink">{t}.</b> {b}
+                </li>
+              ))}
+            </ol>
           </div>
-          <ol className="space-y-3">
-            {LAYERS.map(([Icon, name, text], i) => (
-              <li
-                key={name}
-                data-reveal
-                className="flex items-center gap-4 rounded-md border border-hairline bg-canvas p-4 shadow-card"
-                style={{ marginLeft: `${i * 6}%` }}
-              >
-                <span className="grid size-11 shrink-0 place-items-center rounded-sm bg-primary-light text-primary">
-                  <Icon size={21} strokeWidth={1.75} aria-hidden />
-                </span>
-                <span>
-                  <b className="block font-semibold text-ink">{name}</b>
-                  <span className="text-sm text-muted">{text}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-        <div className="mt-14 space-y-4">
-          {TOOLS.map((t) => (
-            <ToolRow key={t.slug} tool={t} />
-          ))}
+          <VoucherXml />
         </div>
       </Section>
 
       <Section tone="dark">
-        <Heading dark title="Careful with other people’s money">
-          Accounts are private. These are things the product does now, not promises. This is what happens to a
-          bank statement in Statement to Tally:
-        </Heading>
-        <div className="mt-14 grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr]" data-reveal>
-          {(
-            [
-              [Laptop, 'Stays on your computer', STAYS],
-              [Cloud, 'Recorded by AccountsKit', RECORDED],
-            ] as const
-          ).map(([Icon, title, list], i) => (
-            <div
-              key={title}
-              className={cx(
-                'rounded-lg border p-6 md:p-8',
-                i ? 'border-body lg:order-3' : 'border-primary bg-body',
-              )}
-            >
-              <h3 className="flex items-center gap-3 text-md font-semibold text-white!">
-                <Icon size={22} strokeWidth={1.75} className="text-focus-ring" aria-hidden /> {title}
-              </h3>
-              <ul className="mt-5 space-y-3">
-                {list.map((x) => (
-                  <li key={x} className="border-t border-white/10 pt-3">
-                    {x}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-          <div className="flex items-center justify-center gap-3 lg:order-2 lg:w-28 lg:flex-col" aria-hidden>
-            <span className="h-px flex-1 border-t border-dashed border-muted lg:h-auto lg:w-px lg:border-t-0 lg:border-l" />
-            <Lock size={20} className="text-focus-ring" />
-            <span className="h-px flex-1 border-t border-dashed border-muted lg:h-auto lg:w-px lg:border-t-0 lg:border-l" />
-          </div>
+        <div className="grid gap-x-20 gap-y-8 lg:grid-cols-[1.25fr_1fr]">
+          <Heading dark title="Other people’s money, other people’s papers" />
+          <p className="max-w-xl self-end text-md leading-relaxed">
+            Your clients did not agree to their statements travelling. In Statement to Tally they do not:
+          </p>
         </div>
-        <div className="mt-14 grid gap-x-12 gap-y-10 sm:grid-cols-2">
-          {TRUST.map(([Icon, t, b]) => (
-            <div key={t} className="flex gap-4">
-              <Icon size={26} strokeWidth={1.75} className="mt-0.5 shrink-0 text-focus-ring" aria-hidden />
-              <div>
-                <h3 className="text-md font-semibold text-white!">{t}</h3>
-                <p className="mt-1.5 leading-relaxed">{b}</p>
-              </div>
-            </div>
-          ))}
+        <table className="mt-10 w-full border-t border-white/40 text-left md:mt-14 md:text-md">
+          <thead className="max-md:sr-only">
+            <tr className="text-sm text-muted-soft">
+              <th className="py-3 font-semibold">What</th>
+              <th className="py-3 font-semibold">Where it is kept</th>
+              <th className="py-3 font-semibold">Does it reach us?</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PLACES.map(([what, where, how]) => (
+              <tr key={what} className="border-t border-white/15 max-md:grid max-md:py-3">
+                <td className="py-4 pr-6 font-semibold text-white max-md:py-1">{what}</td>
+                <td className="py-4 pr-6 max-md:py-0">{where}</td>
+                <td className={cx('py-4 max-md:py-0', how === 'Never sent' && 'text-focus-ring')}>{how}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="mt-8 grid gap-x-20 gap-y-6 lg:grid-cols-[1.25fr_1fr]">
+          <p className="max-w-2xl leading-relaxed">
+            The other nine tools save what you compare in your workspace, so that a colleague can go on. Our
+            staff cannot open it, and what they do to your account appears in your own log.
+          </p>
+          <Link
+            href="/security"
+            className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4 hover:text-focus-ring"
+          >
+            How your files are protected
+          </Link>
         </div>
       </Section>
 
       <Section>
-        <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
-          <Heading title="Works with Tally, by file">
-            You stay in control of what is imported and when.
-          </Heading>
-          <ul className="divide-y divide-hairline border-y border-hairline">
-            {(
-              [
-                ['Tally Prime and ERP 9', 'Ledgers and vouchers as XML', true],
-                ['Excel and CSV', 'The same rows, for any other use', true],
-                ['Live connections', 'None yet. They will be listed here once they work.', false],
-              ] as const
-            ).map(([t, b, on]) => (
-              <li key={t} className="flex items-center justify-between gap-4 py-5">
-                <div>
-                  <h3 className="text-md font-semibold">{t}</h3>
-                  <p className="mt-0.5 text-sm text-muted">{b}</p>
-                </div>
-                <Badge tone={on ? 'success' : 'neutral'}>{on ? 'Available' : 'Not available'}</Badge>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Heading title="What it will not do" />
+        <dl className="mt-10 grid gap-x-14 border-t border-ink md:mt-14 md:grid-cols-2">
+          {NOT.map(([t, b]) => (
+            <div key={t} className="border-b border-hairline py-6">
+              <dt className="text-lg font-bold text-ink">{t}</dt>
+              <dd className="mt-2 max-w-xl leading-relaxed">{b}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
 
       <Section tone="surface">
-        <div className="flex flex-col gap-8 rounded-lg border border-hairline bg-canvas p-8 md:flex-row md:items-center md:justify-between md:p-12">
-          <div>
-            <h2 className="text-xl font-bold tracking-tight">Prices are not set yet</h2>
-            <p className="mt-3 max-w-xl leading-relaxed text-muted">
-              During early access a workspace includes both tools, and we take no payment details. Prices will
-              be published before anyone is asked to pay.
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-20">
+          <div className="self-start lg:sticky lg:top-28">
+            <Heading title="Before you ask" />
+            <p className="mt-5 max-w-md leading-relaxed">
+              And the price? There is none yet. A workspace has all ten tools during early access, and we take
+              no payment details. We will publish prices before anyone is asked to pay.
             </p>
-          </div>
-          <Link href="/pricing" className={buttonClass('secondary')}>
-            What early access includes
-          </Link>
-        </div>
-        <div className="mt-20 grid gap-10 md:mt-28 lg:grid-cols-[1fr_2fr]">
-          <div>
-            <Heading title="Questions" />
-            <div className="mt-4">
-              <More href="/help">All help topics</More>
+            <div className="mt-4 flex flex-wrap gap-x-6">
+              <More href="/pricing">What is included</More>
+              <More href="/help">All answers</More>
             </div>
           </div>
           <Faq items={FAQ.slice(0, 6)} />

@@ -10,6 +10,7 @@ export default function Privacy() {
   return (
     <Legal
       title="Privacy"
+      lead="What we store, what we do not, and who can open it. In plain words first, and in legal ones when they are ready."
       sections={[
         [
           'Who is responsible',
@@ -17,7 +18,7 @@ export default function Privacy() {
         ],
         [
           'What the service stores',
-          'Your name, email address and a protected form of your password. Your workspaces, companies, roles and invitations. Documents that you choose to upload. Invoices that you add in Invoice to Accounting: the file, its figures, the supplier’s name and GSTIN, and the history of changes. What you compare in the GST Reconciliation Assistant: suppliers, GSTINs, numbers, dates and amounts from both files, and your notes. What you compare in Bank Reconciliation: the dates, texts, reference numbers and amounts of the statement and of your ledger, both balances, and your notes. What you check in TDS Assistant: payees, PANs, bills, amounts and tax from your list, the rates you use, and your notes. What you check in Ledger Cleanup Assistant: names, groups, GSTINs, PANs and balances of your ledgers, and your plan. A log of actions, with the time and the person.',
+          'Your name, email address and a protected form of your password. Your workspaces, companies, roles and invitations.\nDocuments that you choose to upload. Invoices that you add in Invoice to Accounting: the file, its figures, the supplier’s name and GSTIN, and the history of changes.\nWhat you compare in the GST Reconciliation Assistant: suppliers, GSTINs, numbers, dates and amounts from both files, and your notes. What you compare in Bank Reconciliation: the dates, texts, reference numbers and amounts of the statement and of your ledger, both balances, and your notes. What you check in TDS Assistant: payees, PANs, bills, amounts and tax from your list, the rates you use, and your notes. What you check in Ledger Cleanup Assistant: names, groups, GSTINs, PANs and balances of your ledgers, and your plan.\nWhat you compare in Party Ledger Reconciliation: the entries of both ledgers, both balances, and your notes. What you check in Duplicate Invoice Detector: suppliers or customers, GSTINs, invoice numbers, dates and amounts, and your decisions. What you check in Trial Balance Analyzer: names, groups and balances of your ledgers, and your notes. What you check in Sales & Purchase Register Analyzer: the lines of the register, your corrections and your reasons.\nA log of actions, with the time and the person.',
         ],
         [
           'What it does not store',

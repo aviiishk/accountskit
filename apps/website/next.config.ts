@@ -26,7 +26,7 @@ const policy = [
 const config: NextConfig = {
   agentRules: false, // no AGENTS.md files written into the project by `next dev`
   experimental: { agentUpgrade: false }, // the same
-  transpilePackages: ['@accountskit/ui', '@accountskit/design-tokens'],
+  transpilePackages: ['@accountskit/accounting', '@accountskit/ui', '@accountskit/design-tokens'],
   poweredByHeader: false,
   turbopack: { root },
   outputFileTracingRoot: root,

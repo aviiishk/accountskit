@@ -133,13 +133,13 @@ export function HeroDemo() {
           )}
         </div>
       </div>
-      <div className="mt-3 flex min-h-11 items-center justify-between gap-4 text-caption text-muted">
+      <div className="mt-3 flex min-h-11 items-center justify-between gap-4 text-caption text-body sm:text-sm">
         <span>A made-up statement. Unclear rows go to Suspense for you to decide.</span>
         <button
           type="button"
           onClick={() => setStep(0)}
           disabled={!done}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-primary hover:underline disabled:text-muted disabled:no-underline"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-primary-pressed hover:underline disabled:text-body disabled:no-underline"
         >
           <RotateCcw size={15} aria-hidden /> Play again
         </button>

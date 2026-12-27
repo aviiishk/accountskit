@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@accountskit/accounting": "0.1.0",
     "@accountskit/design-tokens": "0.1.0",
     "@accountskit/ui": "0.1.0",
     "gsap": "^3.15.1",
