@@ -57,3 +57,211 @@
     --field-text: 16px;
   }
 }
+
+/* The pages before the app: signing in, links from an email, a refused account. One field at a time, so everything is a
+   size larger than in the app. Behind them are the rules of an account book, in the page and in the panel. */
+.ak-auth {
+  --text-xl: 28px;
+  --text-xl--line-height: 1.2;
+  --text-base: 15px;
+  --control: 44px;
+  --control-text: 15px;
+  --control-radius: 10px;
+  --field: 44px;
+  --field-text: 15px;
+  --field-pad: 14px;
+  --radius-sm: 10px;
+  --digit: 56px;
+  --rule: 44px;
+  --paper: var(--color-primary-light);
+  --line: #d3e3fb;
+
+  min-height: 100dvh;
+  background: var(--color-canvas);
+
+  input::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+}
+/* The staff app is the same place in grey and ink. */
+.ak-auth[data-tone='staff'] {
+  --paper: var(--color-surface-sunken);
+  --line: #dde5ee;
+}
+.ak-auth-page {
+  display: flex;
+  min-width: 0;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+.ak-auth-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.ak-auth-card {
+  display: flex;
+  width: 100%;
+  flex: 1;
+  flex-direction: column;
+}
+.ak-auth-body {
+  flex: 1;
+  padding: 24px 20px 32px;
+}
+.ak-auth-foot {
+  border-top: 1px solid var(--color-hairline);
+  background: var(--color-surface);
+  padding: 16px 20px max(16px, env(safe-area-inset-bottom));
+  font-size: 14px;
+  color: var(--color-muted);
+}
+/* One moving part on the page: the mark in the empty box that is typed in next. */
+.ak-caret {
+  animation: ak-caret 1.1s step-end infinite;
+}
+@keyframes ak-caret {
+  50% {
+    opacity: 0;
+  }
+}
+/* From a small tablet up it is a card on a ruled sheet. */
+@media (min-width: 640px) {
+  .ak-auth-main {
+    --half: 228px; /* half of the card */
+    align-items: center;
+    justify-content: center;
+    margin: 0 12px 12px;
+    border-radius: 16px;
+    padding: 44px 24px 10vh;
+    background:
+      linear-gradient(var(--line) 0 0) calc(50% - var(--half) - 48px) 0 / 1px 100% no-repeat,
+      linear-gradient(var(--line) 0 0) calc(50% - var(--half) - 44px) 0 / 1px 100% no-repeat,
+      linear-gradient(var(--line) 0 0) calc(50% + var(--half) + 44px) 0 / 1px 100% no-repeat,
+      repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), var(--line) 0 var(--rule)),
+      var(--paper);
+  }
+  .ak-auth-card {
+    max-width: 456px;
+    flex: none;
+    overflow: hidden;
+    border: 1px solid var(--color-hairline);
+    border-radius: 16px;
+    background: var(--color-canvas);
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, 0.04),
+      0 16px 40px -12px rgba(15, 23, 42, 0.16);
+  }
+  .ak-auth-body {
+    padding: 36px;
+  }
+  .ak-auth-foot {
+    padding: 16px 36px;
+  }
+}
+/* Beside a panel the form needs no card: the panel is the frame. */
+.ak-auth-panel {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .ak-auth-split {
+    display: grid;
+    grid-template-columns: minmax(440px, 5fr) 7fr;
+
+    .ak-auth-main {
+      margin: 0;
+      padding: 16px 40px 10vh;
+      background: none;
+    }
+    .ak-auth-card {
+      max-width: 384px;
+      overflow: visible;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .ak-auth-body {
+      padding: 0;
+    }
+    .ak-auth-foot {
+      margin-top: 28px;
+      background: none;
+      padding: 20px 0 0;
+    }
+  }
+  .ak-auth-panel {
+    position: sticky;
+    top: 12px;
+    display: flex;
+    height: calc(100dvh - 24px);
+    min-width: 0;
+    flex-direction: column;
+    overflow: hidden;
+    margin: 12px 12px 12px 0;
+    border-radius: 16px;
+    padding: var(--rule) clamp(36px, 4vw, 72px) 0;
+    background:
+      repeating-linear-gradient(
+        transparent 0 calc(var(--rule) - 1px),
+        rgba(255, 255, 255, 0.09) 0 var(--rule)
+      ),
+      var(--color-primary-pressed);
+    color: #fff;
+  }
+  .ak-auth-panel[data-tone='staff'] {
+    background:
+      repeating-linear-gradient(
+        transparent 0 calc(var(--rule) - 1px),
+        rgba(255, 255, 255, 0.06) 0 var(--rule)
+      ),
+      var(--color-surface-dark);
+  }
+  .ak-auth-lead {
+    font-size: clamp(27px, 2.5vw, 38px);
+    font-weight: 700;
+    line-height: var(--rule); /* the text stands on the rules */
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .ak-auth-art {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    margin-top: var(--rule);
+  }
+}
+@media (max-width: 639px) {
+  .ak-auth {
+    --text-xl: 26px;
+    --field-text: 16px;
+    --control: 48px;
+    --control-text: 16px;
+    --field: 48px;
+    --digit: 52px;
+  }
+  /* The sheet of the larger screens, as a strip behind the name. */
+  .ak-auth-page > header {
+    border-bottom: 1px solid var(--line);
+    padding-block: 22px;
+    background:
+      repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), var(--line) 0 var(--rule)),
+      var(--paper);
+  }
+}
+@media (pointer: coarse) {
+  .ak-auth {
+    --field-text: 16px;
+  }
+}
+/* More room for a finger, without moving the lines of text apart. */
+.ak-auth-link {
+  position: relative;
+
+  &::after {
+    position: absolute;
+    inset: -11px -4px;
+    content: '';
+  }
+}

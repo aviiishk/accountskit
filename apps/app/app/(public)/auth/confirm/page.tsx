@@ -1,11 +1,13 @@
 'use client';
+import { KeyRound, Link2Off, MailCheck, MailOpen } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
-import { authAction, useForm } from '@accountskit/auth/client';
-import { Alert, Button, ButtonLink } from '@accountskit/ui';
+import { useState } from 'react';
+import { authAction, leave, useForm } from '@accountskit/auth/client';
+import { Alert, AuthHeader, AuthLayout, Button, ButtonLink } from '@accountskit/ui';
+import { AuthLink } from '@accountskit/ui/auth';
 
 /** A button, not an automatic step: mail scanners open links, and that would use up the one-time token. */
-function Form() {
+export default function Confirm() {
   const params = useSearchParams();
   const type = params.get('type') ?? 'signup';
   const token = params.get('token_hash') ?? params.get('token');
@@ -15,51 +17,82 @@ function Form() {
   const f = useForm(async () => {
     const r = await authAction<{ other?: boolean }>('confirm', { token, type });
     if (r.other) return setOther(true);
-    window.location.replace(
-      reset ? '/auth/reset-password' : localStorage.getItem('ak.invite') ? '/invite' : '/',
-    );
+    await leave(reset ? '/auth/reset-password' : localStorage.getItem('ak.invite') ? '/invite' : '/', true);
   });
-  if (!token) return <Alert tone="danger">This link is not complete. Open it again from your email.</Alert>;
+  const again = (
+    <ButtonLink className="w-full" href={reset ? '/forgot-password' : '/sign-in'}>
+      {reset ? 'Send a new link' : 'Go to sign in'}
+    </ButtonLink>
+  );
+  if (!token)
+    return (
+      <AuthLayout>
+        <div className="space-y-6">
+          <AuthHeader icon={Link2Off} tone="danger" title="This link is not complete">
+            Part of the address is missing. Open it again from your email, or copy all of it.
+          </AuthHeader>
+          {again}
+        </div>
+      </AuthLayout>
+    );
+  if (f.code === 'LINK_INVALID' || f.code === 'VALIDATION_FAILED')
+    return (
+      <AuthLayout>
+        <div className="space-y-6">
+          <AuthHeader arrives icon={Link2Off} tone="danger" title="This link does not work any more">
+            This link has expired or was already used.{' '}
+            {reset
+              ? 'Ask for a new one below.'
+              : change
+                ? 'Sign in, and start the change again in Settings.'
+                : 'If you confirmed your email before, just sign in.'}
+          </AuthHeader>
+          {again}
+        </div>
+      </AuthLayout>
+    );
   if (other)
     return (
-      <div className="space-y-5 text-center">
-        <h1 className="text-xl font-bold tracking-tight">One more to go</h1>
-        <p className="text-sm text-muted">
+      <AuthLayout>
+        <AuthHeader arrives icon={MailCheck} tone="success" title="One more to go">
           This address is confirmed. Now open the link that we sent to your other address.
-        </p>
-      </div>
+        </AuthHeader>
+      </AuthLayout>
     );
   return (
-    <form method="post" onSubmit={f.onSubmit} className="space-y-5 text-center">
-      <h1 className="text-xl font-bold tracking-tight">
-        {reset ? 'Reset your password' : 'Confirm your email'}
-      </h1>
-      <p className="text-sm text-muted">
-        {reset
-          ? 'Continue to choose a new password.'
-          : change
-            ? 'Confirm that you want to change your sign-in address.'
-            : 'One click and your account is ready.'}
-      </p>
-      {f.message ? (
-        <>
-          <Alert tone="danger">{f.message}</Alert>
-          <ButtonLink variant="secondary" href={reset ? '/forgot-password' : '/sign-in'}>
-            {reset ? 'Send a new link' : 'Go to sign in'}
-          </ButtonLink>
-        </>
-      ) : (
+    <AuthLayout
+      footer={
+        <p>
+          Not you?{' '}
+          {reset
+            ? 'Close this page. Your password stays as it is.'
+            : change
+              ? 'Close this page. The address stays as it is.'
+              : 'Close this page. Nothing happens without the button.'}
+        </p>
+      }
+    >
+      <form method="post" onSubmit={f.onSubmit} className="space-y-6">
+        <AuthHeader
+          icon={reset ? KeyRound : MailOpen}
+          title={reset ? 'Reset your password' : 'Confirm your email'}
+        >
+          {reset
+            ? 'Continue to choose a new password.'
+            : change
+              ? 'Confirm that you want to change your sign-in address.'
+              : 'One click and your account is ready.'}
+        </AuthHeader>
+        {f.message && <Alert tone="danger">{f.message}</Alert>}
         <Button type="submit" busy={f.busy} className="w-full">
           {reset ? 'Continue' : 'Confirm email'}
         </Button>
-      )}
-    </form>
-  );
-}
-export default function Confirm() {
-  return (
-    <Suspense>
-      <Form />
-    </Suspense>
+        {f.message && (
+          <p className="text-sm">
+            <AuthLink href="/sign-in">Go to sign in</AuthLink>
+          </p>
+        )}
+      </form>
+    </AuthLayout>
   );
 }

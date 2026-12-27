@@ -1,5 +1,16 @@
 'use client';
-import { Activity, Blocks, Gauge, History, KeyRound, Layers, LifeBuoy, LogOut, Users } from 'lucide-react';
+import {
+  Activity,
+  Blocks,
+  CloudOff,
+  Gauge,
+  History,
+  KeyRound,
+  Layers,
+  LifeBuoy,
+  LogOut,
+  Users,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import {
@@ -12,7 +23,8 @@ import {
 } from '@accountskit/contracts';
 import { authAction, useApi } from '@accountskit/auth/client';
 import {
-  Alert,
+  AuthHeader,
+  AuthLayout,
   Button,
   CommandButton,
   cx,
@@ -43,19 +55,25 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, [unfinished]);
   if (error && !me)
     return (
-      <div className="mx-auto max-w-md space-y-4 px-4 pt-[15vh]">
-        <Alert tone="danger" title="Admin did not load">
-          {error.message}
-        </Alert>
-        <div className="flex gap-2">
-          <Button size="sm" onClick={() => void mutate()}>
-            Try again
-          </Button>
-          <Button size="sm" variant="tertiary" onClick={signOut}>
-            Sign out
-          </Button>
+      <AuthLayout suffix="Admin">
+        <div className="space-y-6" role="alert">
+          <AuthHeader
+            icon={CloudOff}
+            tone="danger"
+            title={error.code === 'ACCOUNT_SUSPENDED' ? 'Account suspended' : 'Admin did not load'}
+          >
+            {error.message}
+          </AuthHeader>
+          <div className="space-y-3">
+            <Button className="w-full" onClick={() => void mutate()}>
+              Try again
+            </Button>
+            <Button className="w-full" variant="secondary" onClick={signOut}>
+              Sign out
+            </Button>
+          </div>
         </div>
-      </div>
+      </AuthLayout>
     );
   if (!me || unfinished) return <ShellWaiting />;
   const can = (p: PlatformPermission) => me.platform.permissions.includes(p);

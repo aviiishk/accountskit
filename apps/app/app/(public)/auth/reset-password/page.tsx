@@ -1,10 +1,13 @@
 'use client';
+import { KeyRound, Link2Off } from 'lucide-react';
 import { useState } from 'react';
-import { authAction, RequestError, useForm } from '@accountskit/auth/client';
-import { Alert, Button, CodeStep, PasswordInput } from '@accountskit/ui';
+import { authAction, leave, RequestError, useForm } from '@accountskit/auth/client';
+import { Alert, AuthHeader, AuthLayout, Button, ButtonLink } from '@accountskit/ui';
+import { CodeStep, NewPasswordInput } from '@accountskit/ui/auth';
 
 export default function ResetPassword() {
   const [factorId, setFactorId] = useState<string | null>(null);
+  const [verified, setVerified] = useState(false);
   const f = useForm(async (d) => {
     try {
       await authAction('password', { password: d.get('password') });
@@ -14,34 +17,56 @@ export default function ResetPassword() {
       return setFactorId((await authAction<{ factorId: string | null }>('factors')).factorId);
     }
     await authAction('sign-out', { everywhere: true });
-    window.location.replace('/sign-in?reset=1');
+    await leave('/sign-in?reset=1', true);
   });
   if (factorId)
     return (
-      <CodeStep submit={(code) => authAction('verify', { factorId, code }).then(() => setFactorId(null))} />
+      <AuthLayout
+        footer={
+          <p>
+            Lost your authenticator app? Contact support. We check who you are before we turn the code off.
+          </p>
+        }
+      >
+        <CodeStep
+          submit={async (code) => {
+            await authAction('verify', { factorId, code });
+            setVerified(true);
+            setFactorId(null);
+          }}
+        />
+      </AuthLayout>
+    );
+  // Opened without a fresh link, or long after it: there is no session to change a password in.
+  if (f.code === 'UNAUTHENTICATED' || f.code === 'BAD_CREDENTIALS')
+    return (
+      <AuthLayout>
+        <div className="space-y-6">
+          <AuthHeader arrives icon={Link2Off} tone="danger" title="This reset link is no longer active">
+            It works for a short time after you open it. Your password was not changed.
+          </AuthHeader>
+          <ButtonLink className="w-full" href="/forgot-password">
+            Send a new link
+          </ButtonLink>
+        </div>
+      </AuthLayout>
     );
   return (
-    <form method="post" onSubmit={f.onSubmit} className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight">Choose a new password</h1>
-        <p className="mt-1.5 text-sm text-muted">
+    <AuthLayout>
+      <form method="post" onSubmit={f.onSubmit} className="space-y-5">
+        <AuthHeader icon={KeyRound} title="Choose a new password">
           You will be signed out everywhere and can then sign in with it.
-        </p>
-      </div>
-      {f.message && <Alert tone="danger">{f.message}</Alert>}
-      <PasswordInput
-        label="New password"
-        name="password"
-        autoComplete="new-password"
-        minLength={10}
-        maxLength={72}
-        required
-        hint="At least 10 characters."
-        error={f.fields.password}
-      />
-      <Button type="submit" busy={f.busy} className="w-full">
-        Save password
-      </Button>
-    </form>
+        </AuthHeader>
+        {f.message ? (
+          <Alert tone="danger">{f.message}</Alert>
+        ) : (
+          verified && <Alert tone="success">Your code is correct. Now enter the new password again.</Alert>
+        )}
+        <NewPasswordInput label="New password" error={f.fields.password} />
+        <Button type="submit" busy={f.busy} className="w-full">
+          Save password
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }

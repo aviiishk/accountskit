@@ -1,9 +1,21 @@
 'use client';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { CloudOff, UserX } from 'lucide-react';
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { Company, CustomerPermission, Me, WorkspaceSummary } from '@accountskit/contracts';
 import { authAction, useApi } from '@accountskit/auth/client';
-import { Alert, Button, ShellWaiting } from '@accountskit/ui';
-import { Onboarding } from './onboarding';
+import { AuthHeader, AuthLayout, Button, Late, ShellWaiting } from '@accountskit/ui';
+
+/** Seen once by each person, so the other pages do not load it. */
+const Onboarding = lazy(() => import('./onboarding').then((m) => ({ default: m.Onboarding })));
 
 interface Context {
   me: Me;
@@ -30,6 +42,39 @@ const recallCompanies = (): Record<string, string> => {
     return {};
   }
 };
+
+/** Instead of the app: the account is suspended, or its data did not arrive. */
+function Stopped({
+  suspended = false,
+  text,
+  again,
+}: {
+  suspended?: boolean;
+  text: string;
+  again: () => void;
+}) {
+  return (
+    <AuthLayout>
+      <div className="space-y-6" role="alert">
+        <AuthHeader
+          icon={suspended ? UserX : CloudOff}
+          tone="danger"
+          title={suspended ? 'Account suspended' : 'AccountsKit did not load'}
+        >
+          {text}
+        </AuthHeader>
+        <div className="space-y-3">
+          <Button className="w-full" onClick={again}>
+            Try again
+          </Button>
+          <Button className="w-full" variant="secondary" onClick={signOut}>
+            Sign out
+          </Button>
+        </div>
+      </div>
+    </AuthLayout>
+  );
+}
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { data: me, error, mutate } = useApi<Me>('/me');
@@ -60,33 +105,26 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   if (error && !me)
     return (
-      <div className="mx-auto max-w-md space-y-4 px-4 pt-[15vh]">
-        <Alert
-          tone="danger"
-          title={error.code === 'ACCOUNT_SUSPENDED' ? 'Account suspended' : 'AccountsKit did not load'}
-        >
-          {error.message}
-        </Alert>
-        <div className="flex gap-2">
-          <Button size="sm" onClick={() => void mutate()}>
-            Try again
-          </Button>
-          <Button size="sm" variant="tertiary" onClick={signOut}>
-            Sign out
-          </Button>
-        </div>
-      </div>
+      <Stopped
+        suspended={error.code === 'ACCOUNT_SUSPENDED'}
+        text={error.message}
+        again={() => void mutate()}
+      />
     );
   if (!me) return <ShellWaiting />;
   if (!value)
     return (
-      <Onboarding
-        me={me}
-        done={(id) => {
-          setWs(id);
-          return mutate();
-        }}
-      />
+      <Late failed={<Stopped text="Check your connection." again={() => window.location.reload()} />}>
+        <Suspense fallback={<ShellWaiting />}>
+          <Onboarding
+            me={me}
+            done={(id) => {
+              setWs(id);
+              return mutate();
+            }}
+          />
+        </Suspense>
+      </Late>
     );
   return <WorkspaceContext value={value}>{children}</WorkspaceContext>;
 }

@@ -1,9 +1,10 @@
 'use client';
 import { MailCheck } from 'lucide-react';
-import Link from 'next/link';
 import { useState } from 'react';
 import { authAction, useForm } from '@accountskit/auth/client';
-import { Alert, Button, Input, PasswordInput } from '@accountskit/ui';
+import { Alert, AuthHeader, AuthLayout, Button, Input } from '@accountskit/ui';
+import { AuthLink, NewPasswordInput } from '@accountskit/ui/auth';
+import { StatementPanel } from '@/components/auth/statement-panel';
 
 export default function SignUp() {
   const [sent, setSent] = useState<string | null>(null);
@@ -13,58 +14,63 @@ export default function SignUp() {
   });
   if (sent)
     return (
-      <div role="status" className="text-center">
-        <span className="ak-pop mx-auto grid size-14 place-items-center rounded-full bg-primary-light text-primary">
-          <MailCheck size={28} strokeWidth={1.75} aria-hidden />
-        </span>
-        <h1 className="mt-5 text-lg font-semibold">Check your email</h1>
-        <p className="mt-2 text-sm text-muted">
-          If <b className="break-all text-ink">{sent}</b> can be registered, a confirmation link is on its
-          way. If you already have an account,{' '}
-          <Link className="font-semibold text-primary underline" href="/sign-in">
-            sign in
-          </Link>
-          .
-        </p>
-      </div>
+      <AuthLayout
+        footer={
+          <p>
+            Already have an account? <AuthLink href="/sign-in">Sign in</AuthLink>
+          </p>
+        }
+      >
+        <AuthHeader arrives icon={MailCheck} title="Check your email">
+          If <b className="font-semibold break-all text-ink">{sent}</b> can be registered, a confirmation link
+          is on its way. Open it to finish.
+        </AuthHeader>
+        <div className="mt-6 border-t border-hairline pt-5 text-sm text-muted">
+          <p className="font-semibold text-ink">Nothing after a few minutes?</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>Look in the spam or junk folder.</li>
+            <li>
+              Check the address above.{' '}
+              <AuthLink onClick={() => setSent(null)}>Use a different email</AuthLink>
+            </li>
+          </ul>
+        </div>
+      </AuthLayout>
     );
   return (
-    <form method="post" onSubmit={f.onSubmit} className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight">Create your account</h1>
-        <p className="mt-1.5 text-sm text-muted">One account for your workspaces, companies and tools.</p>
-      </div>
-      {f.message && <Alert tone="danger">{f.message}</Alert>}
-      <Input
-        label="Work email"
-        name="email"
-        type="email"
-        autoComplete="username"
-        required
-        error={f.fields.email}
-      />
-      <PasswordInput
-        label="Password"
-        name="password"
-        autoComplete="new-password"
-        minLength={10}
-        maxLength={72}
-        required
-        hint="At least 10 characters."
-        error={f.fields.password}
-      />
-      <Button type="submit" busy={f.busy} className="w-full">
-        Create account
-      </Button>
-      <p className="text-sm">
-        Already have an account?{' '}
-        <Link
-          className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
-          href="/sign-in"
-        >
-          Sign in
-        </Link>
-      </p>
-    </form>
+    <AuthLayout
+      panel={
+        <StatementPanel
+          title="From a bank statement to vouchers in Tally."
+          text="Open the statement, choose a ledger for each party, and download a file that Tally imports. The statement stays in your browser."
+        />
+      }
+      footer={
+        <p>
+          Already have an account? <AuthLink href="/sign-in">Sign in</AuthLink>
+        </p>
+      }
+    >
+      <form method="post" onSubmit={f.onSubmit} className="space-y-5">
+        <AuthHeader title="Create your account">
+          One account for your workspaces, companies and tools.
+        </AuthHeader>
+        {f.message && <Alert tone="danger">{f.message}</Alert>}
+        <Input
+          label="Work email"
+          name="email"
+          type="email"
+          autoComplete="username"
+          placeholder="name@company.com"
+          required
+          error={f.fields.email}
+        />
+        <NewPasswordInput label="Password" error={f.fields.password} />
+        <Button type="submit" busy={f.busy} className="w-full">
+          Create account
+        </Button>
+        <p className="text-sm text-muted">Next, we email you a link to confirm the address.</p>
+      </form>
+    </AuthLayout>
   );
 }

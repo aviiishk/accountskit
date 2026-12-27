@@ -70,6 +70,7 @@ The new scrolling tests fail on the old version of the tool, which shows that th
 
 ## 7. What is left
 
+- Added later: the wheel turns that a browser test sends into Statement to Tally sometimes arrive late or not at all, about 1 in 100. This happens only with the tool in its frame, with or without its scrolling code, and not with real Windows wheel messages (331 of 331 arrived and moved 100 px each). So it is a limit of the test. That test now checks that the rows never move further than the wheel was turned; the exact step is checked in the tool's own tests.
 - The admin overview is slow on this computer when it is busy. It is not part of this round.
 - "Trackpad" means small wheel steps and touch events sent by the test. A real trackpad was not used.
 - Tested in Chrome only. The correction that caused the jump also exists in Firefox, and the same setting switches it off there; Safari does not have it. Neither was tested.

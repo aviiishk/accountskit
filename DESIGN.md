@@ -97,6 +97,17 @@ A page downloads what it shows, when it shows it.
 - **Website:** 1088 px of content, one idea for each section, white and `surface` in turn. The blue band appears once, at the end.
 - Things to press are at least 44 px high on a phone.
 
+## Signing in
+
+Every page before the app uses `AuthLayout` from `packages/ui/src/auth.tsx`. Do not draw another frame.
+
+- **Sign-in, its code step and sign-up** have a panel beside the form from 1024 px. The panel says one thing and draws it: the statement that adds up, the phone with the code, the audit log. Its text stands on the rules of the sheet, so keep the line height at `--rule`.
+- **Everything reached from a link**, and every refusal, is one card on the ruled sheet. On a phone the card is the page.
+- **The customer app is blue, the staff app is ink and grey.** Nothing else differs.
+- A result replaces the form and takes the focus: `<AuthHeader arrives>`. It says what happened, then what to do.
+- A page may say "your session has ended" only when the server refused the session. It never says whether an address has an account.
+- `CodeInput` is one real field under six drawn boxes. Keep it one field: pasting, filling in by the phone and screen readers depend on it.
+
 ## Words
 
 - Short and exact, in the words of an accountant in India: ledger, voucher, narration, Suspense.

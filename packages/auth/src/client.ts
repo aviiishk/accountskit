@@ -58,16 +58,27 @@ export const authAction = <T = void>(action: string, json: unknown = {}) =>
     body: JSON.stringify(json),
   });
 
-/** Leaves the app for the sign-in page. A full page load drops everything held in memory. */
-export function toSignIn() {
+/**
+ * Leaves for another page with a full load, which drops everything held in memory. It never settles, so that the button
+ * stays busy until the browser has gone. A browser that later brings this page back from memory loads it again.
+ */
+export function leave(to: string, replace = false): Promise<never> {
+  window.addEventListener('pageshow', (e) => e.persisted && window.location.reload());
+  window.location[replace ? 'replace' : 'assign'](to);
+  return new Promise(() => {});
+}
+/** Leaves the app for the sign-in page, which says why: the session is over, or its second step is missing. */
+export function toSignIn(why: 'ended' | 'code') {
   const here = window.location.pathname + window.location.search;
-  window.location.assign('/sign-in' + (here === '/' ? '' : `?next=${encodeURIComponent(here)}`));
+  const q = new URLSearchParams({ ...(here !== '/' && { next: here }), why });
+  window.location.assign(`/sign-in?${q}`);
 }
 const load = async <T>(path: string): Promise<T> => {
   try {
     return await api<T>('GET', path);
   } catch (e) {
-    if (e instanceof RequestError && (e.status === 401 || e.code === 'MFA_REQUIRED')) toSignIn();
+    if (e instanceof RequestError && e.status === 401) toSignIn('ended');
+    else if (e instanceof RequestError && e.code === 'MFA_REQUIRED') toSignIn('code');
     throw e;
   }
 };

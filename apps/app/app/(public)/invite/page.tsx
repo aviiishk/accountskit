@@ -1,7 +1,8 @@
 'use client';
+import { Link2Off, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { api, RequestError, useForm } from '@accountskit/auth/client';
-import { Alert, Button, ButtonLink } from '@accountskit/ui';
+import { api, leave, RequestError, useForm } from '@accountskit/auth/client';
+import { Alert, AuthHeader, AuthLayout, Button, ButtonLink, Loading } from '@accountskit/ui';
 
 export default function Invite() {
   const [token, setToken] = useState<string | null>();
@@ -19,36 +20,82 @@ export default function Invite() {
       const r = await api<{ workspaceId: string }>('POST', '/invitations/accept', { token });
       localStorage.removeItem('ak.invite');
       localStorage.setItem('ak.workspace', r.workspaceId);
-      window.location.replace('/');
+      await leave('/', true);
     } catch (e) {
       if (e instanceof RequestError && (e.status === 401 || e.code === 'MFA_REQUIRED'))
         return setSignIn(true);
       throw e;
     }
   });
-  if (token === undefined) return null;
-  if (!token) return <Alert tone="danger">This invitation link is not complete. Ask for a new one.</Alert>;
-  return (
-    <form method="post" onSubmit={f.onSubmit} className="space-y-5 text-center">
-      <h1 className="text-xl font-bold tracking-tight">You have been invited</h1>
-      <p className="text-sm text-muted">
-        Join a workspace on AccountsKit. Use the email address the invitation was sent to.
-      </p>
-      {f.message && <Alert tone="danger">{f.message}</Alert>}
-      {signIn ? (
-        <div className="space-y-3">
-          <ButtonLink className="w-full" href="/sign-in?next=/invite">
-            Sign in
-          </ButtonLink>
-          <ButtonLink className="w-full" variant="secondary" href="/sign-up?next=/invite">
-            Create an account
+  if (token === undefined)
+    return (
+      <AuthLayout>
+        <Loading rows={3} />
+      </AuthLayout>
+    );
+  if (!token)
+    return (
+      <AuthLayout>
+        <div className="space-y-6">
+          <AuthHeader icon={Link2Off} tone="danger" title="This invitation link is not complete">
+            Open it again from the email. If it still does not work, ask the person who invited you for a new
+            one.
+          </AuthHeader>
+          <ButtonLink variant="secondary" className="w-full" href="/sign-in">
+            Go to sign in
           </ButtonLink>
         </div>
-      ) : (
+      </AuthLayout>
+    );
+  if (f.code === 'INVITATION_INVALID')
+    return (
+      <AuthLayout>
+        <div className="space-y-6">
+          <AuthHeader arrives icon={Link2Off} tone="danger" title="This invitation cannot be used">
+            {f.message} Ask the person who invited you for a new one.
+          </AuthHeader>
+          <div className="space-y-3">
+            <ButtonLink className="w-full" href="/sign-in?next=/invite">
+              Sign in with another address
+            </ButtonLink>
+            <ButtonLink className="w-full" variant="secondary" href="/">
+              Go to AccountsKit
+            </ButtonLink>
+          </div>
+        </div>
+      </AuthLayout>
+    );
+  if (signIn)
+    return (
+      <AuthLayout footer={<p>We keep the invitation in this browser until you are signed in.</p>}>
+        <div className="space-y-6">
+          <AuthHeader arrives icon={Users} title="First, sign in">
+            Use the email address that the invitation was sent to. Then you can accept it.
+          </AuthHeader>
+          <div className="space-y-3">
+            <ButtonLink className="w-full" href="/sign-in?next=/invite">
+              Sign in
+            </ButtonLink>
+            <ButtonLink className="w-full" variant="secondary" href="/sign-up?next=/invite">
+              Create an account
+            </ButtonLink>
+          </div>
+        </div>
+      </AuthLayout>
+    );
+  return (
+    <AuthLayout
+      footer={<p>Use the email address that the invitation was sent to. It works for 7 days, and once.</p>}
+    >
+      <form method="post" onSubmit={f.onSubmit} className="space-y-6">
+        <AuthHeader icon={Users} title="You have been invited">
+          Join a workspace on AccountsKit and work in it with your team.
+        </AuthHeader>
+        {f.message && <Alert tone="danger">{f.message}</Alert>}
         <Button type="submit" busy={f.busy} className="w-full">
           Accept invitation
         </Button>
-      )}
-    </form>
+      </form>
+    </AuthLayout>
   );
 }

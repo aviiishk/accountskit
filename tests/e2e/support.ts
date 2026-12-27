@@ -84,7 +84,9 @@ export async function turnOnTwoStep(page: Page): Promise<string> {
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Turn on' }).click();
   const secret = (await page.locator('code').first().textContent())!.replace(/\s/g, '');
-  await page.getByLabel('6-digit code').fill(totp(secret));
+  const code = page.getByLabel('6-digit code');
+  expect((await code.boundingBox())!.height, 'its boxes have a height here too').toBeGreaterThan(40);
+  await code.fill(totp(secret));
   await page.getByRole('button', { name: 'Turn on' }).click();
   await expect(page.getByRole('button', { name: 'Turn off' })).toBeVisible();
   return secret;
@@ -117,6 +119,23 @@ const overflow = async (page: Page, what: string) => {
   });
   expect(wide.slice(0, 8), `${what} scrolls sideways at ${page.viewportSize()!.width}px`).toEqual([]);
 };
+const accessible = async (page: Page, what: string) => {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(
+    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
+    `${what} at ${page.viewportSize()!.width}px`,
+  ).toEqual([]);
+};
+/** Again with wide letters, as on some phones and on Linux: the page must not depend on this computer's fonts. */
+const wideLetters = async (page: Page, what: string) => {
+  await page.addStyleTag({ content: "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important }" });
+  for (const width of [1280, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height });
+    await overflow(page, what);
+  }
+};
 /**
  * No sideways scrolling from a small phone to a large screen, and no serious accessibility problem (WCAG 2.2 A and AA).
  * With less motion, because parts that fade in have the wrong contrast while they do. `ui.spec.ts` checks the motion.
@@ -129,18 +148,17 @@ export async function checkPage(page: Page, url: string): Promise<void> {
     await expect(page.locator('h1').first()).toBeVisible();
     await expect(page.getByText('Loading', { exact: true })).toHaveCount(0);
     await overflow(page, url);
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze();
-    expect(
-      violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
-      `${url} at ${width}px`,
-    ).toEqual([]);
+    await accessible(page, url);
   }
-  // Again with wide letters, as on some phones and on Linux: the page must not depend on this computer's fonts.
-  await page.addStyleTag({ content: "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important }" });
-  for (const width of [1280, 1024, 768, 390, 320]) {
+  await wideLetters(page, url);
+}
+/** The same for what is on the screen now, for a state that has no address of its own. */
+export async function checkScreen(page: Page, what: string): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height });
-    await overflow(page, url);
+    await overflow(page, what);
+    await accessible(page, what);
   }
+  await wideLetters(page, what);
 }

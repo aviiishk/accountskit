@@ -6,11 +6,9 @@ import { api, authAction, useApi, useForm } from '@accountskit/auth/client';
 import {
   Alert,
   Button,
-  CodeForm,
   Confirm,
   Dialog,
   Input,
-  MfaSetup,
   PageHeader,
   PasswordInput,
   Row,
@@ -19,6 +17,7 @@ import {
   Switch,
   useToast,
 } from '@accountskit/ui';
+import { CodeForm, MfaSetup, NewPasswordInput } from '@accountskit/ui/auth';
 import { useWorkspace } from '@/components/workspace';
 
 export default function Settings() {
@@ -117,7 +116,11 @@ export default function Settings() {
           )}
         </Row>
         <Row title="Two-step verification" note="Ask for a code from an authenticator app at every sign-in.">
-          <div className="flex min-h-9 flex-wrap items-center gap-3">
+          <div
+            className={
+              mfa && !factors.data?.factorId ? 'hidden' : 'flex min-h-9 flex-wrap items-center gap-3'
+            }
+          >
             {factors.data &&
               (factors.data.factorId ? (
                 <div className="flex items-center gap-2">
@@ -136,7 +139,7 @@ export default function Settings() {
           </div>
           {factors.error && <p className="mt-3 text-sm text-[#b91c1c]">{(factors.error as Error).message}</p>}
           {mfa && !factors.data?.factorId && (
-            <div className="mt-5">
+            <div>
               <MfaSetup
                 enroll={() => authAction('enroll')}
                 verify={(factorId, code) => authAction('verify', { factorId, code })}
@@ -167,16 +170,7 @@ export default function Settings() {
               required
               error={password.fields.current}
             />
-            <PasswordInput
-              label="New password"
-              name="password"
-              autoComplete="new-password"
-              minLength={10}
-              maxLength={72}
-              required
-              hint="At least 10 characters."
-              error={password.fields.password}
-            />
+            <NewPasswordInput label="New password" error={password.fields.password} />
             <div className="flex flex-wrap gap-2">
               <Button type="submit" size="sm" busy={password.busy}>
                 Change password

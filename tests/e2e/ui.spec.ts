@@ -178,11 +178,23 @@ test('the menu folds, table heads stay in sight, and Statement to Tally has one 
   const top = () => rows.evaluate((e) => Math.round(e.scrollTop));
   await tool.locator('#tb .pick').nth(2).check();
   await rows.hover();
-  for (let i = 1; i <= 30; i++) {
+  // The rows never move further than the wheel was turned. They may lag: a turn that a test sends into a frame of another
+  // address is sometimes late or lost, unlike a turn of a real wheel. test-ui.js checks each single turn, without a frame.
+  let turns = 0;
+  for (let at = 0; at < 3000;) {
     await page.mouse.wheel(0, 100);
-    await expect.poll(top).toBe(i * 100);
+    turns++;
+    await expect
+      .poll(top, { timeout: 2000 })
+      .not.toBe(at)
+      .catch(() => {});
+    const now = await top();
+    expect(now, `after ${turns} turns, from ${at}`).toBeGreaterThanOrEqual(at);
+    expect(now, `after ${turns} turns, from ${at}`).toBeLessThanOrEqual(turns * 100);
+    expect(turns, 'most turns arrive').toBeLessThan(45);
+    at = now;
   }
-  await expect(tool.locator('#tb tr[aria-rowindex="70"]')).toBeInViewport();
+  await expect(tool.locator('#tb tr[aria-rowindex="74"]')).toBeInViewport();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(tool.locator('#side')).toBeHidden();
   expect(

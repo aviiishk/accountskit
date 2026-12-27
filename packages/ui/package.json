@@ -8,6 +8,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./auth": "./src/auth-entry.ts",
     "./charts": "./src/charts.tsx",
     "./command": "./src/command.tsx",
     "./date-range": "./src/date-range.tsx",
