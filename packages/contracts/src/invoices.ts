@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { id, page } from './schemas.ts';
+import { id, ownGstin, page } from './schemas.ts';
 
 const LIMIT = 100_000_000_000_000; // paise: the same as MAX_MINOR in @accountskit/accounting
 const minor = z.int().min(-LIMIT).max(LIMIT);
@@ -123,7 +123,7 @@ export const ledgerSettings = z.strictObject({
   igstLedger: ledger,
   cessLedger: ledger,
   roundOffLedger: ledger,
-  companyGstin: gstin,
+  companyGstin: ownGstin,
   tallyCompany: optional(100),
 });
 

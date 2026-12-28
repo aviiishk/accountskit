@@ -24,7 +24,7 @@ import { audit, requireCompany, requireWorkspace, type Actor } from './access.ts
 import { AppError, notFound } from './errors.ts';
 import { everyDay } from './trends.ts';
 
-const COMPANY = `id, name, legal_name as "legalName", country_code as "countryCode", currency, timezone, fy_start_month as "fyStartMonth", status`;
+const COMPANY = `id, name, legal_name as "legalName", gstin, country_code as "countryCode", currency, timezone, fy_start_month as "fyStartMonth", status`;
 
 export async function getMe(db: Db, actor: Actor): Promise<Me> {
   const user = await one<Me['user']>(
@@ -112,9 +112,19 @@ export async function createCompanyIn(
   await requireWorkspace(db, ws, 'company.create');
   const r = (await one<{ id: string }>(
     db,
-    `insert into ak.companies (workspace_id, name, legal_name, country_code, currency, timezone, fy_start_month, created_by)
-     values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
-    [ws, c.name, c.legalName ?? null, c.countryCode, c.currency, c.timezone, c.fyStartMonth, actor.id],
+    `insert into ak.companies (workspace_id, name, legal_name, country_code, currency, timezone, fy_start_month, created_by, gstin)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
+    [
+      ws,
+      c.name,
+      c.legalName ?? null,
+      c.countryCode,
+      c.currency,
+      c.timezone,
+      c.fyStartMonth,
+      actor.id,
+      c.gstin ?? null,
+    ],
   ))!;
   await audit(db, {
     action: 'company.created',
@@ -128,6 +138,7 @@ export async function createCompanyIn(
 const COMPANY_COLUMNS = {
   name: 'name',
   legalName: 'legal_name',
+  gstin: 'gstin',
   countryCode: 'country_code',
   currency: 'currency',
   timezone: 'timezone',
@@ -219,11 +230,13 @@ export async function updateMemberIn(
 }
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
+/** How long an invitation that nobody used stays in the list, so that it can be sent again. */
+const EXPIRED_DAYS = 30;
 export async function listInvitations(db: Db, ws: string): Promise<Invitation[]> {
   await requireWorkspace(db, ws, 'workspace.members.read');
   return rows<Invitation>(
     db,
-    `select id, email, role_key as role, company_ids as "companyIds", expires_at as "expiresAt", created_at as "createdAt" from ak.invitations where workspace_id = $1 and accepted_at is null and revoked_at is null and expires_at > now() order by created_at desc limit 200`,
+    `select id, email, role_key as role, company_ids as "companyIds", expires_at as "expiresAt", created_at as "createdAt" from ak.invitations where workspace_id = $1 and accepted_at is null and revoked_at is null and expires_at > now() - make_interval(days => ${EXPIRED_DAYS}) order by created_at desc limit 200`,
     [ws],
   );
 }
@@ -235,6 +248,7 @@ export async function invite(
   actor: Actor,
   ws: string,
   input: z.output<typeof createInvitation>,
+  action: 'invitation.created' | 'invitation.resent' = 'invitation.created',
 ): Promise<{ id: string; token: string; workspace: string; inviter: string }> {
   await requireWorkspace(db, ws, 'workspace.members.invite');
   const member = await one(
@@ -266,13 +280,28 @@ export async function invite(
     [ws, input.email, input.role, hash(token), actor.id, input.companyIds ?? null],
   ))!;
   await audit(db, {
-    action: 'invitation.created',
+    action,
     targetType: 'invitation',
     targetId: r.id,
     workspaceId: ws,
     metadata: { role: input.role, companies: input.companyIds ?? 'all' },
   });
   return { id: r.id, token, workspace: context.workspace, inviter: context.inviter };
+}
+/**
+ * The same invitation with a new link and seven new days. The old link stops working, because we keep only its hash and
+ * could not send it a second time. Whoever sends it again must be allowed to give that role today.
+ */
+export async function resendInvitation(db: Db, actor: Actor, ws: string, invitationId: string) {
+  await requireWorkspace(db, ws, 'workspace.members.invite');
+  const old = await one<z.output<typeof createInvitation>>(
+    db,
+    `select email, role_key as role, company_ids as "companyIds" from ak.invitations
+     where workspace_id = $1 and id = $2 and accepted_at is null and revoked_at is null for update`,
+    [ws, invitationId],
+  );
+  if (!old) throw notFound();
+  return { ...(await invite(db, actor, ws, old, 'invitation.resent')), email: old.email, role: old.role };
 }
 export async function withdrawInvitation(db: Db, ws: string, invitationId: string) {
   await requireWorkspace(db, ws, 'workspace.members.invite');

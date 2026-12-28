@@ -28,7 +28,8 @@ export interface Deps {
   mailer?: Mailer | null;
   rateLimit?: number;
 }
-type Env = { Variables: { requestId: string; actor: core.Actor } };
+/** `ownCode`: a recovery code counts too. It is enough for one's own two-step setting, never for platform permissions. */
+type Env = { Variables: { requestId: string; actor: core.Actor; ownCode: boolean } };
 type C = Context<Env>;
 
 /**
@@ -177,19 +178,27 @@ export function createApp({ config, pool, storage, logger, billing, mailer = nul
       return fail(c, 429, 'RATE_LIMITED', 'Too many requests. Wait a moment and try again.');
     }
     const { sub, email, aal, amr } = actor.data;
-    const codeAt = Math.max(0, ...amr.filter((a) => a.method === 'totp').map((a) => a.timestamp));
-    const recentCode = aal === 'aal2' && Date.now() / 1000 - codeAt < STAFF_CODE_HOURS * 3600;
+    const recent = (...methods: string[]) => {
+      const at = Math.max(0, ...amr.filter((a) => methods.includes(a.method)).map((a) => a.timestamp));
+      return aal === 'aal2' && Date.now() / 1000 - at < STAFF_CODE_HOURS * 3600;
+    };
+    const recentCode = recent('totp');
+    c.set('ownCode', recent('totp', 'mfa/recovery_code'));
     c.set('actor', { id: sub, email: email.toLowerCase(), aal, recentCode });
     return next();
   });
 
   /** One transaction per request, in this user's row-level security context. Changes and their audit events commit together. */
-  const run = <T>(c: C, fn: (db: Db, actor: core.Actor) => Promise<T>): Promise<T> => {
+  const run = <T>(
+    c: C,
+    fn: (db: Db, actor: core.Actor) => Promise<T>,
+    secondFactor = c.get('actor').recentCode,
+  ): Promise<T> => {
     const actor = c.get('actor');
     return withActor(
       pool,
       // The database counts a second factor only while it is recent; only platform permissions depend on it there.
-      { userId: actor.id, aal: actor.recentCode ? 'aal2' : 'aal1', requestId: c.get('requestId') },
+      { userId: actor.id, aal: secondFactor ? 'aal2' : 'aal1', requestId: c.get('requestId') },
       async (db) => {
         await core.requireActiveUser(db, actor);
         return fn(db, actor);
@@ -225,7 +234,7 @@ export function createApp({ config, pool, storage, logger, billing, mailer = nul
   });
   app.put('/api/v1/me/two-step', async (c) => {
     const b = await body(c, s.setTwoStep);
-    await run(c, (db) => core.setTwoStep(db, b.enabled));
+    await run(c, (db) => core.setTwoStep(db, b.enabled), c.get('ownCode'));
     return c.body(null, 204);
   });
   app.get('/api/v1/notifications', async (c) => {
@@ -298,10 +307,12 @@ export function createApp({ config, pool, storage, logger, billing, mailer = nul
   app.get('/api/v1/workspaces/:ws/invitations', async (c) =>
     c.json(await run(c, (db) => core.listInvitations(db, uuid(c, 'ws')))),
   );
-  app.post('/api/v1/workspaces/:ws/invitations', async (c) => {
-    const ws = uuid(c, 'ws'),
-      b = await body(c, s.createInvitation);
-    const r = await run(c, (db, a) => core.invite(db, a, ws, b));
+  /** Emails the link, and gives it to the inviter as well: the only moment at which it is known. */
+  const sendInvitation = async (
+    c: C,
+    r: { id: string; token: string; workspace: string; inviter: string },
+    b: { email: string; role: s.CustomerRole },
+  ) => {
     // The token sits in the fragment, which browsers do not send to servers or in referrers.
     const url = `${config.APP_ORIGIN}/invite#${r.token}`;
     let emailed = false;
@@ -322,6 +333,17 @@ export function createApp({ config, pool, storage, logger, billing, mailer = nul
         logger.error('invitation email failed', { requestId: c.get('requestId'), ...errorFields(e) });
       }
     return c.json({ id: r.id, url, emailed }, 201);
+  };
+  app.post('/api/v1/workspaces/:ws/invitations', async (c) => {
+    const ws = uuid(c, 'ws'),
+      b = await body(c, s.createInvitation);
+    return sendInvitation(c, await run(c, (db, a) => core.invite(db, a, ws, b)), b);
+  });
+  app.post('/api/v1/workspaces/:ws/invitations/:invitation/resend', async (c) => {
+    const ws = uuid(c, 'ws'),
+      inv = uuid(c, 'invitation');
+    const r = await run(c, (db, a) => core.resendInvitation(db, a, ws, inv));
+    return sendInvitation(c, r, r);
   });
   app.delete('/api/v1/workspaces/:ws/invitations/:invitation', async (c) => {
     const ws = uuid(c, 'ws'),

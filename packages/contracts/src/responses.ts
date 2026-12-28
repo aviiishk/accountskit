@@ -17,6 +17,7 @@ export interface Company {
   id: string;
   name: string;
   legalName: string | null;
+  gstin: string | null;
   countryCode: string;
   currency: string;
   timezone: string;
@@ -52,6 +53,7 @@ export interface Invitation {
   email: string;
   role: CustomerRole;
   companyIds: string[] | null;
+  /** In the past: the link no longer works, but the invitation can be sent again. */
   expiresAt: string;
   createdAt: string;
 }

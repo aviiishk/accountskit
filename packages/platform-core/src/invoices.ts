@@ -145,12 +145,15 @@ const locked = () =>
   );
 
 export async function ledgersOf(db: Db, ws: string, company: string): Promise<LedgerSettings> {
-  const r = await one<{ settings: LedgerSettings }>(
+  const r = await one<{ settings: LedgerSettings | null; gstin: string | null }>(
     db,
-    'select settings from ak.invoice_settings where workspace_id = $1 and company_id = $2',
+    `select s.settings, c.gstin from ak.companies c left join ak.invoice_settings s on s.workspace_id = c.workspace_id and s.company_id = c.id
+     where c.workspace_id = $1 and c.id = $2`,
     [ws, company],
   );
-  return { ...DEFAULT_LEDGERS, ...r?.settings };
+  const own = { ...DEFAULT_LEDGERS, ...r?.settings };
+  // The GSTIN of the company counts unless this tool was given its own.
+  return { ...own, companyGstin: own.companyGstin ?? r?.gstin ?? null };
 }
 export async function getLedgerSettings(db: Db, ws: string, company: string) {
   await requireCompany(db, ws, company, 'documents.read');
@@ -164,8 +167,11 @@ export async function saveLedgerSettings(
   s: LedgerSettings,
 ) {
   await requireTool(db, ws, INVOICE_TOOL, company);
+  // The same number as the company's own is not kept twice. Otherwise a later correction there would not reach this tool.
   await db.query(
-    `insert into ak.invoice_settings (workspace_id, company_id, settings, updated_by) values ($1, $2, $3, $4)
+    `insert into ak.invoice_settings (workspace_id, company_id, settings, updated_by)
+     select $1, $2, case when $3::jsonb ->> 'companyGstin' = gstin then jsonb_set($3::jsonb, '{companyGstin}', 'null') else $3::jsonb end, $4
+     from ak.companies where workspace_id = $1 and id = $2
      on conflict (workspace_id, company_id) do update set settings = excluded.settings, updated_by = excluded.updated_by, updated_at = now()`,
     [ws, company, JSON.stringify(s), actor.id],
   );

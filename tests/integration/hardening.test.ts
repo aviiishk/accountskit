@@ -64,6 +64,33 @@ describe('two-step verification', () => {
     const old = await call(13);
     expect([old.status, old.body.error.code]).toEqual([403, 'MFA_REQUIRED']);
   });
+  it('opens the customer side with a recovery code, but never the platform side', async () => {
+    const byList = async (who: typeof W.owner, method: string, path: string, body?: object) =>
+      p.raw(path, {
+        method,
+        headers: {
+          authorization: `Bearer ${await p.token(
+            { ...who, aal: 'aal2' },
+            { amr: [{ method: 'mfa/recovery_code', timestamp: Math.floor(Date.now() / 1000) }] },
+          )}`,
+          'content-type': 'application/json',
+        },
+        ...(body && { body: JSON.stringify(body) }),
+      });
+    const root = await p.operator('super_admin');
+    const me = await byList(root, 'GET', '/me');
+    expect([me.status, me.body.platform.permissions]).toEqual([200, []]);
+    expect((await byList(root, 'GET', '/admin/users')).status).toBe(403);
+    const off = await byList(root, 'PUT', '/me/two-step', { enabled: false });
+    expect(off.body.error.code, 'staff keep it on').toBe('STAFF_TWO_STEP');
+
+    // Somebody who lost their phone turns it off with a code from the list.
+    const u = await p.join(W, 'accountant');
+    await twoStep({ ...u, aal: 'aal2' }, true);
+    expect((await byList(u, 'GET', at('/files'))).status).toBe(200);
+    expect((await byList(u, 'PUT', '/me/two-step', { enabled: false })).status).toBe(204);
+    expect((await p.call(u, 'GET', '/me')).status, 'the password is enough again').toBe(200);
+  });
 });
 
 describe('invitations', () => {

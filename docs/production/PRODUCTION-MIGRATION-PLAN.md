@@ -132,7 +132,18 @@ Use the version that the dashboard shows for your project, if Supabase publishes
 
 Together: 6 tables, 16 policies, 4 functions and 3 triggers. No table, column, rule or right is removed or changed. No file deletes, empties or rewrites a row.
 
-`0011_review_tools.sql` (`fb7ee090c20c`) came later, with Tools 07 to 10: four lines in the tool list and four in the plan, no table and no rule. **It is not applied, and it is not part of the rehearsal below.** Rehearse it together with the others before asking for approval. The number of pending files in the steps is then seven.
+### 0011 to 0013, which came later
+
+**Not applied either.** They belong to the same approval, so nine files are pending.
+
+| File | sha256 starts with | What it adds | Touches what exists? |
+|---|---|---|---|
+| `0011_review_tools.sql` | `fb7ee090c20c` | Tools 07 to 10: four lines in the tool list and four in the plan | No |
+| `0012_company_gstin.sql` | `e2c492135b25` | The company's own GSTIN | One empty column on `ak.companies`, and the API's right to write it |
+| `0013_faster_reads.sql` | `e7c3770aa20a` | One function for the companies that a person may read | **Rewrites 11 existing reading rules** with the same conditions in another order. The reading rules of invoices and working papers too, which are new in 0006 and 0007 |
+
+All nine were rehearsed on 28 December 2026 on a copy restored from the production backup: 123 checks, none failed. Of the 577 definitions that existed, only those 11 rules are different. No row changed. Programs from before the change and the current ones both work on the result, and the way back to 0004 was tried on an empty project.
+
 
 ### Rehearsal
 
@@ -163,8 +174,8 @@ On `accountskit-production` itself, `verify-database.sql` of this branch now say
 ### Steps, after approval
 
 1. Check out the approved commit, with green CI.
-2. `node --env-file=.env.production scripts/migrate.ts --plan`. It must show the table above: four applied, six pending, these checksums. If not, stop.
+2. `node --env-file=.env.production scripts/migrate.ts --plan`. It must show the table above: four applied, nine pending, these checksums. If not, stop.
 3. Set `BACKUP_PASSPHRASE`, then `node --env-file=.env.production scripts/backup.ts`, and open it once with `--verify <folder>`.
-4. `node --env-file=.env.production scripts/migrate.ts --project <project-ref>`. Expected: six lines `applied ...`.
+4. `node --env-file=.env.production scripts/migrate.ts --project <project-ref>`. Expected: nine lines `applied ...`.
 5. `verify-database.sql`: every line `true`. `env:check`: database lines OK.
 6. Write date, commit and result here.

@@ -1,3 +1,4 @@
+import { isGstin } from '@accountskit/accounting';
 import { z } from 'zod';
 import { NOTIFICATION_TYPES } from './notifications.ts';
 import { CUSTOMER_ROLE_KEYS, PLATFORM_ROLE_KEYS } from './permissions.ts';
@@ -14,9 +15,18 @@ export const setTwoStep = z.strictObject({ enabled: z.boolean() });
 export const createWorkspace = z.strictObject({ name: text(2, 80) });
 export const updateWorkspace = createWorkspace;
 
+/** Shape, state code and check digit. Whether the registration exists is something only the GST portal knows. */
+export const ownGstin = z
+  .string()
+  .max(40)
+  .nullable()
+  .transform((v) => v?.toUpperCase().replace(/\s/g, '') || null)
+  .refine((v) => v === null || isGstin(v), 'This is not a valid GSTIN. Check it for a typing mistake.');
+
 export const createCompany = z.strictObject({
   name: text(2, 120),
   legalName: text(2, 200).nullish(),
+  gstin: ownGstin.optional(),
   countryCode: z.string().regex(/^[A-Z]{2}$/, 'Use a two-letter country code'),
   currency: z.string().refine((v) => currencies.has(v), 'Unknown currency'),
   timezone: z.string().refine((v) => timezones.has(v), 'Unknown time zone'),
