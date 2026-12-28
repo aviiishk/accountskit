@@ -270,7 +270,7 @@ test('an invited accountant sees the workspace but not owner controls', async ({
   await expect(member.getByRole('navigation', { name: 'Main' }).first()).toBeAttached();
   await member.goto('/tools');
   await expect(member.getByRole('link', { name: /^Open/ }).first()).toBeVisible();
-  await expect(member.getByRole('switch')).toHaveCount(0);
+  await expect(member.getByRole('button', { name: /^(Settings of|Turn o)/ })).toHaveCount(0);
 });
 
 test('public pages fit small screens and pass the accessibility check', async ({ page }) => {

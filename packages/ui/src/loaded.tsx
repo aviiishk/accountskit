@@ -19,7 +19,7 @@ export const size = (b: number) =>
   b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(0)} KB` : `${(b / 1048576).toFixed(1)} MB`;
 
 /** The grey lines, and a word after some seconds. A request ends by itself, so this never stands for ever. */
-function Waiting() {
+function Waiting({ children = <Loading /> }: { children?: ReactNode }) {
   const [long, setLong] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setLong(true), 8000);
@@ -27,7 +27,7 @@ function Waiting() {
   }, []);
   return (
     <>
-      <Loading />
+      {children}
       {long && (
         <p role="status" className="ak-fade mt-4 text-sm text-muted">
           This takes longer than usual. Your connection may be slow. If no answer comes, this page says so.
@@ -42,6 +42,7 @@ export function Loaded<T>({
   error,
   retry,
   back,
+  loading,
   children,
 }: {
   data: T | undefined;
@@ -49,11 +50,13 @@ export function Loaded<T>({
   retry: () => unknown;
   /** Where to go if this one thing is missing or not allowed. */
   back?: { href: string; label: string };
+  /** What to show meanwhile, if grey lines do not look like what will come. */
+  loading?: ReactNode;
   children: (data: T) => ReactNode;
 }) {
   if (data !== undefined) return children(data);
   if (error) return <ProblemNote error={error} retry={retry} back={back} />;
-  return <Waiting />;
+  return <Waiting>{loading}</Waiting>;
 }
 export function More({ more, busy }: { more: (() => unknown) | null; busy: boolean }) {
   return (

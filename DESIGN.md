@@ -105,6 +105,7 @@ A page downloads what it shows, when it shows it.
 - **Forms** are sent with a `Button` of type submit. It waits until the page is ready, so nothing typed is lost.
 - **Files** can be dropped anywhere on a page that takes them. On every other page a dropped file does nothing.
 - **Overview** begins with the work that waits, by company and tool. Counts come after it.
+- **My Tools** is a page of cards in four groups. The whole card opens the tool. One badge says its state, open work stands beside the button, and what only an owner or admin may change is in the card's menu.
 - **Admin** is built from the same parts on a menu in ink, so nobody confuses it with the customer app. It says first whether anything needs attention. Records are written in words, with the code in the details. It shows what the platform records about itself, never the contents of customer files.
 - **Website:** 1360 px of content, so that a demonstration can be as large as the thing it shows. Each tool page has its own demonstration, drawn from the tool, and a picture of the real screen.
 - Things to press are at least 44 px high on a phone.

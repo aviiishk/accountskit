@@ -207,10 +207,12 @@ export function Switch({
 }
 export function SearchBar({
   label,
+  placeholder = label,
   value,
   onChange,
 }: {
   label: string;
+  placeholder?: string;
   value: string;
   onChange: (v: string) => void;
 }) {
@@ -225,7 +227,7 @@ export function SearchBar({
         type="text"
         role="searchbox"
         aria-label={label}
-        placeholder={label}
+        placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         autoComplete="off"

@@ -106,9 +106,9 @@ try {
   await owner.getByText(TOOL).first().waitFor();
   await owner.screenshot({ path: `${out}/customer-tools.png`, fullPage: true });
   // The demo workspace has it switched off: on for this walk, and off again at the end.
-  const card = owner.getByRole('switch', { name: new RegExp(TOOL) });
-  const off = (await card.getAttribute('aria-checked')) === 'false';
-  if (off) await card.click();
+  const turnOn = owner.getByRole('button', { name: `Turn on ${TOOL}` });
+  const off = await turnOn.isVisible();
+  if (off) await turnOn.click();
   await owner.waitForTimeout(1500);
   const before = await works();
   await stage('maintenance');
@@ -119,9 +119,11 @@ try {
   check('afterwards it is as before', (await works()) === before, before);
   if (off) {
     await owner.goto(`${APP}/tools`);
-    await card.click();
+    await owner.getByRole('button', { name: `Settings of ${TOOL}` }).click();
+    await owner.getByRole('button', { name: /^Turn off…/ }).click();
+    await owner.getByRole('dialog').getByRole('button', { name: 'Turn off' }).click();
     await owner.waitForTimeout(1500);
-    check('switched off again for the demo workspace', (await card.getAttribute('aria-checked')) === 'false');
+    check('switched off again for the demo workspace', await turnOn.isVisible());
   }
   await admin.goto(`${ADMIN}/audit`);
   const entry = admin.getByRole('row').filter({ hasText: 'ledger-cleanup' }).first();
