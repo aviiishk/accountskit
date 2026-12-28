@@ -72,6 +72,7 @@ export default function Notifications() {
                         {n.link && (
                           <Link
                             href={n.link}
+                            onClick={() => !n.readAt && void read([n.id])}
                             className="inline-flex min-h-9 items-center px-3 max-md:min-h-11 text-sm font-semibold text-primary hover:underline"
                           >
                             Open

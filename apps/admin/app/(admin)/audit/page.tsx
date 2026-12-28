@@ -158,7 +158,9 @@ function AuditLog() {
       q.set('from', startOf(range.start).toISOString());
       q.set('to', startOf(range.end, 1).toISOString());
     }
-    setQuery(q.toString());
+    if (q.toString() === query)
+      void list.refresh(); // asked again: whatever happened since
+    else setQuery(q.toString());
   };
   return (
     <>

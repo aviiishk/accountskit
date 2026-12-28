@@ -130,6 +130,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <>
             <DemoBadge email={me.user.email} role={roles} />
             <CommandButton
+              find={[
+                ...(can('admin.users.read') ? [{ id: 'users', label: 'Users', icon: Users }] : []),
+                ...(can('admin.workspaces.read')
+                  ? [{ id: 'workspaces', label: 'Workspaces', icon: Layers }]
+                  : []),
+              ].map((f) => ({ ...f, run: (q) => router.push(`/${f.id}?${new URLSearchParams({ q })}`) }))}
               groups={[
                 {
                   title: 'Pages',

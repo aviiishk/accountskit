@@ -4,20 +4,25 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import type { NotificationItem } from '@accountskit/contracts';
 import { api, useApi } from '@accountskit/auth/client';
-import { cx, ICON_BUTTON, Loaded, when } from '@accountskit/ui';
+import { cx, ICON_BUTTON, Loaded, useToast, when } from '@accountskit/ui';
 import { useWorkspace } from './workspace';
 
 /** The newest notifications. The full list, with everything older, has its own page. */
 export function NotificationBell() {
   const { me, refresh } = useWorkspace();
   const [open, setOpen] = useState(false);
+  const toast = useToast();
   const box = useRef<HTMLDivElement>(null);
   const list = useApi<{ items: NotificationItem[] }>(open ? '/notifications?limit=6' : null);
   const unread = me.unreadNotifications;
   const close = () => box.current?.hidePopover();
-  const readAll = async () => {
-    await api('POST', '/notifications/read', { ids: 'all' }).catch(() => {}); // the count then stays as it was
-    await Promise.all([list.mutate(), refresh()]);
+  const read = async (ids: string[] | 'all') => {
+    try {
+      await api('POST', '/notifications/read', { ids });
+      await Promise.all([list.mutate(), refresh()]);
+    } catch (e) {
+      toast((e as Error).message);
+    }
   };
   return (
     <>
@@ -52,7 +57,7 @@ export function NotificationBell() {
           {unread > 0 && (
             <button
               type="button"
-              onClick={() => void readAll()}
+              onClick={() => void read('all')}
               className="min-h-11 text-sm font-semibold text-primary hover:underline"
             >
               Mark all as read
@@ -92,7 +97,10 @@ export function NotificationBell() {
                           {n.link ? (
                             <Link
                               href={n.link}
-                              onClick={close}
+                              onClick={() => {
+                                close();
+                                if (!n.readAt) void read([n.id]);
+                              }}
                               className="flex gap-3 px-5 py-3.5 -outline-offset-2 hover:bg-surface"
                             >
                               {inside}

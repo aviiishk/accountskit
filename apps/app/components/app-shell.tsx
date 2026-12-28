@@ -221,6 +221,16 @@ function Frame({ children }: { children: ReactNode }) {
           <DemoBadge email={me.user.email} role={CUSTOMER_ROLES[ws.role].name} />
           <CommandButton
             onUse={search}
+            find={[
+              ...show(can('documents.read'), { href: '/documents', label: 'Documents', icon: FileText }),
+              ...show(can('workspace.members.read'), { href: '/members', label: 'Members', icon: Users }),
+              ...show(can('company.read'), { href: '/companies', label: 'Companies', icon: Building2 }),
+            ].map((f) => ({
+              id: f.href,
+              label: f.label,
+              icon: f.icon,
+              run: (q) => router.push(`${f.href}?${new URLSearchParams({ q })}`),
+            }))}
             groups={[
               {
                 title: 'Open a tool',

@@ -22,7 +22,7 @@ function regions() {
 
 export type CompanyInput = Pick<
   Company,
-  'name' | 'legalName' | 'countryCode' | 'currency' | 'timezone' | 'fyStartMonth'
+  'name' | 'legalName' | 'gstin' | 'countryCode' | 'currency' | 'timezone' | 'fyStartMonth'
 >;
 export function CompanyForm({
   company,
@@ -48,6 +48,7 @@ export function CompanyForm({
     return submit({
       name: text('name'),
       legalName: text('legalName') || null,
+      gstin: text('gstin') || null,
       countryCode: text('countryCode'),
       currency: text('currency'),
       timezone: text('timezone'),
@@ -78,6 +79,17 @@ export function CompanyForm({
         maxLength={200}
         defaultValue={company?.legalName ?? ''}
         error={f.fields.legalName}
+      />
+      <Input
+        label="GSTIN (optional)"
+        name="gstin"
+        maxLength={20}
+        defaultValue={company?.gstin ?? ''}
+        error={f.fields.gstin}
+        hint="The tools use it to tell your own registration from that of a supplier."
+        autoComplete="off"
+        spellCheck={false}
+        className="uppercase"
       />
       <div className="grid gap-5 sm:grid-cols-2">
         <Select

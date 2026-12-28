@@ -2,7 +2,7 @@
 import { CircleAlert, CircleCheck, Clock, LoaderCircle, Receipt, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useDeferredValue, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { formatMinor, readInvoice } from '@accountskit/accounting';
 import { api, RequestError, useApi, usePages } from '@accountskit/auth/client';
 import type { ExportFile, InvoiceCounts, InvoiceItem, InvoiceStatus } from '@accountskit/contracts';
@@ -19,6 +19,7 @@ import {
   Status,
   Table,
   Td,
+  useSettled,
   useToast,
 } from '@accountskit/ui';
 import { bytesOf, inTime, ReaderFrame, type DocumentReader } from '@/components/document-reader';
@@ -47,7 +48,7 @@ export default function Invoices() {
   const { base, company, reader: src, settings } = useInvoiceTool();
   const [status, setStatus] = useState<InvoiceStatus | 'all'>('all');
   const [q, setQ] = useState('');
-  const search = useDeferredValue(q.trim());
+  const search = useSettled(q.trim());
   const list = usePages<InvoiceItem>(
     `${base}?${new URLSearchParams({ ...(status !== 'all' && { status }), ...(search && { q: search }) })}`,
   );

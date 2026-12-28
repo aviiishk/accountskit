@@ -11,14 +11,18 @@ import {
   Empty,
   Initials,
   PageHeader,
+  SearchBar,
   Status,
   Table,
   Td,
+  useSearch,
   useToast,
 } from '@accountskit/ui';
 import { CompanyForm } from '@/components/company-form';
 import { useWorkspace } from '@/components/workspace';
 
+/** A shorter list is read faster than it is searched. */
+const SEARCH_FROM = 6;
 const COUNTRY = new Intl.DisplayNames('en', { type: 'region' });
 
 export default function Companies() {
@@ -27,6 +31,11 @@ export default function Companies() {
   const [archive, setArchive] = useState<Company | null>(null);
   const toast = useToast();
   const path = `/workspaces/${ws.id}/companies`;
+  const [q, setQ] = useSearch();
+  const wanted = q.trim().toLowerCase();
+  const shown = ws.companies.filter((c) =>
+    [c.name, c.legalName, c.gstin].some((v) => v?.toLowerCase().includes(wanted)),
+  );
   return (
     <>
       <PageHeader
@@ -48,73 +57,88 @@ export default function Companies() {
             : 'Ask an admin to give you access to a company.'}
         </Empty>
       ) : (
-        <Table label="Companies" head={['Name', 'Country', 'Financial year', 'Status', '']}>
-          {ws.companies.map((c) => (
-            <tr key={c.id}>
-              <Td>
-                <div className="flex items-center gap-3">
-                  <Initials name={c.name} />
-                  <div className="min-w-0">
-                    <span className="flex flex-wrap items-center gap-x-2">
-                      <b className="font-semibold text-ink md:min-w-40">{c.name}</b>
-                      {c.id === company?.id && <Badge tone="info">Working on this</Badge>}
-                    </span>
-                    {c.legalName && <span className="block text-caption text-muted">{c.legalName}</span>}
-                  </div>
-                </div>
-              </Td>
-              <Td>
-                {COUNTRY.of(c.countryCode)}
-                <span className="block text-caption text-muted">{c.currency}</span>
-              </Td>
-              <Td>
-                From{' '}
-                {new Date(Date.UTC(2024, c.fyStartMonth - 1)).toLocaleString('en', {
-                  month: 'long',
-                  timeZone: 'UTC',
-                })}
-              </Td>
-              <Td>
-                <Status value={c.status} />
-              </Td>
-              <Td className="text-right whitespace-nowrap">
-                {c.id !== company?.id && c.status === 'active' && (
-                  <Button
-                    size="sm"
-                    variant="tertiary"
-                    onClick={() => {
-                      selectCompany(c.id);
-                      toast(`Now working on ${c.name}`);
-                    }}
-                    aria-label={`Switch to ${c.name}`}
-                  >
-                    Switch
-                  </Button>
-                )}
-                {can('company.update') && (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="tertiary"
-                      onClick={() => setEdit(c)}
-                      aria-label={`Edit ${c.name}`}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="tertiary"
-                      onClick={() => setArchive(c)}
-                      aria-label={`${c.status === 'active' ? 'Archive' : 'Restore'} ${c.name}`}
-                    >
-                      {c.status === 'active' ? 'Archive' : 'Restore'}
-                    </Button>
-                  </>
-                )}
-              </Td>
-            </tr>
-          ))}
-        </Table>
+        <>
+          {(ws.companies.length > SEARCH_FROM || q) && (
+            <div className="mb-4 flex md:max-w-sm">
+              <SearchBar label="Search by name or GSTIN" value={q} onChange={setQ} />
+            </div>
+          )}
+          {shown.length === 0 && (
+            <Empty icon={Building2} title="No company matches">
+              Try part of the name or of the GSTIN.
+            </Empty>
+          )}
+          {shown.length > 0 && (
+            <Table label="Companies" head={['Name', 'Country', 'Financial year', 'Status', '']}>
+              {shown.map((c) => (
+                <tr key={c.id}>
+                  <Td>
+                    <div className="flex items-center gap-3">
+                      <Initials name={c.name} />
+                      <div className="min-w-0">
+                        <span className="flex flex-wrap items-center gap-x-2">
+                          <b className="font-semibold text-ink md:min-w-40">{c.name}</b>
+                          {c.id === company?.id && <Badge tone="info">Working on this</Badge>}
+                        </span>
+                        {c.legalName && <span className="block text-caption text-muted">{c.legalName}</span>}
+                        {c.gstin && <span className="block text-caption text-muted">GSTIN {c.gstin}</span>}
+                      </div>
+                    </div>
+                  </Td>
+                  <Td>
+                    {COUNTRY.of(c.countryCode)}
+                    <span className="block text-caption text-muted">{c.currency}</span>
+                  </Td>
+                  <Td>
+                    From{' '}
+                    {new Date(Date.UTC(2024, c.fyStartMonth - 1)).toLocaleString('en', {
+                      month: 'long',
+                      timeZone: 'UTC',
+                    })}
+                  </Td>
+                  <Td>
+                    <Status value={c.status} />
+                  </Td>
+                  <Td className="text-right whitespace-nowrap">
+                    {c.id !== company?.id && c.status === 'active' && (
+                      <Button
+                        size="sm"
+                        variant="tertiary"
+                        onClick={() => {
+                          selectCompany(c.id);
+                          toast(`Now working on ${c.name}`);
+                        }}
+                        aria-label={`Switch to ${c.name}`}
+                      >
+                        Switch
+                      </Button>
+                    )}
+                    {can('company.update') && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="tertiary"
+                          onClick={() => setEdit(c)}
+                          aria-label={`Edit ${c.name}`}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="tertiary"
+                          onClick={() => setArchive(c)}
+                          aria-label={`${c.status === 'active' ? 'Archive' : 'Restore'} ${c.name}`}
+                        >
+                          {c.status === 'active' ? 'Archive' : 'Restore'}
+                        </Button>
+                      </>
+                    )}
+                  </Td>
+                </tr>
+              ))}
+            </Table>
+          )}
+        </>
       )}
       <Dialog
         open={edit !== null}

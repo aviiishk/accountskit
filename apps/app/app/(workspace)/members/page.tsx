@@ -1,5 +1,5 @@
 'use client';
-import { Check, Copy, UserPlus } from 'lucide-react';
+import { Check, Copy, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { CUSTOMER_ROLES, type CustomerRole, type Invitation, type Member } from '@accountskit/contracts';
 import { api, useApi, useForm } from '@accountskit/auth/client';
@@ -8,12 +8,16 @@ import {
   Button,
   Confirm,
   Dialog,
+  Empty,
   Initials,
   Input,
   PageHeader,
+  SearchBar,
   Select,
+  Status,
   Table,
   Td,
+  useSearch,
   useToast,
   Loaded,
   onDay,
@@ -21,6 +25,9 @@ import {
 import { useWorkspace } from '@/components/workspace';
 
 const WHOLE: CustomerRole[] = ['workspace_owner', 'workspace_admin'];
+
+/** A shorter list is read faster than it is searched. */
+const SEARCH_FROM = 8;
 
 export default function Members() {
   const { me, ws, can } = useWorkspace();
@@ -33,6 +40,25 @@ export default function Members() {
   const [edit, setEdit] = useState<Member | null>(null);
   const [remove, setRemove] = useState<Member | null>(null);
   const toast = useToast();
+  const [q, setQ] = useSearch();
+  const wanted = q.trim().toLowerCase();
+  const found = (...of: (string | null)[]) => of.some((v) => v?.toLowerCase().includes(wanted));
+  const [sending, setSending] = useState<string | null>(null);
+  const resend = async (i: Invitation) => {
+    if (sending) return;
+    setSending(i.id);
+    try {
+      const r = await api<{ url: string; emailed: boolean }>('POST', `${base}/invitations/${i.id}/resend`);
+      setLink({ email: i.email, url: r.url, emailed: r.emailed });
+      setCopied(false);
+      setInviting(true);
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setSending(null);
+      await invites.mutate();
+    }
+  };
   const companyNames = (ids: string[] | null) =>
     ids === null
       ? 'All companies'
@@ -77,60 +103,77 @@ export default function Members() {
         }
       />
       <Loaded data={members.data} error={members.error} retry={members.mutate}>
-        {(list) => (
-          <Table label="Members" head={['Person', 'Role', 'Companies', '']}>
-            {list.map((m) => (
-              <tr key={m.id}>
-                <Td>
-                  <div className="flex items-center gap-3">
-                    <Initials name={m.fullName ?? m.email} />
-                    <div className="min-w-0">
-                      <b className="font-semibold text-ink">{m.fullName ?? m.email}</b>
-                      {m.userId === me.user.id && <span className="text-muted"> (you)</span>}
-                      {m.fullName && <span className="block text-caption text-muted">{m.email}</span>}
-                    </div>
-                  </div>
-                </Td>
-                <Td>
-                  <span className="font-semibold text-ink">{CUSTOMER_ROLES[m.role].name}</span>
-                  <span className="block max-w-64 text-caption text-muted md:@max-[900px]:hidden">
-                    {CUSTOMER_ROLES[m.role].description}
-                  </span>
-                </Td>
-                <Td>
-                  {companyNames(m.companyIds)}
-                  <span className="block text-caption whitespace-nowrap text-muted">
-                    Joined {onDay(m.createdAt)}
-                  </span>
-                </Td>
-                <Td className="text-right whitespace-nowrap">
-                  {can('workspace.members.manage') &&
-                    m.userId !== me.user.id &&
-                    (m.role !== 'workspace_owner' || ws.role === 'workspace_owner') && (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="tertiary"
-                          onClick={() => setEdit(m)}
-                          aria-label={`Change access for ${m.email}`}
-                        >
-                          Change
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="tertiary"
-                          onClick={() => setRemove(m)}
-                          aria-label={`Remove ${m.email}`}
-                        >
-                          Remove
-                        </Button>
-                      </>
-                    )}
-                </Td>
-              </tr>
-            ))}
-          </Table>
-        )}
+        {(all) => {
+          const list = all.filter((m) => found(m.fullName, m.email, CUSTOMER_ROLES[m.role].name));
+          return (
+            <>
+              {(all.length > SEARCH_FROM || q) && (
+                <div className="mb-4 flex md:max-w-sm">
+                  <SearchBar label="Search by name, email or role" value={q} onChange={setQ} />
+                </div>
+              )}
+              {list.length === 0 && (
+                <Empty icon={Users} title="No member matches">
+                  Try part of the name or of the email address.
+                </Empty>
+              )}
+              {list.length > 0 && (
+                <Table label="Members" head={['Person', 'Role', 'Companies', '']}>
+                  {list.map((m) => (
+                    <tr key={m.id}>
+                      <Td>
+                        <div className="flex items-center gap-3">
+                          <Initials name={m.fullName ?? m.email} />
+                          <div className="min-w-0">
+                            <b className="font-semibold text-ink">{m.fullName ?? m.email}</b>
+                            {m.userId === me.user.id && <span className="text-muted"> (you)</span>}
+                            {m.fullName && <span className="block text-caption text-muted">{m.email}</span>}
+                          </div>
+                        </div>
+                      </Td>
+                      <Td>
+                        <span className="font-semibold text-ink">{CUSTOMER_ROLES[m.role].name}</span>
+                        <span className="block max-w-64 text-caption text-muted md:@max-[900px]:hidden">
+                          {CUSTOMER_ROLES[m.role].description}
+                        </span>
+                      </Td>
+                      <Td>
+                        {companyNames(m.companyIds)}
+                        <span className="block text-caption whitespace-nowrap text-muted">
+                          Joined {onDay(m.createdAt)}
+                        </span>
+                      </Td>
+                      <Td className="text-right whitespace-nowrap">
+                        {can('workspace.members.manage') &&
+                          m.userId !== me.user.id &&
+                          (m.role !== 'workspace_owner' || ws.role === 'workspace_owner') && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="tertiary"
+                                onClick={() => setEdit(m)}
+                                aria-label={`Change access for ${m.email}`}
+                              >
+                                Change
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="tertiary"
+                                onClick={() => setRemove(m)}
+                                aria-label={`Remove ${m.email}`}
+                              >
+                                Remove
+                              </Button>
+                            </>
+                          )}
+                      </Td>
+                    </tr>
+                  ))}
+                </Table>
+              )}
+            </>
+          );
+        }}
       </Loaded>
       {invites.data && invites.data.length > 0 && (
         <section className="mt-8">
@@ -141,8 +184,29 @@ export default function Members() {
                 <Td className="font-semibold break-words text-ink">{i.email}</Td>
                 <Td>{CUSTOMER_ROLES[i.role].name}</Td>
                 <Td>{companyNames(i.companyIds)}</Td>
-                <Td className="whitespace-nowrap text-muted">{onDay(i.expiresAt)}</Td>
-                <Td className="text-right">
+                <Td className="whitespace-nowrap text-muted">
+                  {new Date(i.expiresAt) > new Date() ? (
+                    onDay(i.expiresAt)
+                  ) : (
+                    <>
+                      <Status value="expired" />
+                      <span className="mt-1 block text-caption">{onDay(i.expiresAt)}</span>
+                    </>
+                  )}
+                </Td>
+                <Td className="text-right whitespace-nowrap">
+                  {can('workspace.members.invite') &&
+                    (i.role !== 'workspace_owner' || ws.role === i.role) && (
+                      <Button
+                        size="sm"
+                        variant="tertiary"
+                        busy={sending === i.id}
+                        aria-label={`Send the invitation for ${i.email} again`}
+                        onClick={() => void resend(i)}
+                      >
+                        Send again
+                      </Button>
+                    )}
                   {can('workspace.members.invite') && (
                     <Button
                       size="sm"

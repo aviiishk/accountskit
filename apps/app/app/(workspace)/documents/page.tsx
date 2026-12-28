@@ -1,6 +1,6 @@
 'use client';
 import { FileImage, FileSpreadsheet, FileText, FileCode, Upload } from 'lucide-react';
-import { useDeferredValue, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FileItem } from '@accountskit/contracts';
 import { api, usePages } from '@accountskit/auth/client';
 import {
@@ -17,9 +17,11 @@ import {
   More,
   SearchBar,
   size,
+  useSearch,
   when,
 } from '@accountskit/ui';
 import { DropFiles } from '@/components/drop-files';
+import { saveFrom } from '@/components/save-files';
 import { useWorkspace } from '@/components/workspace';
 
 const KINDS = [
@@ -45,9 +47,8 @@ function FileKind({ name }: { name: string }) {
 export default function Documents() {
   const { ws, company, can } = useWorkspace();
   const base = `/workspaces/${ws.id}/files`;
-  const [q, setQ] = useState('');
+  const [q, setQ, search] = useSearch();
   const [of, setOf] = useState('');
-  const search = useDeferredValue(q.trim());
   const filtered = Boolean(search || of);
   const files = usePages<FileItem>(
     `${base}?${new URLSearchParams({ ...(search && { q: search }), ...(of && { companyId: of }) })}`,
@@ -75,12 +76,17 @@ export default function Documents() {
       if (input.current) input.current.value = '';
     }
   };
+  const [fetching, setFetching] = useState<string | null>(null);
   const download = async (f: FileItem) => {
+    if (fetching) return;
     setError('');
+    setFetching(f.id);
     try {
-      window.location.assign((await api<{ path: string }>('POST', `${base}/${f.id}/download`)).path);
+      await saveFrom((await api<{ path: string }>('POST', `${base}/${f.id}/download`)).path, f.name);
     } catch (e) {
-      setError((e as Error).message);
+      setError(`${f.name} was not downloaded. ${(e as Error).message}`);
+    } finally {
+      setFetching(null);
     }
   };
   const button = can('documents.upload') && (
@@ -186,6 +192,7 @@ export default function Documents() {
                       <Button
                         size="sm"
                         variant="tertiary"
+                        busy={fetching === f.id}
                         onClick={() => void download(f)}
                         aria-label={`Download ${f.name}`}
                       >

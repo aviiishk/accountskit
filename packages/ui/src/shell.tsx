@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx, Loading, Skeleton } from './basics.tsx';
-import type { Command } from './command.tsx';
+import type { Command, Find } from './command.tsx';
 import { Late } from './late.tsx';
 import { Marker, usePlace } from './marker.tsx';
 import { NetworkStatus } from './problem.tsx';
@@ -383,9 +383,12 @@ const CommandPalette = lazy(loadPalette);
 /** The search button of the top bar. Ctrl K or Command K opens it from anywhere on the page. */
 export function CommandButton({
   groups,
+  find,
   onUse,
 }: {
   groups: { title: string; items: Command[] }[];
+  /** Lists that can be searched for what was typed. */
+  find?: Find[];
   /** Called when it is opened, for commands that have to be fetched. */
   onUse?: () => void;
 }) {
@@ -400,6 +403,8 @@ export function CommandButton({
   }, [used, onUse]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The first half of the shortcut fetches the code, so that what is typed right after it is not lost.
+      if (e.key === 'Control' || e.key === 'Meta') void loadPalette().catch(() => {});
       if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
       e.preventDefault();
       setUsed(true);
@@ -426,7 +431,7 @@ export function CommandButton({
       {used && (
         <Late failed={null}>
           <Suspense>
-            <CommandPalette open={open} onClose={() => setOpen(false)} groups={groups} />
+            <CommandPalette open={open} onClose={() => setOpen(false)} groups={groups} find={find} />
           </Suspense>
         </Late>
       )}

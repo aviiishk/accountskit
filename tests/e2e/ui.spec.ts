@@ -65,14 +65,19 @@ test('search, notifications, the usage chart and phone tables work from the keyb
   const palette = page.getByRole('dialog', { name: 'Search and commands' });
   await page.keyboard.press('Control+k');
   await expect(palette.getByRole('searchbox')).toBeFocused();
-  await page.keyboard.type('nothing like this');
+  await page.keyboard.type('~');
   await expect(palette.getByText('Nothing matches.')).toBeVisible();
+  // Words that name no page or tool can still be looked for in the lists.
+  await page.keyboard.type(' like this');
+  await expect(palette.getByRole('menuitem')).toHaveText([/^Documents/, /^Members/, /^Companies/]);
   await page.keyboard.press('Escape');
   await expect(palette).toBeHidden();
   await page.getByRole('button', { name: 'Search' }).click();
   await palette.getByRole('searchbox').fill('statement');
-  await expect(palette.getByRole('menuitem')).toHaveCount(1);
+  await expect(palette.getByRole('menuitem')).toHaveCount(4); // the tool, and the three lists
+  await expect(palette.getByRole('menuitem').first()).toContainText('Statement to Tally');
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/tools\/statement-to-tally/);
   await expect(page.frameLocator('iframe').locator('#pick')).toBeVisible();

@@ -10,5 +10,6 @@ export * from './loaded.tsx';
 export { Segmented } from './marker.tsx';
 export { Late, WhenNear } from './late.tsx';
 export * from './events.ts';
+export * from './search.ts';
 export * from './failures.ts';
 export * from './problem.tsx';

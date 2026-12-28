@@ -70,8 +70,15 @@ test('a super admin suspends a workspace, which locks it at once and is recorded
   await signUp(other, newEmail('customer'));
   await setUp(other, name, 'Customer Company');
   await page.goto(`${ADMIN}/workspaces`);
+  // A slow page, opened right after typing: writing the search into the address must not call the click off.
+  await page.route(/[?&]_rsc=/, async (r) => {
+    await new Promise((done) => setTimeout(done, 700));
+    await r.continue();
+  });
   await page.getByLabel('Search by name or workspace ID').fill(name);
   await page.getByRole('link', { name }).click();
+  await expect(page).toHaveURL(/\/workspaces\/[0-9a-f-]{36}$/);
+  await page.unrouteAll({ behavior: 'wait' });
   await page.getByRole('button', { name: 'Suspend' }).click();
   const dialog = page.getByRole('dialog').filter({ visible: true });
   await dialog.getByLabel(/reason/i).fill('End-to-end check of suspension');
@@ -102,6 +109,75 @@ test('a super admin grants a staff role with a reason, then revokes it', async (
   await dialog.getByLabel('Reason').fill('Check finished');
   await dialog.getByRole('button', { name: 'Revoke' }).click();
   await expect(page.getByRole('cell', { name: colleague, exact: true })).toHaveCount(0);
+});
+
+test('a super admin goes from the overview to one workspace, makes an exception to its plan, and finds it all recorded', async ({
+  root: page,
+  browser,
+}) => {
+  test.slow();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const customer = await (await browser.newContext({ baseURL: 'http://localhost:3001' })).newPage();
+  const email = newEmail('journey');
+  const name = `Journey ${Date.now()}`;
+  await signUp(customer, email);
+  await setUp(customer, name, 'Journey Company');
+  await customer.goto('/documents');
+  await customer
+    .getByLabel('Choose a file to upload')
+    .setInputFiles({ name: 'private-ledger.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2\n') });
+  await expect(customer.getByRole('cell', { name: 'private-ledger.csv', exact: true })).toBeVisible();
+
+  // Overview, then the workspace, found from anywhere.
+  await page.goto(ADMIN);
+  await expect(page.getByRole('heading', { name: 'Platform overview' })).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('searchbox', { name: 'Search pages, tools and companies' })).toBeFocused();
+  await page.keyboard.type(name);
+  await page.getByRole('menuitem', { name: `Workspaces: “${name}”` }).click();
+  await page.getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await expect(page.getByText(`Owned by ${email}`)).toBeVisible();
+  await expect(page.getByText('Their books are not visible to staff')).toBeVisible();
+  await expect(page.getByText('private-ledger.csv')).toHaveCount(0);
+
+  // One tool is withdrawn for this workspace. The customer loses it, on the page and in the API.
+  const dialog = page.getByRole('dialog').filter({ visible: true });
+  const row = page.getByRole('row').filter({ hasText: 'Bank Reconciliation' });
+  await row.getByRole('button', { name: 'Withdraw' }).click();
+  await dialog.getByRole('button', { name: 'Withdraw' }).click();
+  await expect(dialog.getByLabel(/reason/i), 'not without a reason').toHaveAttribute('aria-invalid', 'true');
+  await dialog.getByLabel(/reason/i).fill('End-to-end check of an exception');
+  await dialog.getByRole('button', { name: 'Withdraw' }).click();
+  await expect(row.getByText('Not included')).toBeVisible();
+  await customer.goto('/tools/bank-reconciliation');
+  await expect(customer.getByRole('heading', { name: 'Not part of your plan' })).toBeVisible();
+  await row.getByRole('button', { name: 'Remove exception' }).click();
+  await dialog.getByLabel(/reason/i).fill('Check finished');
+  await dialog.getByRole('button', { name: 'Remove exception' }).click();
+  await expect(row.getByText('Included', { exact: true })).toBeVisible();
+  await customer.reload();
+  await expect(customer.getByRole('heading', { level: 1, name: 'Bank Reconciliation' })).toBeVisible();
+
+  // The person, and what is recorded.
+  await page.getByRole('link', { name: email }).click();
+  await expect(page.getByRole('link', { name })).toBeVisible();
+  await page.goto(`${ADMIN}/audit`);
+  await expect(page.getByText('End-to-end check of an exception').first()).toBeVisible();
+
+  // The work behind the pages.
+  await page.goto(`${ADMIN}/jobs`);
+  await expect(page.getByRole('row').nth(1)).toBeVisible();
+  await page.getByRole('radiogroup', { name: 'Status' }).getByText('Completed').click();
+  await expect(page.getByRole('row').nth(1)).toContainText('Completed');
+  await page.goto(`${ADMIN}/health`);
+  await expect(page.getByRole('region', { name: 'Signals' }).getByRole('row').nth(1)).toBeVisible();
+
+  // An address that names nothing.
+  await page.goto(`${ADMIN}/workspaces/00000000-0000-4000-8000-000000000000`);
+  await expect(page.getByRole('link', { name: 'All workspaces' })).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('the audit log is narrowed to a period, and the growth charts have a table', async ({ root: page }) => {

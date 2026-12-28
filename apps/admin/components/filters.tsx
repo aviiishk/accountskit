@@ -1,14 +1,12 @@
 'use client';
-import { useDeferredValue, useState } from 'react';
-import { MiniSelect, SearchBar } from '@accountskit/ui';
+import { useState } from 'react';
+import { MiniSelect, SearchBar, useSearch } from '@accountskit/ui';
 
 /** Search text and status, as the query string that the API filters by. */
 export function useFilters(label: string) {
-  const [q, setQ] = useState('');
+  const [q, setQ, search] = useSearch();
   const [status, setStatus] = useState('');
-  const query = useDeferredValue(
-    new URLSearchParams({ ...(q.trim() && { q: q.trim() }), ...(status && { status }) }).toString(),
-  );
+  const query = new URLSearchParams({ ...(search && { q: search }), ...(status && { status }) }).toString();
   const bar = (
     <div className="mb-4 flex flex-wrap gap-2">
       <SearchBar label={label} value={q} onChange={setQ} />

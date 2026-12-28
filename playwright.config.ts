@@ -27,6 +27,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:3001',
     viewport: { width: 1360, height: 860 },
+    actionTimeout: 15_000, // a step that cannot be done fails there, instead of using up the time of the whole test
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     ...(process.env['CI'] ? {} : { channel: 'chrome' }),

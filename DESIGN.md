@@ -105,6 +105,7 @@ A page downloads what it shows, when it shows it.
 - **Forms** are sent with a `Button` of type submit. It waits until the page is ready, so nothing typed is lost.
 - **Files** can be dropped anywhere on a page that takes them. On every other page a dropped file does nothing.
 - **Overview** begins with the work that waits, by company and tool. Counts come after it.
+- **Search** in a list uses `useSearch` and `useSettled` from `packages/ui/src/search.ts`: one request when typing stops, and what is looked for stands in the address (`?q=`). Ctrl K offers the same words to each list that can be searched.
 - **My Tools** is a page of cards in four groups. The whole card opens the tool. One badge says its state, open work stands beside the button, and what only an owner or admin may change is in the card's menu.
 - **Admin** is built from the same parts on a menu in ink, so nobody confuses it with the customer app. It says first whether anything needs attention. Records are written in words, with the code in the details. It shows what the platform records about itself, never the contents of customer files.
 - **Website:** 1360 px of content, so that a demonstration can be as large as the thing it shows. Each tool page has its own demonstration, drawn from the tool, and a picture of the real screen.
@@ -119,6 +120,7 @@ Every page before the app uses `AuthLayout` from `packages/ui/src/auth.tsx`. Do 
 - **The customer app is blue, the staff app is ink and grey.** Nothing else differs.
 - A result replaces the form and takes the focus: `<AuthHeader arrives>`. It says what happened, then what to do.
 - A page may say "your session has ended" only when the server refused the session. It never says whether an address has an account.
+- Recovery codes are shown once, with Copy and Download. Whoever loses them makes a new list in Settings, and the old one stops working.
 - `CodeInput` is one real field under six drawn boxes. Keep it one field: pasting, filling in by the phone and screen readers depend on it.
 
 ## When something goes wrong
