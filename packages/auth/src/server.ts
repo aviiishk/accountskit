@@ -97,6 +97,11 @@ const email = z
 const password = z.string().min(10, 'Use at least 10 characters.').max(72, 'Use at most 72 characters.');
 const code = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code.');
 const factorId = z.uuid();
+const fromApp = z.object({ factorId, code });
+/** Letters and digits from the emailed or printed list. Supabase Auth ignores spaces, hyphens and capitals itself. */
+const fromList = z.object({ recovery: z.string().trim().min(8, 'Enter a whole recovery code.').max(60) });
+/** Right after a code was entered, a stolen open browser is not the worry. Later the code is asked for again. */
+const JUST_NOW = 5 * 60;
 /** The authenticator app that Supabase Auth has on record for this person, if any. */
 const verifiedFactor = (user: { factors?: { id: string; status: string; factor_type: string }[] } | null) =>
   user?.factors?.find((f) => f.status === 'verified' && f.factor_type === 'totp')?.id ?? null;
@@ -104,6 +109,7 @@ const verifiedFactor = (user: { factors?: { id: string; status: string; factor_t
 export type Action =
   | 'sign-in'
   | 'sign-up'
+  | 'resend'
   | 'sign-out'
   | 'confirm'
   | 'recover'
@@ -112,6 +118,7 @@ export type Action =
   | 'factors'
   | 'enroll'
   | 'verify'
+  | 'recovery-codes'
   | 'two-step-off';
 
 export function createSession(options: { name: string; actions: Action[] }) {
@@ -210,6 +217,13 @@ export function createSession(options: { name: string; actions: Action[] }) {
         if (!tooMany(`re:${b.email}`, 5)) await authApi('POST', '/recover', b);
         return done(h); // never says whether the account exists
       }
+      case 'resend': {
+        const b = z.object({ email }).parse(input);
+        if (tooMany(`rs:${ip}`, 20))
+          return reply(429, 'RATE_LIMITED', 'Too many attempts. Wait five minutes and try again.');
+        if (!tooMany(`rs:${b.email}`, 5)) await authApi('POST', '/resend', { type: 'signup', ...b });
+        return done(h); // like "recover": the same answer for every address
+      }
       case 'confirm': {
         const b = z
           .object({
@@ -244,6 +258,32 @@ export function createSession(options: { name: string; actions: Action[] }) {
     const token = await accessToken(req, h);
     if (!token) return reply(401, 'UNAUTHENTICATED', 'Sign in to continue.');
     const me = claims(token);
+    /** Checks a code of the authenticator app or of the recovery list. When it is right, the answer holds new tokens. */
+    const secondStep = async (): Promise<Upstream | Response> => {
+      const listed = 'recovery' in input ? fromList.parse(input) : null;
+      const app = listed ? null : fromApp.parse(input);
+      if (tooMany(`mfa:${me.email}`, 8))
+        return reply(429, 'RATE_LIMITED', 'Too many attempts. Wait five minutes and try again.');
+      if (listed) {
+        const r = await authApi('POST', '/factors/recovery-codes/verify', { code: listed.recovery }, token);
+        if (r.body?.error_code === 'mfa_recovery_codes_locked')
+          return reply(429, 'RATE_LIMITED', 'Too many wrong recovery codes. Wait 15 minutes and try again.');
+        if (r.status === 429) return busy();
+        if (r.status >= 500) throw new Error('auth unavailable');
+        return r.ok ? r : reply(400, 'BAD_CODE', 'That recovery code is not correct, or it was used before.');
+      }
+      const c = await authApi('POST', `/factors/${app!.factorId}/challenge`, {}, token);
+      const r = c.ok
+        ? await authApi(
+            'POST',
+            `/factors/${app!.factorId}/verify`,
+            { challenge_id: c.body.id, code: app!.code },
+            token,
+          )
+        : c;
+      if (r.status === 429) return busy();
+      return r.ok ? r : reply(400, 'BAD_CODE', 'That code is not correct. Codes change every 30 seconds.');
+    };
     switch (action) {
       case 'password': {
         const b = z.object({ password, current: z.string().max(200).optional() }).parse(input);
@@ -301,14 +341,21 @@ export function createSession(options: { name: string; actions: Action[] }) {
       case 'factors': {
         const r = await authApi('GET', '/user', undefined, token);
         if (!r.ok) return reply(502, 'AUTH_UNAVAILABLE', 'We could not load your security settings.');
-        return done(h, { level: me.aal ?? 'aal1', factorId: verifiedFactor(r.body) });
+        const app = verifiedFactor(r.body);
+        const list = app ? await authApi('GET', '/factors/recovery-codes', undefined, token) : null;
+        return done(h, {
+          level: me.aal ?? 'aal1',
+          factorId: app,
+          recovery: list?.ok ? { total: list.body.total, remaining: list.body.remaining } : null,
+        });
       }
       case 'enroll': {
         const user = await authApi('GET', '/user', undefined, token);
         const factors = (user.body?.factors ?? []) as { id: string; status: string }[];
-        if (factors.some((f) => f.status === 'verified'))
+        if (verifiedFactor(user.body))
           return reply(409, 'ALREADY_ENROLLED', 'Two-step verification is already on.');
-        for (const f of factors) await authApi('DELETE', `/factors/${f.id}`, undefined, token);
+        for (const f of factors.filter((x) => x.status !== 'verified'))
+          await authApi('DELETE', `/factors/${f.id}`, undefined, token);
         const r = await authApi(
           'POST',
           '/factors',
@@ -326,22 +373,32 @@ export function createSession(options: { name: string; actions: Action[] }) {
             : `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`,
         });
       }
+      case 'recovery-codes': {
+        const fresh = me.amr?.some((a) => a.method === 'totp' && Date.now() / 1000 - a.timestamp < JUST_NOW);
+        let open = token;
+        const out = new Headers(h);
+        if (!fresh || me.aal !== 'aal2') {
+          fromApp.parse(input); // a recovery code cannot be exchanged for a new list
+          const r = await secondStep();
+          if (r instanceof Response) return r;
+          open = r.body.access_token;
+          store(out, r.body);
+        }
+        const old = await authApi('GET', '/factors/recovery-codes', undefined, open);
+        const r = await authApi('POST', `/factors/recovery-codes${old.ok ? '/regenerate' : ''}`, {}, open);
+        if (r.body?.error_code === 'mfa_recovery_codes_enroll_not_enabled')
+          return reply(
+            409,
+            'RECOVERY_UNAVAILABLE',
+            'Recovery codes are not switched on for AccountsKit yet.',
+          );
+        if (!r.ok || !Array.isArray(r.body?.codes)) throw new Error('auth unavailable');
+        return done(out, { codes: r.body.codes });
+      }
       case 'verify':
       case 'two-step-off': {
-        const b = z.object({ factorId, code }).parse(input);
-        if (tooMany(`mfa:${me.email}`, 8))
-          return reply(429, 'RATE_LIMITED', 'Too many attempts. Wait five minutes and try again.');
-        const c = await authApi('POST', `/factors/${b.factorId}/challenge`, {}, token);
-        const r = c.ok
-          ? await authApi(
-              'POST',
-              `/factors/${b.factorId}/verify`,
-              { challenge_id: c.body.id, code: b.code },
-              token,
-            )
-          : c;
-        if (r.status === 429) return busy();
-        if (!r.ok) return reply(400, 'BAD_CODE', 'That code is not correct. Codes change every 30 seconds.');
+        const r = await secondStep();
+        if (r instanceof Response) return r;
         const on = action === 'verify';
         // The API keeps its own record, so that it can refuse password-only sessions whoever obtained them.
         const saved = await fetch(env('API_URL') + '/api/v1/me/two-step', {
@@ -360,8 +417,26 @@ export function createSession(options: { name: string; actions: Action[] }) {
         const out = new Headers();
         store(out, r.body);
         if (on) return done(out);
-        const removed = await authApi('DELETE', `/factors/${b.factorId}`, undefined, r.body.access_token);
-        if (!removed.ok) throw new Error('auth unavailable'); // the next sign-in still asks for the code
+        const app =
+          'recovery' in input
+            ? verifiedFactor((await authApi('GET', '/user', undefined, r.body.access_token)).body)
+            : String(input['factorId']);
+        const dropApp = async () => {
+          const gone = app
+            ? await authApi('DELETE', `/factors/${app}`, undefined, r.body.access_token)
+            : { ok: false };
+          if (!gone.ok) throw new Error('auth unavailable'); // the next sign-in still asks for the code
+        };
+        const dropList = () => authApi('DELETE', '/factors/recovery-codes', undefined, r.body.access_token);
+        // Whatever this session was opened with goes last: once it is gone, the session may not remove the other.
+        if ('recovery' in input) {
+          await dropApp();
+          await dropList(); // newer versions of Supabase Auth have already removed it together with the app
+        } else {
+          const list = await dropList();
+          if (!list.ok && list.status !== 404) throw new Error('auth unavailable');
+          await dropApp();
+        }
         const plain = await authApi('POST', '/token?grant_type=refresh_token', {
           refresh_token: r.body.refresh_token,
         });

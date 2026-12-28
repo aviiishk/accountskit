@@ -8,12 +8,19 @@ export default function Invite() {
   const [token, setToken] = useState<string | null>();
   const [signIn, setSignIn] = useState(false);
   useEffect(() => {
-    const given = window.location.hash.slice(1);
-    if (given) {
+    const take = () => {
+      const given = window.location.hash.slice(1);
+      if (!given) return false;
       localStorage.setItem('ak.invite', given); // kept through sign-up and email confirmation
       window.history.replaceState(null, '', '/invite');
-    }
-    setToken(given || localStorage.getItem('ak.invite'));
+      return true;
+    };
+    take();
+    setToken(localStorage.getItem('ak.invite'));
+    // A new link opened over an old one changes only the end of the address, and the browser then loads nothing.
+    const again = () => take() && window.location.reload();
+    window.addEventListener('hashchange', again);
+    return () => window.removeEventListener('hashchange', again);
   }, []);
   const f = useForm(async () => {
     try {

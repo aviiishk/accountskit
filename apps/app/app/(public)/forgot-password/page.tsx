@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { authAction, useForm } from '@accountskit/auth/client';
 import { Alert, AuthHeader, AuthLayout, Button, Input } from '@accountskit/ui';
 import { AuthLink } from '@accountskit/ui/auth';
+import { SendAgain } from '@/components/auth/send-again';
 
 export default function ForgotPassword() {
   const [sent, setSent] = useState<string | null>(null);
@@ -26,6 +27,9 @@ export default function ForgotPassword() {
         <p className="mt-6 border-t border-hairline pt-5 text-sm text-muted">
           Nothing after a few minutes? Look in the spam or junk folder, or{' '}
           <AuthLink onClick={() => setSent(null)}>try another address</AuthLink>.
+          <span className="mt-1 block">
+            <SendAgain label="Send the link again" send={() => authAction('recover', { email: sent })} />
+          </span>
         </p>
       </AuthLayout>
     );

@@ -30,7 +30,16 @@ afterEach(() => {
 const session = () =>
   createSession({
     name: 'ak_test',
-    actions: ['sign-in', 'sign-up', 'recover', 'sign-out', 'verify', 'two-step-off'],
+    actions: [
+      'sign-in',
+      'sign-up',
+      'recover',
+      'sign-out',
+      'resend',
+      'verify',
+      'recovery-codes',
+      'two-step-off',
+    ],
   });
 
 it('accepts changes only from its own pages', () => {
@@ -126,11 +135,108 @@ describe('two-step verification', () => {
       `POST auth.test/factors/${factorId}/challenge`,
       `POST auth.test/factors/${factorId}/verify`,
       'PUT api.test/api/v1/me/two-step',
+      'DELETE auth.test/factors/recovery-codes',
       `DELETE auth.test/factors/${factorId}`,
       'POST auth.test/token?grant_type=refresh_token',
     ]);
     expect(off.headers.getSetCookie().join()).not.toContain(raised);
   });
+});
+
+describe('recovery codes', () => {
+  const now = () => Math.floor(Date.now() / 1000);
+  const token = (amr: object[]) =>
+    jwt({ exp: now() + 600, aal: 'aal2', email: `r${Math.random()}@b.test`, amr });
+  const app = '33333333-3333-4333-8333-333333333333';
+  const factors = [
+    { id: 'list', status: 'verified', factor_type: 'recovery_code' },
+    { id: app, status: 'verified', factor_type: 'totp' },
+  ];
+  const run = (action: string, access: string, body: object) =>
+    session().auth(post('/a', body, { cookie: `ak_test_at=${access}; ak_test_rt=r` }), action);
+  const paths = () => calls.map((c) => `${c.init.method} ${c.url.replace(/^http:\/\/[^/]+/, '')}`);
+  /** Supabase Auth and our API as they answer when everything is right. `list` is false: there are no codes yet. */
+  const upstream =
+    (list = true) =>
+    (url: string) => {
+      if (url.endsWith('/user')) return Response.json({ factors });
+      if (url.endsWith('/two-step')) return new Response(null, { status: 204 });
+      if (/recovery-codes(\/regenerate)?$/.test(url)) {
+        const asked = calls.at(-1)!.init.method;
+        if (asked === 'GET')
+          return list ? Response.json({ total: 10, remaining: 4 }) : Response.json({}, { status: 404 });
+        return Response.json({ codes: ['aaaabbbbccccdddd'] });
+      }
+      return Response.json({ id: 'c', access_token: token([]), refresh_token: 'next' });
+    };
+
+  it('are made right after a code, and later only with a new one from the app', async () => {
+    answer = upstream(false);
+    const fresh = token([{ method: 'totp', timestamp: now() - 20 }]);
+    expect(await (await run('recovery-codes', fresh, {})).json()).toEqual({ codes: ['aaaabbbbccccdddd'] });
+    expect(paths()).toEqual(['GET /factors/recovery-codes', 'POST /factors/recovery-codes']);
+
+    calls = [];
+    answer = upstream();
+    const old = token([{ method: 'totp', timestamp: now() - 3600 }]);
+    expect((await run('recovery-codes', old, {})).status).toBe(400);
+    const byList = token([{ method: 'mfa/recovery_code', timestamp: now() }]);
+    expect((await run('recovery-codes', byList, { recovery: 'aaaabbbbccccdddd' })).status).toBe(400);
+    expect(calls, 'nothing was asked for').toEqual([]);
+    expect((await run('recovery-codes', old, { factorId: app, code: '123456' })).status).toBe(200);
+    expect(paths().at(-1)).toBe('POST /factors/recovery-codes/regenerate');
+  });
+  it('sign in once, and say why when they do not', async () => {
+    answer = upstream();
+    const r = await run('verify', token([]), { recovery: 'aaaa-bbbb-cccc-dddd' });
+    expect([r.status, r.headers.getSetCookie().length]).toEqual([200, 2]);
+    const say = async (body: object, status: number) => {
+      answer = () => Response.json(body, { status });
+      const res = await run('verify', token([]), { recovery: 'aaaa-bbbb-cccc-dddd' });
+      return [res.status, ((await res.json()) as { error: { code: string } }).error.code];
+    };
+    expect(await say({ error_code: 'mfa_verification_failed' }, 422)).toEqual([400, 'BAD_CODE']);
+    expect(await say({ error_code: 'mfa_recovery_codes_locked' }, 429)).toEqual([429, 'RATE_LIMITED']);
+    expect(await say({}, 500), 'a failure of the server is not a wrong code').toEqual([
+      503,
+      'AUTH_UNAVAILABLE',
+    ]);
+  });
+  it('turn two-step verification off, each way in the order that Supabase Auth allows', async () => {
+    const removed = () => paths().filter((x) => x.startsWith('DELETE'));
+    answer = upstream();
+    expect((await run('two-step-off', token([]), { recovery: 'aaaa-bbbb-cccc-dddd' })).status).toBe(200);
+    expect(removed()).toEqual([`DELETE /factors/${app}`, 'DELETE /factors/recovery-codes']);
+    calls = [];
+    expect((await run('two-step-off', token([]), { factorId: app, code: '123456' })).status).toBe(200);
+    expect(removed()).toEqual(['DELETE /factors/recovery-codes', `DELETE /factors/${app}`]);
+  });
+  it('say that they are not available where Supabase has them switched off', async () => {
+    answer = (url) =>
+      url.endsWith('/recovery-codes') && calls.at(-1)!.init.method === 'POST'
+        ? Response.json({ error_code: 'mfa_recovery_codes_enroll_not_enabled' }, { status: 422 })
+        : upstream(false)(url);
+    const r = await run('recovery-codes', token([{ method: 'totp', timestamp: now() }]), {});
+    expect([r.status, ((await r.json()) as { error: { code: string } }).error.code]).toEqual([
+      409,
+      'RECOVERY_UNAVAILABLE',
+    ]);
+  });
+});
+
+it('sends a confirmation link again without saying whether the address is waiting for one', async () => {
+  const ask = async (status: number, email: string) => {
+    answer = () => Response.json({ error_code: 'x' }, { status });
+    const r = await session().auth(post('/a', { email }), 'resend');
+    return [r.status, await r.text()];
+  };
+  const same = await ask(200, 'one@b.test');
+  expect(await ask(429, 'two@b.test')).toEqual(same);
+  expect(await ask(400, 'three@b.test')).toEqual(same);
+  expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ type: 'signup', email: 'one@b.test' });
+  calls = [];
+  for (let i = 0; i < 9; i++) await ask(200, 'often@b.test');
+  expect(calls.length, 'one address gets at most five in five minutes').toBe(5);
 });
 
 it('slows down password guessing', async () => {

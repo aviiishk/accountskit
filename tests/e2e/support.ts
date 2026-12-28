@@ -88,6 +88,7 @@ export async function turnOnTwoStep(page: Page): Promise<string> {
   expect((await code.boundingBox())!.height, 'its boxes have a height here too').toBeGreaterThan(40);
   await code.fill(totp(secret));
   await page.getByRole('button', { name: 'Turn on' }).click();
+  await page.getByRole('button', { name: 'I have saved them' }).click(); // the recovery codes
   await expect(page.getByRole('button', { name: 'Turn off' })).toBeVisible();
   return secret;
 }

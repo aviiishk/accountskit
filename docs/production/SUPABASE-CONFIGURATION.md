@@ -52,6 +52,7 @@ Under Authentication:
 | Secure password change; Require current password | Off | The app asks for the current password itself. With these on, its password form can fail |
 | CAPTCHA protection | Off | The sign-in form cannot answer one yet, so everybody would be locked out |
 | Multi-factor: app authenticator (TOTP) | On, enrol and verify | Staff cannot work without it |
+| Multi-factor: recovery codes | On, enrol and verify, if the dashboard offers it. **Not checked yet for the hosted project** | A customer who lost a phone gets in without an operator |
 | Multi-factor: phone | Off | It costs money, and is not built |
 | Access token life | 600 seconds | A stolen token ends soon |
 | Refresh token rotation and reuse detection | On, interval 10 seconds | Finds stolen sessions |

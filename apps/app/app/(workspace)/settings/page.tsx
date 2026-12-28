@@ -1,4 +1,5 @@
 'use client';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import useSWR from 'swr';
 import { NOTIFICATION_TYPES } from '@accountskit/contracts';
@@ -17,7 +18,7 @@ import {
   Switch,
   useToast,
 } from '@accountskit/ui';
-import { CodeForm, MfaSetup, NewPasswordInput } from '@accountskit/ui/auth';
+import { CodeForm, MfaSetup, NewPasswordInput, RecoveryCodes, SecondStep } from '@accountskit/ui/auth';
 import { useWorkspace } from '@/components/workspace';
 
 export default function Settings() {
@@ -28,7 +29,27 @@ export default function Settings() {
   const [turnOff, setTurnOff] = useState(false);
   const [changing, setChanging] = useState(false);
   const [asked, setAsked] = useState('');
-  const factors = useSWR('factors', () => authAction<{ level: string; factorId: string | null }>('factors'));
+  /** True: asks for a code first. A list: the new codes, to be saved now. */
+  const [codes, setCodes] = useState<string[] | true | null>(null);
+  const recovered = useSearchParams().has('recovered');
+  const factors = useSWR('factors', () =>
+    authAction<{
+      level: string;
+      factorId: string | null;
+      recovery: { total: number; remaining: number } | null;
+    }>('factors'),
+  );
+  const newCodes = async (proof: object = {}) => {
+    const r = await authAction<{ codes: string[] }>('recovery-codes', proof);
+    setCodes(r.codes);
+    await factors.mutate();
+  };
+  const turnedOff = async () => {
+    setTurnOff(false);
+    await factors.mutate();
+    toast('Two-step verification is off');
+  };
+  const list = factors.data?.recovery;
   const prefs = useApi<Record<string, boolean>>('/notifications/preferences');
   const profile = useForm(async (d) => {
     await api('PATCH', '/me', { fullName: d.get('fullName') });
@@ -50,6 +71,15 @@ export default function Settings() {
         title="Settings"
         description="Your own account. These settings follow you to every workspace."
       />
+      {recovered && factors.data?.factorId && (
+        <div className="mb-6">
+          <Alert tone="warning" title="You signed in with a recovery code">
+            It cannot be used again. {list && `${list.remaining} of ${list.total} are left. `}If your phone is
+            lost, turn two-step verification off below with another recovery code, and on again with the new
+            phone.
+          </Alert>
+        </div>
+      )}
       <Rows>
         <Row title="Profile" note="Your name, as the other members of your workspaces see it.">
           <form method="post" onSubmit={profile.onSubmit} className="space-y-5">
@@ -137,6 +167,21 @@ export default function Settings() {
                 )
               ))}
           </div>
+          {factors.data?.factorId && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hairline-soft pt-4">
+              <div className="min-w-0 flex-1 basis-56 text-sm">
+                <p className="font-semibold text-ink">Recovery codes</p>
+                <p className="text-muted">
+                  {list
+                    ? `${list.remaining} of ${list.total} left. Each one replaces the code from your phone once.`
+                    : 'You have none. With them you can sign in without your phone.'}
+                </p>
+              </div>
+              <Button size="sm" variant="secondary" onClick={() => setCodes(true)}>
+                {list ? 'Make new codes' : 'Make recovery codes'}
+              </Button>
+            </div>
+          )}
           {factors.error && <p className="mt-3 text-sm text-[#b91c1c]">{(factors.error as Error).message}</p>}
           {mfa && !factors.data?.factorId && (
             <div>
@@ -147,6 +192,8 @@ export default function Settings() {
                   setMfa(false);
                   await factors.mutate();
                   toast('Two-step verification is on');
+                  // Without a list it still works, and the row above offers one.
+                  await newCodes().catch((e: Error) => toast(e.message));
                 }}
               />
             </div>
@@ -220,15 +267,36 @@ export default function Settings() {
         description="Your password alone will open your account. Enter a code to continue."
       >
         {turnOff && (
-          <CodeForm
+          <SecondStep
             action="Turn off"
             submit={async (code) => {
               await authAction('two-step-off', { factorId: factors.data!.factorId, code });
-              setTurnOff(false);
-              await factors.mutate();
-              toast('Two-step verification is off');
+              await turnedOff();
+            }}
+            recover={async (recovery) => {
+              await authAction('two-step-off', { recovery });
+              await turnedOff();
             }}
           />
+        )}
+      </Dialog>
+      <Dialog
+        open={codes !== null}
+        onClose={() => setCodes(null)}
+        title={codes === true ? 'Make recovery codes' : 'Save your recovery codes'}
+        description={
+          codes === true
+            ? 'Enter a code from your app to continue. Codes from an older list stop working.'
+            : 'If you lose your phone, one of these lets you in. Keep them where only you can find them. They are not shown again.'
+        }
+      >
+        {codes === true ? (
+          <CodeForm
+            action="Continue"
+            submit={(code) => newCodes({ factorId: factors.data!.factorId, code })}
+          />
+        ) : (
+          codes && <RecoveryCodes codes={codes} done={() => setCodes(null)} />
         )}
       </Dialog>
       <Confirm

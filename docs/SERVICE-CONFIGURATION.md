@@ -50,6 +50,7 @@ In the Supabase dashboard, under Authentication:
 | Confirm email | On |
 | Minimum password length | 10 |
 | Two-step with an authenticator app (TOTP) | On, enrol and verify |
+| Recovery codes for two-step (`GOTRUE_MFA_RECOVERY_CODES_ENROLL_ENABLED` and `_VERIFY_ENABLED`) | On. While it is off, Settings says that recovery codes are not switched on, and a lost phone needs the operator command |
 | Site URL | The value of `APP_ORIGIN` |
 | Redirect URLs | Only `<APP_ORIGIN>/auth/confirm` |
 | Allow new users to sign up | Off until you launch |

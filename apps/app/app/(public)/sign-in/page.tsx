@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { authAction, leave, RequestError, safeNext, useForm } from '@accountskit/auth/client';
 import { Alert, AuthHeader, AuthLayout, Button, Input, PasswordInput } from '@accountskit/ui';
 import { AuthenticatorPanel, AuthLink, CodeStep } from '@accountskit/ui/auth';
+import { SendAgain } from '@/components/auth/send-again';
 import { StatementPanel } from '@/components/auth/statement-panel';
 
 export default function SignIn() {
@@ -13,9 +14,11 @@ export default function SignIn() {
   const [step, setStep] = useState<{ factorId: string; email: string } | null>(null);
   /** Too long between the password and the code: that session is gone, and only the password brings a new one. */
   const [over, setOver] = useState(false);
+  const tried = useRef('');
   const f = useForm(async (d) => {
     setOver(false);
     const email = String(d.get('email'));
+    tried.current = email;
     const r = await authAction<{ factorId: string | null }>('sign-in', {
       email,
       password: d.get('password'),
@@ -23,28 +26,32 @@ export default function SignIn() {
     if (r.factorId) setStep({ factorId: r.factorId, email });
     else await leave(next);
   });
+  const second = async (code: object, to: string) => {
+    try {
+      await authAction('verify', code);
+    } catch (e) {
+      if (!(e instanceof RequestError && e.status === 401)) throw e;
+      setOver(true);
+      return setStep(null);
+    }
+    await leave(to);
+  };
   if (step)
     return (
       <AuthLayout
         panel={<AuthenticatorPanel />}
         footer={
           <p>
-            Lost your authenticator app? Contact support. We check who you are before we turn the code off.
+            Lost your phone and the recovery codes? Contact support. We check who you are before we turn the
+            code off.
           </p>
         }
       >
         <CodeStep
           email={step.email}
-          submit={async (code) => {
-            try {
-              await authAction('verify', { factorId: step.factorId, code });
-            } catch (e) {
-              if (!(e instanceof RequestError && e.status === 401)) throw e;
-              setOver(true);
-              return setStep(null);
-            }
-            await leave(next);
-          }}
+          submit={(code) => second({ factorId: step.factorId, code }, next)}
+          // Settings then says how many codes are left, and what to do about a lost phone.
+          recover={(recovery) => second({ recovery }, next === '/' ? '/settings?recovered=1' : next)}
         >
           <AuthLink onClick={() => setStep(null)}>Use another account</AuthLink>
         </CodeStep>
@@ -70,9 +77,13 @@ export default function SignIn() {
         <AuthHeader title="Sign in">Use your AccountsKit email and password.</AuthHeader>
         {f.code === 'EMAIL_NOT_CONFIRMED' ? (
           <Alert tone="warning" title="Confirm your email first">
-            Open the link that we sent when you signed up. If it is lost or has expired,{' '}
-            <AuthLink href={signUp}>create the account again</AuthLink> with the same address, and we send a
-            new link.
+            Open the link that we sent when you signed up. If it is lost or has expired, we send a new one.
+            <span className="mt-1 block">
+              <SendAgain
+                label="Send a new link"
+                send={() => authAction('resend', { email: tried.current })}
+              />
+            </span>
           </Alert>
         ) : f.message ? (
           <Alert tone="danger">{f.message}</Alert>

@@ -19,21 +19,24 @@ export default function ResetPassword() {
     await authAction('sign-out', { everywhere: true });
     await leave('/sign-in?reset=1', true);
   });
+  const second = async (code: object) => {
+    await authAction('verify', code);
+    setVerified(true);
+    setFactorId(null);
+  };
   if (factorId)
     return (
       <AuthLayout
         footer={
           <p>
-            Lost your authenticator app? Contact support. We check who you are before we turn the code off.
+            Lost your phone and the recovery codes? Contact support. We check who you are before we turn the
+            code off.
           </p>
         }
       >
         <CodeStep
-          submit={async (code) => {
-            await authAction('verify', { factorId, code });
-            setVerified(true);
-            setFactorId(null);
-          }}
+          submit={(code) => second({ factorId, code })}
+          recover={(recovery) => second({ recovery })}
         />
       </AuthLayout>
     );

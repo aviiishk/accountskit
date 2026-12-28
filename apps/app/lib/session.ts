@@ -5,6 +5,7 @@ export const session = createSession({
   actions: [
     'sign-in',
     'sign-up',
+    'resend',
     'sign-out',
     'confirm',
     'recover',
@@ -13,6 +14,7 @@ export const session = createSession({
     'factors',
     'enroll',
     'verify',
+    'recovery-codes',
     'two-step-off',
   ],
 });

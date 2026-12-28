@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { authAction, useForm } from '@accountskit/auth/client';
 import { Alert, AuthHeader, AuthLayout, Button, Input } from '@accountskit/ui';
 import { AuthLink, NewPasswordInput } from '@accountskit/ui/auth';
+import { SendAgain } from '@/components/auth/send-again';
 import { StatementPanel } from '@/components/auth/statement-panel';
 
 export default function SignUp() {
@@ -32,6 +33,9 @@ export default function SignUp() {
             <li>
               Check the address above.{' '}
               <AuthLink onClick={() => setSent(null)}>Use a different email</AuthLink>
+            </li>
+            <li>
+              <SendAgain label="Send the link again" send={() => authAction('resend', { email: sent })} />
             </li>
           </ul>
         </div>
